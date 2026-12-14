@@ -60,9 +60,15 @@ accepted for scripts. 401 responses carry no `WWW-Authenticate` (it would open t
 1. **Input parsing**
    - NMEA0183: fields are split preserving empty fields (fixed positions) — `nmea_split()` /
      `nmea_field_num()`. Wind: `MWV` with reference `T` (true, water-referenced) has priority;
-     its 0–360° angle is folded to a 0–180° TWA. `MWD` + heading (`HDT`/`HDG`/`VHW`) is the
-     fallback (ground-referenced, biased by current). `MWV,R` (apparent) is ignored. STW from
-     `VHW`; SOG from RMC/VTG/VBW/RMA/OSD (`parse_sog_sentence()`).
+     its 0–360° angle is folded to a 0–180° TWA. `MWD` + heading is the fallback
+     (ground-referenced, biased by current): `HDT`, or `HDG`/`VHW` magnetic + deviation +
+     variation (from `HDG` or `RMC`; no variation known → heading ignored). `MWV,R` (apparent)
+     is ignored. STW from `VHW`; SOG from RMC/VTG/VBW/RMA/OSD (`parse_sog_sentence()`).
+   - Point assembly (0183 and N2K share `nmea_set_*` / `nmea_emit()`): a point is emitted only
+     when wind AND STW were both received since the previous point (`wind_new`, `stw_new`) —
+     a silent sensor yields no points, and one point per STW update rather than per wind
+     sentence. Water wind keeps priority for `NMEA_WTRUE_HOLD` STW updates, then MWD takes
+     over; SOG older than `NMEA_SOG_HOLD` STW updates is ignored (`nmea_sog_fresh()`).
    - NMEA 2000 as YDRAW text (`hh:mm:ss.ddd R <29-bit id> <bytes>`, n2k-mux TCP 2700):
      `parse_ydraw_line()` → `n2k_apply_frame()` fills the same `nmea_data_t` (130306 wind ref 4 =
      MWV,T priority, ref 3 / ref 0+heading fallback, apparent ignored; 128259 STW; 129026 SOG;
@@ -77,7 +83,8 @@ accepted for scripts. 401 responses carry no `WWW-Authenticate` (it would open t
 2. **Denoising / filtering**
    - NMEA STW sliding-window smoothing (`nmea_smoother_t`), reset across maneuvers.
    - STW vs SOG debounce (`stw_sog_filter_t`): tracks the slowly-varying STW−SOG offset and
-     rejects abrupt log glitches.
+     rejects abrupt log glitches; `STW_SOG_RESEED` consecutive *consistent* rejections re-seed
+     the offset (bad first sample, current change), erratic jumps stay rejected.
    - Engine filter (VDR): `RPM > 0` excluded, except while the comment holds the charge
      keyword (engine in neutral); live capture uses the Engine button instead.
 3. **Grid bucketing**: TWA 5° buckets, TWS 2 kn buckets; raw points kept in linked lists.
@@ -112,6 +119,6 @@ Under `Test/`:
 - `Comments.db` — exercises the `COMMENT`/`RPM` columns (charge keyword, sail/sea tags).
 - `Hakefjord.nmea` — a real NMEA0183 log (RMC/RMA/VHW…, no wind sentences) for STW/SOG tests.
 - `n2k-mux-sim.ydraw` — 5 s of NMEA 2000 YDRAW from the n2k-mux simulator (apparent + true/water
-  wind, STW, SOG, heading): 53 points.
+  wind, STW, SOG, heading): 10 points (one per STW update).
 
 Unit tests: `tests/*.c`, run with `make test` (link the core modules, not the server).

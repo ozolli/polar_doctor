@@ -60,6 +60,9 @@ extern int g_polar_percentile;
 #define STW_SOG_TOL 1.5
 #define STW_SOG_ALPHA 0.1
 #define STW_SOG_GAP_RESET 1800
+#define STW_SOG_RESEED 20      // rejets consécutifs cohérents avant de se recaler sur un nouvel écart STW-SOG
+#define NMEA_WTRUE_HOLD 5      // mesures de vitesse surface sans vent eau avant le repli sur le vent fond
+#define NMEA_SOG_HOLD 5        // mesures de vitesse surface sans SOG avant de la tenir pour périmée
 
 // ---- Configuration du bateau (inventaire voiles / états de mer + mots-clés moteur) ----
 #define BOAT_MAX_ITEMS 32
@@ -97,12 +100,20 @@ typedef struct {
     bool has_twd;
     double heading;   // cap vrai (HDT/HDG/VHW)
     bool has_heading;
-    bool has_mwv_true;   // MWV,T (vent vrai rapporté à l'eau) reçu : prioritaire sur MWD (fond)
+    bool has_mwv_true;   // vent eau (MWV,T, PGN 130306 réf. 4) reçu récemment : prioritaire sur le vent fond
+    // Fraîcheur : un point n'est émis que si le vent ET la vitesse surface ont été reçus depuis
+    // le point précédent (wind_new, stw_new). Les compteurs vieillissent au rythme du loch.
+    bool wind_new, stw_new, twd_new;
+    int stw_since_wtrue, stw_since_sog;  // mesures de vitesse surface depuis le dernier vent eau / la dernière SOG
+    double variation;    // déclinaison magnétique (RMC, HDG), est positive
+    bool has_variation;
 } nmea_data_t;
 
 typedef struct {
     double offset;
     bool have_offset;
+    int run;                    // rejets consécutifs cohérents entre eux (voir stw_sog_accept)
+    double run_min, run_max;
 } stw_sog_filter_t;
 
 typedef struct {
@@ -194,6 +205,7 @@ int nmea_split(char *s, char **out, int maxf);
 bool nmea_field_num(char **f, int nf, int idx, double *out);
 void parse_sog_sentence(const char *type, char **f, int nf, nmea_data_t *data);
 bool parse_nmea_sentence(const char *sentence, nmea_data_t *data);
+bool nmea_sog_fresh(const nmea_data_t *d);   // SOG récente : utilisable pour le débruitage du loch
 // NMEA 2000 (texte YDRAW) : même contrat que parse_nmea_sentence
 bool n2k_apply_frame(int pgn, const uint8_t *d, int len, nmea_data_t *data);
 int n2k_pgn_from_id(uint32_t id);

@@ -256,7 +256,7 @@ l'état courant (grand-voile, voile d'avant, mer), sans distinction de majuscule
 | Phrase | Rôle |
 |--------|------|
 | **MWV** (réf. `T`) | vent vrai, rapporté à l'eau — *prioritaire*. Le vent **apparent** (réf. `R`) est ignoré |
-| **MWD** + **HDT / HDG** | vent vrai rapporté au fond + cap : TWA = TWD − cap (repli si pas de `MWV,T`) |
+| **MWD** + **HDT / HDG** | vent vrai rapporté au fond + cap : TWA = TWD − cap (repli si pas de `MWV,T`). `HDG` est un cap magnétique, corrigé de la déclinaison (lue dans `HDG` ou `RMC`) |
 | **VHW** | vitesse surface (STW) — *requise* |
 | **RMC, VTG, VBW, RMA, OSD** | vitesse fond (SOG), lue si présente pour débruiter le STW |
 

@@ -31,10 +31,11 @@ static void hdg(char *out, double deg, double var, int ref) {
     yd(out, 127250, b, 8);
 }
 int main(void) {
-    /* 0. fichier YDRAW du simulateur n2k-mux : 53 points */
+    /* 0. fichier YDRAW du simulateur n2k-mux : 5 s, 10 mesures de vitesse surface (2 Hz)
+     *    -> 10 points, un par paire fraîche vent + vitesse (et non un par trame reçue). */
     { static polar_grid_t g; init_polar_grid(&g);
       int n = process_file("Test/n2k-mux-sim.ydraw", &g, NULL);
-      CHECK(n == 53, "Test/n2k-mux-sim.ydraw : %d points (53 attendus)", n); }
+      CHECK(n == 10, "Test/n2k-mux-sim.ydraw : %d points (10 attendus)", n); }
 
     char l[128]; nmea_data_t d;
     CHECK(n2k_pgn_from_id(0x09FD0223) == 130306, "pgn vent");

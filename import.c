@@ -6,14 +6,28 @@ static void prog(ProgressContext *p, const char *msg) {
 }
 
 // Filtre de débruitage STW (offset STW-SOG suivi par EMA)
-void stw_sog_reset(stw_sog_filter_t *f) { f->have_offset = false; }
+void stw_sog_reset(stw_sog_filter_t *f) { f->have_offset = false; f->run = 0; }
 
 // true = STW plausible (à garder) ; false = saut anormal (à rejeter). Met à jour
 // l'offset sur les points acceptés ; le premier point amorce l'offset.
+// Sortie de blocage : si l'offset de référence est faux (premier point aberrant, roue à
+// aube bloquée au démarrage) ou si le courant change franchement, tous les points sains
+// seraient rejetés indéfiniment. Une série de STW_SOG_RESEED rejets cohérents entre eux
+// (écart stable) recale donc l'offset ; des sauts erratiques, eux, restent rejetés.
 bool stw_sog_accept(stw_sog_filter_t *f, double stw, double sog) {
     double inst = stw - sog;
-    if (!f->have_offset) { f->offset = inst; f->have_offset = true; return true; }
-    if (fabs(inst - f->offset) > STW_SOG_TOL) return false;
+    if (!f->have_offset) { f->offset = inst; f->have_offset = true; f->run = 0; return true; }
+    if (fabs(inst - f->offset) > STW_SOG_TOL) {
+        if (f->run == 0) { f->run_min = f->run_max = inst; }
+        if (inst < f->run_min) f->run_min = inst;
+        if (inst > f->run_max) f->run_max = inst;
+        if (f->run_max - f->run_min > STW_SOG_TOL) {   // série incohérente : on repart de ce point
+            f->run = 0; f->run_min = f->run_max = inst;
+        }
+        if (++f->run >= STW_SOG_RESEED) { f->offset = inst; f->run = 0; return true; }
+        return false;
+    }
+    f->run = 0;
     f->offset = STW_SOG_ALPHA * inst + (1.0 - STW_SOG_ALPHA) * f->offset;
     return true;
 }
@@ -78,27 +92,32 @@ void parse_sog_sentence(const char *type, char **f, int nf, nmea_data_t *data) {
     double s;
     if (strstr(type, "RMC")) {                         // SOG champ 7, valide si statut(2)='A'
         if (nf > 2 && f[2] && f[2][0] == 'A' && nmea_field_num(f, nf, 7, &s)) {
-            data->sog = s; data->has_sog = true;
+            data->sog = s; data->has_sog = true; data->stw_since_sog = 0;
+        }
+        double var;                                    // déclinaison champ 10, E/W champ 11
+        if (nf > 2 && f[2] && f[2][0] == 'A' && nmea_field_num(f, nf, 10, &var)) {
+            data->variation = (nf > 11 && f[11][0] == 'W') ? -var : var;
+            data->has_variation = true;
         }
     } else if (strstr(type, "VTG")) {                  // SOG champ 5, unité(6)='N'
         if (nmea_field_num(f, nf, 5, &s) &&
             (nf <= 6 || !f[6] || f[6][0] == '\0' || f[6][0] == 'N')) {
-            data->sog = s; data->has_sog = true;
+            data->sog = s; data->has_sog = true; data->stw_since_sog = 0;
         }
     } else if (strstr(type, "VBW")) {                  // vitesse fond long. champ 4, statut(6)!='V'
         if (nmea_field_num(f, nf, 4, &s) &&
             (nf <= 6 || !f[6] || f[6][0] != 'V')) {
-            data->sog = s; data->has_sog = true;
+            data->sog = s; data->has_sog = true; data->stw_since_sog = 0;
         }
     } else if (strstr(type, "RMA")) {                  // SOG champ 8, valide si statut(1)='A'
         if (nf > 1 && f[1] && f[1][0] == 'A' && nmea_field_num(f, nf, 8, &s)) {
-            data->sog = s; data->has_sog = true;
+            data->sog = s; data->has_sog = true; data->stw_since_sog = 0;
         }
     } else if (strstr(type, "OSD")) {                  // vitesse champ 5, réf(6) sol P/B, unité(9)
         if (nmea_field_num(f, nf, 5, &s) &&
             nf > 6 && f[6] && (f[6][0] == 'P' || f[6][0] == 'B')) {
             if (nf > 9 && f[9] && f[9][0] == 'K') s /= 1.852;   // km/h -> nœuds
-            data->sog = s; data->has_sog = true;
+            data->sog = s; data->has_sog = true; data->stw_since_sog = 0;
         }
     }
 }
@@ -110,15 +129,69 @@ static double wind_to_knots(double v, char unit) {
     return v;                                 // 'N' (ou défaut) : déjà en nœuds
 }
 
+// ---- Assemblage des points (commun NMEA 0183 et NMEA 2000) ---------------------------
+// Un point n'est émis que si le vent ET la vitesse surface ont été reçus depuis le point
+// précédent. Un capteur qui se tait (anémomètre en panne, loch débranché) ne produit donc
+// plus de points au lieu de prolonger sa dernière valeur, et un vent à 10 Hz avec un loch
+// à 1 Hz donne un point par seconde, pas dix copies de la même vitesse.
+
+bool nmea_sog_fresh(const nmea_data_t *d) {
+    return d->has_sog && d->stw_since_sog <= NMEA_SOG_HOLD;
+}
+
+static bool nmea_emit(nmea_data_t *d) {
+    if (!(d->wind_new && d->stw_new && d->has_twa && d->has_tws && d->has_bsp)) return false;
+    d->wind_new = d->stw_new = false;
+    return true;
+}
+
 // TWA = direction vraie du vent − cap, ramené à [0,180]. Mis à jour dès qu'on a les deux.
 static void nmea_update_twa(nmea_data_t *d) {
-    if (d->has_mwv_true) return;   // vent eau (MWV,T) prioritaire : polaire = STW vs vent sur l'eau
+    if (d->has_mwv_true) return;   // vent eau prioritaire : polaire = STW vs vent sur l'eau
     if (!d->has_twd || !d->has_heading) return;
     double rel = d->twd - d->heading;
     while (rel > 180.0) rel -= 360.0;
     while (rel < -180.0) rel += 360.0;
     d->twa = fabs(rel);
     d->has_twa = true;
+    if (d->twd_new) { d->twd_new = false; d->wind_new = true; }   // nouvelle mesure de vent fond
+}
+
+// Vent vrai rapporté à l'eau (MWV,T ; PGN 130306 réf. 4) : angle à l'étrave 0-360.
+static void nmea_set_water_wind(nmea_data_t *d, double angle, double tws) {
+    double a = fmod(angle, 360.0);
+    if (a < 0) a += 360.0;
+    d->twa = (a > 180.0) ? 360.0 - a : a;   // -> TWA 0-180 (le bord bâbord est replié)
+    d->tws = tws;
+    d->has_twa = d->has_tws = true;
+    d->has_mwv_true = true;
+    d->stw_since_wtrue = 0;
+    d->wind_new = true;
+}
+
+// Direction du vent rapporté au fond (MWD ; PGN 130306 réf. 0) : sert si le vent eau manque.
+static void nmea_set_ground_dir(nmea_data_t *d, double twd, double tws) {
+    d->twd = twd;
+    d->has_twd = true;
+    if (d->has_mwv_true) return;
+    if (tws > 0.1) { d->tws = tws; d->has_tws = true; }
+    d->twd_new = true;
+    nmea_update_twa(d);
+}
+
+static void nmea_set_heading(nmea_data_t *d, double true_heading) {
+    d->heading = fmod(fmod(true_heading, 360.0) + 360.0, 360.0);
+    d->has_heading = true;
+    nmea_update_twa(d);
+}
+
+static void nmea_set_stw(nmea_data_t *d, double stw) {
+    d->bsp = stw;
+    d->has_bsp = true;
+    d->stw_new = true;
+    if (d->stw_since_sog < INT_MAX) d->stw_since_sog++;
+    if (d->stw_since_wtrue < INT_MAX) d->stw_since_wtrue++;
+    if (d->stw_since_wtrue > NMEA_WTRUE_HOLD) d->has_mwv_true = false;   // vent eau disparu : repli
 }
 
 bool parse_nmea_sentence(const char *sentence, nmea_data_t *data) {
@@ -146,65 +219,63 @@ bool parse_nmea_sentence(const char *sentence, nmea_data_t *data) {
     if (nf < 1) return false;
     const char *type = fields[0];
 
-    // Émet un point dès que TWA+TWS+STW sont réunis — mais seulement sur les trames
-    // vent/vitesse/cap (pas sur les trames SOG), pour ne pas surcompter.
-    #define LIVE_COMPLETE() (data->has_twa && data->has_tws && data->has_bsp)
-
     if (strstr(type, "MWV")) {                 // vent vrai : angle(1) ref(2)=T vitesse(3) unité(4)
         double angle, speed;
         if (nf > 4 && nmea_field_num(fields, nf, 1, &angle) &&
             nmea_field_num(fields, nf, 3, &speed) &&
             fields[2][0] == 'T' && speed > 0.1) {
-            double a = fmod(angle, 360.0);          // MWV : 0-360° depuis l'étrave, sens horaire
-            if (a < 0) a += 360.0;
-            data->twa = (a > 180.0) ? 360.0 - a : a; // -> TWA 0-180 (le bord bâbord est replié)
-            data->tws = wind_to_knots(speed, fields[4][0]);
-            data->has_twa = true;
-            data->has_mwv_true = true;
-            data->has_tws = true;
-            if (LIVE_COMPLETE()) return true;
+            nmea_set_water_wind(data, angle, wind_to_knots(speed, fields[4][0]));
+            return nmea_emit(data);
         }
     }
     else if (strstr(type, "MWD")) {            // dir vraie(1)=T, vitesse nœuds(5)/N ou m/s(7)/M
-        double dir, speed;
+        double dir, speed = 0.0;
         if (nf > 2 && nmea_field_num(fields, nf, 1, &dir) && fields[2][0] == 'T') {
-            data->twd = dir;
-            data->has_twd = true;
-            if (!data->has_mwv_true) {             // vent eau (MWV,T) prioritaire : ne pas l'écraser
-                if (nmea_field_num(fields, nf, 5, &speed) && speed > 0.1) {
-                    data->tws = speed; data->has_tws = true;                      // nœuds
-                } else if (nmea_field_num(fields, nf, 7, &speed) && speed > 0.1) {
-                    data->tws = wind_to_knots(speed, 'M'); data->has_tws = true;  // m/s
-                }
+            if (!nmea_field_num(fields, nf, 5, &speed) || speed <= 0.1) {
+                if (nmea_field_num(fields, nf, 7, &speed)) speed = wind_to_knots(speed, 'M');
+                else speed = 0.0;
             }
-            nmea_update_twa(data);             // TWA = TWD - cap (si cap connu)
-            if (LIVE_COMPLETE()) return true;
+            nmea_set_ground_dir(data, dir, speed);
+            return nmea_emit(data);
         }
     }
-    else if (strstr(type, "HDT") || strstr(type, "HDG")) {  // cap vrai au champ 1
+    else if (strstr(type, "HDT")) {            // cap vrai au champ 1
         double hd;
         if (nmea_field_num(fields, nf, 1, &hd)) {
-            data->heading = hd; data->has_heading = true;
-            nmea_update_twa(data);
-            if (LIVE_COMPLETE()) return true;
+            nmea_set_heading(data, hd);
+            return nmea_emit(data);
         }
     }
-    else if (strstr(type, "VHW")) {            // STW nœuds au champ 5, unité 'N' au champ 6
-        double speed;
-        if (nf > 1 && fields[1][0] && nmea_field_num(fields, nf, 1, &speed)) {  // cap vrai (champ 1)
-            data->heading = speed; data->has_heading = true; nmea_update_twa(data);
+    else if (strstr(type, "HDG")) {            // cap MAGNÉTIQUE(1), déviation(2,3), déclinaison(4,5)
+        double hd, dev = 0.0, var;
+        if (nmea_field_num(fields, nf, 1, &hd)) {
+            if (nmea_field_num(fields, nf, 2, &dev) && nf > 3 && fields[3][0] == 'W') dev = -dev;
+            if (nmea_field_num(fields, nf, 4, &var)) {
+                data->variation = (nf > 5 && fields[5][0] == 'W') ? -var : var;
+                data->has_variation = true;
+            }
+            // Vrai = magnétique + déviation + déclinaison (est positif). Sans déclinaison connue
+            // (ni ici ni dans une RMC), le cap est ignoré : mieux vaut pas de TWA qu'une TWA fausse.
+            if (data->has_variation) {
+                nmea_set_heading(data, hd + dev + data->variation);
+                return nmea_emit(data);
+            }
         }
-        if (nf > 6 && fields[6][0] == 'N' && nmea_field_num(fields, nf, 5, &speed) && speed > 0.1) {
-            data->bsp = speed;
-            data->has_bsp = true;
-            if (LIVE_COMPLETE()) return true;
-        }
+    }
+    else if (strstr(type, "VHW")) {            // cap vrai(1)/T, cap mag(3)/M, STW nœuds(5)/N
+        double v;
+        if (nf > 1 && fields[1][0] && nmea_field_num(fields, nf, 1, &v))
+            nmea_set_heading(data, v);
+        else if (nf > 3 && fields[3][0] && data->has_variation && nmea_field_num(fields, nf, 3, &v))
+            nmea_set_heading(data, v + data->variation);
+        if (nf > 6 && fields[6][0] == 'N' && nmea_field_num(fields, nf, 5, &v) && v > 0.1)
+            nmea_set_stw(data, v);
+        return nmea_emit(data);
     }
     else {
         // Trames porteuses de SOG : mettent à jour l'état SOG sans « compléter » de point.
         parse_sog_sentence(type, fields, nf, data);
     }
-    #undef LIVE_COMPLETE
     return false;
 }
 
@@ -308,7 +379,6 @@ static double n2k_fold_angle(double deg) {  // angle à l'étrave 0-360 -> TWA 0
 }
 
 bool n2k_apply_frame(int pgn, const uint8_t *d, int len, nmea_data_t *data) {
-    #define LIVE_COMPLETE() (data->has_twa && data->has_tws && data->has_bsp)
     unsigned v, a;
     switch (pgn) {
     case 130306: {                              // Wind Data
@@ -317,31 +387,29 @@ bool n2k_apply_frame(int pgn, const uint8_t *d, int len, nmea_data_t *data) {
         int ref = d[5] & 0x07;
         if (tws <= 0.1) return false;
         if (ref == 4) {                         // vrai rapporté à l'eau, angle / étrave
-            data->twa = n2k_fold_angle(ang);
-            data->tws = tws;
-            data->has_twa = data->has_tws = data->has_mwv_true = true;
+            nmea_set_water_wind(data, ang, tws);
         } else if (data->has_mwv_true) {
             return false;                       // vent eau prioritaire : on ignore le vent fond
         } else if (ref == 3) {                  // vrai rapporté au fond, angle / étrave
             data->twa = n2k_fold_angle(ang);
             data->tws = tws;
             data->has_twa = data->has_tws = true;
+            data->wind_new = true;
         } else if (ref == 0) {                  // vrai rapporté au fond, direction / nord
-            data->twd = ang; data->has_twd = true;
-            data->tws = tws; data->has_tws = true;
-            nmea_update_twa(data);
+            nmea_set_ground_dir(data, ang, tws);
         } else {
             return false;                       // apparent (2) ou magnétique (1)
         }
-        return LIVE_COMPLETE();
+        return nmea_emit(data);
     }
     case 128259:                                // Speed, water referenced
         if (!n2k_u16(d, 1, len, &v) || v * 0.01 * N2K_MS_TO_KN <= 0.1) return false;
-        data->bsp = v * 0.01 * N2K_MS_TO_KN;
-        data->has_bsp = true;
-        return LIVE_COMPLETE();
+        nmea_set_stw(data, v * 0.01 * N2K_MS_TO_KN);
+        return nmea_emit(data);
     case 129026:                                // COG & SOG, rapid update : SOG seul
-        if (n2k_u16(d, 4, len, &v)) { data->sog = v * 0.01 * N2K_MS_TO_KN; data->has_sog = true; }
+        if (n2k_u16(d, 4, len, &v)) {
+            data->sog = v * 0.01 * N2K_MS_TO_KN; data->has_sog = true; data->stw_since_sog = 0;
+        }
         return false;                           // comme les trames SOG 0183 : pas de point
     case 127250: {                              // Vessel Heading
         if (len < 8 || !n2k_u16(d, 1, len, &a)) return false;
@@ -352,15 +420,12 @@ bool n2k_apply_frame(int pgn, const uint8_t *d, int len, nmea_data_t *data) {
             if (var == 0x7FFF) return false;    // variation inconnue : cap inutilisable
             hd += var * 1e-4 * N2K_RAD_TO_DEG;
         } else if (ref != 0) return false;
-        data->heading = fmod(hd + 360.0, 360.0);
-        data->has_heading = true;
-        nmea_update_twa(data);
-        return LIVE_COMPLETE();
+        nmea_set_heading(data, hd);
+        return nmea_emit(data);
     }
     default:
         return false;
     }
-    #undef LIVE_COMPLETE
 }
 
 /* PGN d'un identifiant CAN 29 bits (J1939) : PDU1 (PF < 240) = adressé, l'octet PS
@@ -536,7 +601,7 @@ int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext 
             // Débruitage du loch : rejette un STW qui saute par rapport au SOG, AVANT
             // le lissage (pour qu'un pic ne pollue pas la moyenne mobile). Inactif
             // tant qu'aucune trame SOG n'a été vue.
-            if (current_data.has_sog &&
+            if (nmea_sog_fresh(&current_data) &&
                 !stw_sog_accept(&stwf, current_data.bsp, current_data.sog))
                 continue;
 

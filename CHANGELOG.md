@@ -17,6 +17,20 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 - 🐛 Les colonnes de vent et les rangées d'angle sans aucune mesure ne sont plus écrites dans
   le `.pol` : remplies de zéros, elles faisaient croire aux logiciels de routage que le bateau
   s'arrête à ce vent ou à cet angle.
+- 🐛 **Cap `HDG` pris pour un cap vrai** alors que c'est un cap magnétique : en l'absence de
+  `MWV,T`, l'angle du vent était faux de la déclinaison. Il est maintenant corrigé de la
+  déviation et de la déclinaison (lue dans `HDG` ou, à défaut, dans la `RMC`) ; sans
+  déclinaison connue, le cap est ignoré. Même traitement pour le cap magnétique de `VHW`.
+- 🐛 **Valeurs périmées** : une valeur reçue une fois restait valable indéfiniment. Un
+  anémomètre en panne figeait le vent, combiné à chaque nouvelle vitesse ; un `MWV,T` vu une
+  seule fois désactivait le vent fond jusqu'à la fin ; une SOG perdue restait utilisée.
+  Désormais un point exige un vent **et** une vitesse surface reçus depuis le point précédent,
+  le vent eau cède la place au vent fond s'il disparaît, et une SOG trop ancienne est ignorée.
+  Effet secondaire : un point par mesure du loch au lieu d'un par phrase de vent ou de cap
+  (sur 20 s de flux réel : 40 points au lieu de 332, polaire inchangée à 0,05 nœud près).
+- 🐛 **Filtre du loch bloqué** : si la toute première mesure était aberrante (roue à aube
+  bloquée), toutes les suivantes étaient rejetées. Une série de rejets cohérents entre eux
+  recale maintenant le filtre ; les sauts erratiques restent rejetés.
 
 ## [2.1.4] - 2026-09-20
 

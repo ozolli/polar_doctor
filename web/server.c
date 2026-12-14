@@ -1161,7 +1161,7 @@ static void live_add(double twa, double tws, double bsp)
 /* Un point TWA+TWS+STW complet dans g_lnmea : même pipeline que process_nmea_file (lissé). */
 static void live_point(void)
 {
-    if (g_lnmea.has_sog && !stw_sog_accept(&g_lfilt, g_lnmea.bsp, g_lnmea.sog)) return;
+    if (nmea_sog_fresh(&g_lnmea) && !stw_sog_accept(&g_lfilt, g_lnmea.bsp, g_lnmea.sog)) return;
     double twa = g_lnmea.twa, tws = g_lnmea.tws, bsp = g_lnmea.bsp;
     if (NMEA_SMOOTH_WINDOW > 1)
         nmea_smoother_push(&g_lsm, g_lnmea.twa, g_lnmea.tws, g_lnmea.bsp, &twa, &tws, &bsp);
