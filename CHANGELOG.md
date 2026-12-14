@@ -2,6 +2,22 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
+## [Non publié]
+
+### Corrigé
+- 🐛 **« Mettre à jour » et l'arrêt d'une capture live remplaçaient la polaire au lieu de la
+  compléter** quand elle était séparée par des points-virgules — le format que Polar Doctor
+  écrit lui-même. L'ensemencement ne reconnaissait que les tabulations : la polaire existante
+  était ignorée, et le fichier réécrit avec les seules nouvelles mesures.
+- 🐛 **Plantage du serveur** dès que les mesures couvraient plus de ~30 nœuds de plage de vent
+  (par exemple de 4 à 34 nœuds) : débordement au-delà de 16 colonnes. Une mise à jour ou un
+  arrêt de capture live sur une polaire allant de 4 à 60 nœuds arrêtait le serveur, et la
+  capture était perdue. Jusqu'à 40 colonnes sont désormais gérées, et l'affichage d'une
+  polaire externe de plus de 16 colonnes ne perd plus les dernières.
+- 🐛 Les colonnes de vent et les rangées d'angle sans aucune mesure ne sont plus écrites dans
+  le `.pol` : remplies de zéros, elles faisaient croire aux logiciels de routage que le bateau
+  s'arrête à ce vent ou à cet angle.
+
 ## [2.1.4] - 2026-09-20
 
 ### Corrigé

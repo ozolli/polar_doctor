@@ -233,12 +233,12 @@ static bool rand_bytes(unsigned char *b, size_t n)
 /* Dernier séparateur de chemin : '/' partout, '\\' aussi sous Windows. */
 static char *last_sep(const char *p)
 {
-    char *sep = strrchr(p, '/');
+    const char *sep = strrchr(p, '/');
 #ifdef _WIN32
-    char *bs = strrchr(p, '\\');
+    const char *bs = strrchr(p, '\\');
     if (!sep || (bs && bs > sep)) sep = bs;
 #endif
-    return sep;
+    return (char *)sep;   /* l'appelant tronque son propre tampon à cet endroit */
 }
 
 #define REQ_MAX   131072   /* en-têtes + corps POST (.pol édité) */

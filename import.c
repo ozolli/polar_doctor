@@ -761,7 +761,7 @@ bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid, Pr
         prog(progress, "Chargement de la polaire existante...");
     }
 
-    char line[PG_MAX_LINE];
+    char line[2048];
     int speeds[PG_MAX_SPEEDS];
     int num_speeds = 0;
     bool header_read = false;
@@ -769,22 +769,24 @@ bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid, Pr
     while (fgets(line, sizeof(line), f)) {
         if (line[0] == '!') continue;
 
+        // Même règle que load_polar_file : ';' si la ligne en contient, sinon tabulation.
+        // Polar Doctor écrit du ';' ; les polaires externes sont souvent en tabulations.
+        const char *sep = strchr(line, ';') ? ";\r\n" : "\t\r\n";
+        char *save = NULL;
+        char *token = strtok_r(line, sep, &save);
+        if (!token) continue;
+
         if (!header_read) {
-            char *token = strtok(line, "\t\n");
-            while ((token = strtok(NULL, "\t\n")) != NULL) {
+            while ((token = strtok_r(NULL, sep, &save)) != NULL && num_speeds < PG_MAX_SPEEDS)
                 speeds[num_speeds++] = atoi(token);
-            }
             header_read = true;
             continue;
         }
 
-        char *token = strtok(line, "\t\n");
-        if (!token) continue;
         int angle = atoi(token);
-
-        for (int i = 0; i < num_speeds && (token = strtok(NULL, "\t\n")) != NULL; i++) {
+        for (int i = 0; i < num_speeds && (token = strtok_r(NULL, sep, &save)) != NULL; i++) {
             double bsp = atof(token);
-            if (bsp > 0.1) {
+            if (bsp > 0.1 && speeds[i] > 0) {
                 for (int j = 0; j < 5; j++) {
                     add_data_point(grid, angle, speeds[i], bsp);
                 }

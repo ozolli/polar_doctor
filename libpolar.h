@@ -35,7 +35,7 @@
 #endif
 
 #define MAX_ANGLES 37    // 0° à 180° par pas de 5°
-#define MAX_SPEEDS 16    // 4 à 70 kn par pas de variable
+#define MAX_SPEEDS 40    // colonne sentinelle 0 + jusqu'à 35 colonnes de la grille (2 à 70 kn par pas de 2)
 #define ANGLE_STEP 5
 #define MIN_TWS 4
 #define MAX_TWS 70

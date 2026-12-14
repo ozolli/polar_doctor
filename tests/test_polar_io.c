@@ -1,0 +1,98 @@
+/* test_polar_io.c — ensemencement d'une polaire existante et conversion grille -> .pol
+ * (import.c, polar_data.c). Lancer : make test */
+#include "libpolar.h"
+static int fails = 0;
+#define CHECK(c, ...) do { if (!(c)) { fails++; printf("ÉCHEC l.%d : ", __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
+
+static char *write_tmp(const char *name, const char *text) {
+    char *path = g_build_filename(g_get_tmp_dir(), name, NULL);
+    FILE *f = fopen(path, "wb");
+    fputs(text, f);
+    fclose(f);
+    return path;
+}
+
+/* Grille où chaque case (angle, vent) listée reçoit 3 points à la vitesse donnée. */
+static void fill(polar_grid_t *g, int twa, int tws, double bsp) {
+    for (int k = 0; k < 3; k++) add_data_point(g, twa, tws, bsp);
+}
+
+static int col_of(PolarData *p, int tws) {
+    for (int j = 0; j < p->num_speeds; j++) if (p->tws_values[j] == tws) return j;
+    return -1;
+}
+
+int main(void) {
+    /* 1. Ensemencement : le format écrit par Polar Doctor (';'), les tabulations et le
+     *    CRLF donnent le même nombre de points (4 cases x 5 copies). */
+    const char *variants[][2] = {
+        { "pd_seed_semicolon.pol", "TWA\\TWS;0;6;10\n45;0.00;5.00;6.00\n90;0.00;6.50;7.50\n" },
+        { "pd_seed_tab.pol",       "TWA\\TWS\t0\t6\t10\n45\t0.00\t5.00\t6.00\n90\t0.00\t6.50\t7.50\n" },
+        { "pd_seed_crlf.pol",      "TWA\\TWS;0;6;10\r\n45;0.00;5.00;6.00\r\n90;0.00;6.50;7.50\r\n" },
+    };
+    for (int v = 0; v < 3; v++) {
+        static polar_grid_t g; init_polar_grid(&g);
+        char *p = write_tmp(variants[v][0], variants[v][1]);
+        CHECK(load_existing_polar_for_update(p, &g, NULL), "%s : lecture", variants[v][0]);
+        CHECK(g.point_count == 20, "%s : %d points ensemencés (20 attendus)", variants[v][0], g.point_count);
+        CHECK(aggregate_cell(g.points[90][10]) > 7.49 && aggregate_cell(g.points[90][10]) < 7.51,
+              "%s : case 90°/10 kn = %.2f", variants[v][0], aggregate_cell(g.points[90][10]));
+        free_polar_grid(&g); g_unlink(p); g_free(p);
+    }
+
+    /* 2. Plage de vent de 2 à 70 kn (35 colonnes) : pas de débordement, sentinelle en tête,
+     *    et l'aller-retour .pol conserve tout. */
+    {
+        static polar_grid_t g; init_polar_grid(&g);
+        for (int tws = 2; tws <= 70; tws += 2)
+            for (int twa = 30; twa <= 180; twa += 5) fill(&g, twa, tws, 3.0 + tws * 0.1);
+        static double res[PG_MAX_ANGLES][PG_MAX_SPEEDS];
+        static PolarData pd;
+        compute_polar(&g, res, NULL);
+        load_polar_from_grid(&pd, &g, res);
+        CHECK(pd.num_speeds == 36 && pd.num_speeds <= MAX_SPEEDS, "colonnes : %d (36 attendues)", pd.num_speeds);
+        CHECK(pd.tws_values[0] == 0 && pd.tws_values[1] == 2 && pd.tws_values[35] == 70,
+              "en-tête : %d, %d … %d", pd.tws_values[0], pd.tws_values[1], pd.tws_values[35]);
+        CHECK(pd.num_angles == 31, "rangées : %d (31 attendues, 30° à 180°)", pd.num_angles);
+
+        char *p = g_build_filename(g_get_tmp_dir(), "pd_wide.pol", NULL);
+        CHECK(save_polar_file(p, &pd), "écriture %s", p);
+        static PolarData back;
+        init_polar_data(&back);
+        CHECK(load_polar_file(p, &back), "relecture");
+        CHECK(back.num_speeds == 36, "relecture : %d colonnes", back.num_speeds);
+        int c70 = col_of(&back, 70);
+        CHECK(c70 > 0 && back.polar_data[back.num_angles - 1][c70] > 9.99, "case 180°/70 kn perdue");
+
+        /* 3. Mise à jour : on repart de ce fichier ';' et on ajoute une mesure — les 35
+         *    colonnes d'origine doivent être conservées (avant : polaire remplacée). */
+        static polar_grid_t u; init_polar_grid(&u);
+        load_existing_polar_for_update(p, &u, NULL);
+        fill(&u, 90, 12, 9.0);
+        compute_polar(&u, res, NULL);
+        static PolarData up;
+        load_polar_from_grid(&up, &u, res);
+        CHECK(up.num_speeds == 36, "mise à jour : %d colonnes (36 attendues)", up.num_speeds);
+        free_polar_grid(&u);
+        free_polar_grid(&g); g_unlink(p); g_free(p);
+    }
+
+    /* 4. Les colonnes et rangées sans aucune mesure ne sont pas écrites (elles vaudraient 0). */
+    {
+        static polar_grid_t g; init_polar_grid(&g);
+        fill(&g, 60, 8, 5.0); fill(&g, 60, 12, 6.0);
+        fill(&g, 90, 8, 5.5); fill(&g, 90, 12, 6.5);
+        static double res[PG_MAX_ANGLES][PG_MAX_SPEEDS];
+        static PolarData pd;
+        compute_polar(&g, res, NULL);
+        load_polar_from_grid(&pd, &g, res);
+        CHECK(pd.num_speeds == 3 && pd.tws_values[1] == 8 && pd.tws_values[2] == 12,
+              "colonnes : %d (0, 8, 12 attendues)", pd.num_speeds);
+        CHECK(pd.num_angles == 2 && pd.twa_values[0] == 60 && pd.twa_values[1] == 90,
+              "rangées : %d (60, 90 attendues)", pd.num_angles);
+        free_polar_grid(&g);
+    }
+
+    printf(fails ? "%d échec(s)\n" : "OK : tous les tests passent\n", fails);
+    return fails != 0;
+}

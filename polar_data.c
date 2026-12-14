@@ -101,56 +101,39 @@ void update_polar_from_grid(PolarData *data, double polar[PG_MAX_ANGLES][PG_MAX_
 
 // Charger une polaire depuis la grille polar_generator directement en mémoire
 void load_polar_from_grid(PolarData *data, polar_grid_t *grid, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS]) {
-    // Réinitialiser les données
+    (void)grid;
     init_polar_data(data);
 
-    // Déterminer les vraies limites
-    int real_angle_min = 180, real_angle_max = 0;
-    int real_speed_min = 100, real_speed_max = 0;
+    // Colonnes TWS et rangées TWA qui portent au moins une valeur. Une rangée ou une
+    // colonne entièrement vide n'est pas écrite : elle vaudrait 0 partout, ce que les
+    // logiciels de routage lisent comme « bateau arrêté » (ils interpolent sinon entre
+    // les voisines). Le seau TWS 0 (vent < 1 kn) n'est pas une mesure : la colonne 0 est
+    // toujours la sentinelle à zéro exigée par le format .pol.
+    int cols[MAX_SPEEDS], ncols = 0;
+    for (int speed = PG_SPEED_STEP; speed < PG_MAX_SPEEDS && ncols < MAX_SPEEDS - 1; speed += PG_SPEED_STEP)
+        for (int angle = 0; angle < PG_MAX_ANGLES; angle += PG_ANGLE_STEP)
+            if (polar[angle][speed] > 0) { cols[ncols++] = speed; break; }
 
-    for (int angle = 0; angle < PG_MAX_ANGLES; angle += PG_ANGLE_STEP) {
-        for (int speed = 0; speed < PG_MAX_SPEEDS; speed += PG_SPEED_STEP) {
-            if (polar[angle][speed] > 0) {
-                if (angle < real_angle_min) real_angle_min = angle;
-                if (angle > real_angle_max) real_angle_max = angle;
-                if (speed < real_speed_min) real_speed_min = speed;
-                if (speed > real_speed_max) real_speed_max = speed;
-            }
-        }
-    }
-
-    // Remplir les valeurs TWS — toujours commencer par la colonne TWS 0
-    // (en-tête historique requis par les fichiers .pol/.csv pour l'import)
-    gboolean has_zero_col = (real_speed_min == 0);
     data->num_speeds = 0;
-    if (!has_zero_col) {
-        data->tws_values[data->num_speeds++] = 0;
-    }
-    for (int speed = real_speed_min; speed <= real_speed_max; speed += PG_SPEED_STEP) {
-        data->tws_values[data->num_speeds++] = speed;
-    }
+    data->tws_values[data->num_speeds++] = 0;
+    for (int c = 0; c < ncols; c++) data->tws_values[data->num_speeds++] = cols[c];
 
-    // Remplir les valeurs TWA et les données
     data->num_angles = 0;
-    for (int angle = real_angle_min; angle <= real_angle_max; angle += PG_ANGLE_STEP) {
-        int angle_idx = data->num_angles;
-        data->twa_values[angle_idx] = angle;
-        data->twa_present[angle_idx] = 1;
+    for (int angle = 0; angle < PG_MAX_ANGLES && data->num_angles < MAX_ANGLES; angle += PG_ANGLE_STEP) {
+        int any = 0;
+        for (int c = 0; c < ncols && !any; c++) any = polar[angle][cols[c]] > 0;
+        if (!any) continue;
 
-        int speed_idx = 0;
-        if (!has_zero_col) {
-            // Colonne TWS 0 : valeurs nulles
-            data->polar_data[angle_idx][speed_idx] = 0.0;
-            strcpy(data->polar_data_str[angle_idx][speed_idx], "0.00");
-            speed_idx++;
+        int r = data->num_angles++;
+        data->twa_values[r] = angle;
+        data->twa_present[r] = 1;
+        data->polar_data[r][0] = 0.0;
+        snprintf(data->polar_data_str[r][0], sizeof data->polar_data_str[r][0], "0.00");
+        for (int c = 0; c < ncols; c++) {
+            double bsp = polar[angle][cols[c]];
+            data->polar_data[r][c + 1] = bsp;
+            snprintf(data->polar_data_str[r][c + 1], sizeof data->polar_data_str[r][c + 1], "%.2f", bsp);
         }
-        for (int speed = real_speed_min; speed <= real_speed_max; speed += PG_SPEED_STEP) {
-            double bsp = polar[angle][speed];
-            data->polar_data[angle_idx][speed_idx] = bsp;
-            snprintf(data->polar_data_str[angle_idx][speed_idx], 16, "%.2f", bsp);
-            speed_idx++;
-        }
-        data->num_angles++;
     }
 
     data->modified = TRUE;
