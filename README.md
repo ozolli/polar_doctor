@@ -58,7 +58,10 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
   une polaire théorique VPP à la réalité du bateau)
 - ✅ Agrégation par **percentile** (P85–P95, défaut P90) sur des cases de 5° × 2 nœuds, minimum
   3 points par case : on vise la performance *atteignable*, pas la moyenne
-- ✅ **Lissage glissant** du STW (anti-bruit du loch) et **débruitage par le SOG** (les sauts du
+- ✅ **Vitesse tenue** : chaque point est la moyenne de la dernière minute, un toutes les 10 s
+  (live, VDR, YDRAW, NMEA avec `RMC`) — les vagues et les surfs ne gonflent pas la polaire ; la
+  minute qui suit un virement, un empannage ou un changement de voilure n'est pas comptée
+- ✅ **Débruitage par le SOG** (les sauts du
   loch sont rejetés, un courant lent est préservé)
 - ✅ **Filtre moteur** : points moteur exclus (RPM > 0 dans le VDR), sauf charge batteries
   (mot-clé `Charge` dans le commentaire)

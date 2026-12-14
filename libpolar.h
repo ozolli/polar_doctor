@@ -63,6 +63,7 @@ extern int g_polar_percentile;
 #define STW_SOG_RESEED 20      // rejets consécutifs cohérents avant de se recaler sur un nouvel écart STW-SOG
 #define NMEA_WTRUE_HOLD 5      // mesures de vitesse surface sans vent eau avant le repli sur le vent fond
 #define NMEA_SOG_HOLD 5        // mesures de vitesse surface sans SOG avant de la tenir pour périmée
+#define NMEA_CLOCK_HOLD 20     // mesures de vitesse surface sans RMC avant de tenir l'horloge pour perdue
 
 // ---- Configuration du bateau (inventaire voiles / états de mer + mots-clés moteur) ----
 #define BOAT_MAX_ITEMS 32
@@ -107,7 +108,33 @@ typedef struct {
     int stw_since_wtrue, stw_since_sog;  // mesures de vitesse surface depuis le dernier vent eau / la dernière SOG
     double variation;    // déclinaison magnétique (RMC, HDG), est positive
     bool has_variation;
+    int side;            // bord du vent de la dernière mesure : +1 tribord, -1 bâbord, 0 inconnu
+    // Horloge des données d'un fichier (s) : date + heure des RMC, ou heure de chaque ligne YDRAW.
+    double clock;
+    bool has_clock;
+    int stw_since_clock; // mesures de vitesse surface depuis la dernière mise à l'heure
+    int ydraw_day;       // YDRAW : jours écoulés (l'heure repasse par 0 à minuit)
 } nmea_data_t;
+
+// Points « tenus » : un point par créneau de SUSTAIN_STEP s, moyenne des mesures des
+// SUSTAIN_WINDOW dernières secondes. La fenêtre est vidée sur un trou de données, un
+// changement de bord ou de voilure : rien n'est émis pendant la minute qui suit.
+#define SUSTAIN_WINDOW 60.0
+#define SUSTAIN_STEP   10.0
+#define SUSTAIN_GAP    15.0   // trou de données (s) qui coupe la fenêtre
+#define SUSTAIN_MAX    1024   // mesures gardées dans la fenêtre (loch jusqu'à ~15 Hz)
+typedef struct { double t, twa, tws, stw; } sustain_sample_t;
+typedef struct {
+    sustain_sample_t buf[SUSTAIN_MAX];
+    int first, n;        // tampon circulaire
+    int side;            // bord des mesures de la fenêtre (0 = inconnu)
+    long slot;           // dernier créneau émis
+} sustain_t;
+void sustain_reset(sustain_t *s);
+bool sustain_push(sustain_t *s, double t, int side, double twa, double tws, double stw, double out[3]);
+#define VDR_MISSING -999999.0   // qtVlm écrit -1000000 dans TWA/TWS/STW quand la donnée manque
+#define SIDE_DEADBAND 15.0      // à moins de 15° du vent debout ou arrière, le bord n'est pas tranché
+int twa_side(double twa_signed); // +1 tribord, -1 bâbord, 0 indécis ; TWA de -180 à 180
 
 typedef struct {
     double offset;
@@ -206,6 +233,7 @@ bool nmea_field_num(char **f, int nf, int idx, double *out);
 void parse_sog_sentence(const char *type, char **f, int nf, nmea_data_t *data);
 bool parse_nmea_sentence(const char *sentence, nmea_data_t *data);
 bool nmea_sog_fresh(const nmea_data_t *d);   // SOG récente : utilisable pour le débruitage du loch
+bool nmea_clock_fresh(const nmea_data_t *d); // horloge de fichier (RMC, YDRAW) à jour
 // NMEA 2000 (texte YDRAW) : même contrat que parse_nmea_sentence
 bool n2k_apply_frame(int pgn, const uint8_t *d, int len, nmea_data_t *data);
 int n2k_pgn_from_id(uint32_t id);
@@ -221,6 +249,7 @@ double aggregate_cell(data_point_t *head);
 double get_polar_value(polar_grid_t *grid, int angle, int speed);
 int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext *progress);
 bool vdr_has_column(sqlite3 *db, const char *col);
+double vdr_median_step(sqlite3 *db);   // intervalle médian entre lignes (s), 0 si inconnu
 bool comment_has_keyword(const char *comment, const char *keyword);
 int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *progress);
 bool is_vdr_file(const char *filename);

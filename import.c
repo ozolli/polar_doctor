@@ -32,6 +32,52 @@ bool stw_sog_accept(stw_sog_filter_t *f, double stw, double sog) {
     return true;
 }
 
+// ---- Points « tenus » : moyenne glissante sur SUSTAIN_WINDOW secondes -------------------
+// Une mesure instantanée porte les vagues et les surfs : sur des VDR réels (10 s), le P90
+// des mesures instantanées dépassait de 0,45 kn en médiane, et jusqu'à 3 kn au portant
+// dans la brise, celui des vitesses moyennées sur la minute. On publie donc la vitesse
+// tenue : un point par créneau de SUSTAIN_STEP s, moyenne de la dernière minute.
+// Bord du vent pour une TWA signée (-180..180, négative = bâbord). Près du vent arrière
+// (ou debout), le signe bascule au gré du bruit de l'anémomètre sans qu'on empanne : le
+// bord n'y est pas tranché (0), pour ne pas voir un empannage à chaque oscillation.
+int twa_side(double twa_signed) {
+    double a = fabs(twa_signed);
+    if (a < SIDE_DEADBAND || a > 180.0 - SIDE_DEADBAND) return 0;
+    return twa_signed > 0 ? 1 : -1;
+}
+
+void sustain_reset(sustain_t *s) { s->first = s->n = 0; s->side = 0; s->slot = LONG_MIN; }
+
+bool sustain_push(sustain_t *s, double t, int side, double twa, double tws, double stw, double out[3]) {
+    if (s->n > 0) {
+        double last = s->buf[(s->first + s->n - 1) % SUSTAIN_MAX].t;
+        // Trou de données, temps qui recule, ou changement de bord (virement, empannage) :
+        // fenêtre vidée, donc rien n'est émis pendant la minute qui suit.
+        if (t < last - 1.0 || t - last > SUSTAIN_GAP || (side && s->side && side != s->side)) {
+            long slot = s->slot;
+            sustain_reset(s);
+            s->slot = slot;                    // ne pas réémettre dans le créneau déjà servi
+        }
+    }
+    if (side) s->side = side;
+    if (s->n == SUSTAIN_MAX) { s->first = (s->first + 1) % SUSTAIN_MAX; s->n--; }
+    s->buf[(s->first + s->n) % SUSTAIN_MAX] = (sustain_sample_t){ t, twa, tws, stw };
+    s->n++;
+    while (s->n > 0 && s->buf[s->first].t <= t - SUSTAIN_WINDOW) { s->first = (s->first + 1) % SUSTAIN_MAX; s->n--; }
+
+    long slot = (long)floor(t / SUSTAIN_STEP);
+    if (slot == s->slot) return false;                         // un point par créneau
+    if (t - s->buf[s->first].t < SUSTAIN_WINDOW - SUSTAIN_GAP || s->n < 3) return false;   // minute incomplète
+    double a = 0, w = 0, v = 0;
+    for (int i = 0; i < s->n; i++) {
+        const sustain_sample_t *x = &s->buf[(s->first + i) % SUSTAIN_MAX];
+        a += x->twa; w += x->tws; v += x->stw;          // un seul bord : TWA repliée moyennable
+    }
+    out[0] = a / s->n; out[1] = w / s->n; out[2] = v / s->n;
+    s->slot = slot;
+    return true;
+}
+
 void init_polar_grid(polar_grid_t *grid) {
     memset(grid, 0, sizeof(polar_grid_t));
     grid->angle_min = 180;
@@ -94,6 +140,22 @@ void parse_sog_sentence(const char *type, char **f, int nf, nmea_data_t *data) {
         if (nf > 2 && f[2] && f[2][0] == 'A' && nmea_field_num(f, nf, 7, &s)) {
             data->sog = s; data->has_sog = true; data->stw_since_sog = 0;
         }
+        double hms, dmy;                               // heure champ 1 (hhmmss.ss), date champ 9 (jjmmaa)
+        if (nf > 9 && nmea_field_num(f, nf, 1, &hms) && nmea_field_num(f, nf, 9, &dmy)) {
+            int d = (int)dmy / 10000, m = ((int)dmy / 100) % 100, y = (int)dmy % 100;
+            y += (y < 80) ? 2000 : 1900;
+            // Jours depuis le 1/1/1970 (calendrier grégorien, algorithme « days from civil »).
+            int yy = y - (m <= 2), era = (yy >= 0 ? yy : yy - 399) / 400, yoe = yy - era * 400;
+            int doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+            long days = (long)era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
+            int h = (int)(hms / 10000), mi = ((int)(hms / 100)) % 100;
+            double sec = hms - h * 10000 - mi * 100;
+            if (m >= 1 && m <= 12 && d >= 1 && d <= 31 && h < 24 && mi < 60) {
+                data->clock = days * 86400.0 + h * 3600 + mi * 60 + sec;
+                data->has_clock = true;
+                data->stw_since_clock = 0;
+            }
+        }
         double var;                                    // déclinaison champ 10, E/W champ 11
         if (nf > 2 && f[2] && f[2][0] == 'A' && nmea_field_num(f, nf, 10, &var)) {
             data->variation = (nf > 11 && f[11][0] == 'W') ? -var : var;
@@ -139,6 +201,10 @@ bool nmea_sog_fresh(const nmea_data_t *d) {
     return d->has_sog && d->stw_since_sog <= NMEA_SOG_HOLD;
 }
 
+bool nmea_clock_fresh(const nmea_data_t *d) {
+    return d->has_clock && d->stw_since_clock <= NMEA_CLOCK_HOLD;
+}
+
 static bool nmea_emit(nmea_data_t *d) {
     if (!(d->wind_new && d->stw_new && d->has_twa && d->has_tws && d->has_bsp)) return false;
     d->wind_new = d->stw_new = false;
@@ -153,6 +219,7 @@ static void nmea_update_twa(nmea_data_t *d) {
     while (rel > 180.0) rel -= 360.0;
     while (rel < -180.0) rel += 360.0;
     d->twa = fabs(rel);
+    d->side = twa_side(rel);                        // vent venant de tribord : TWD > cap
     d->has_twa = true;
     if (d->twd_new) { d->twd_new = false; d->wind_new = true; }   // nouvelle mesure de vent fond
 }
@@ -162,6 +229,7 @@ static void nmea_set_water_wind(nmea_data_t *d, double angle, double tws) {
     double a = fmod(angle, 360.0);
     if (a < 0) a += 360.0;
     d->twa = (a > 180.0) ? 360.0 - a : a;   // -> TWA 0-180 (le bord bâbord est replié)
+    d->side = twa_side(a > 180.0 ? a - 360.0 : a);
     d->tws = tws;
     d->has_twa = d->has_tws = true;
     d->has_mwv_true = true;
@@ -190,6 +258,7 @@ static void nmea_set_stw(nmea_data_t *d, double stw) {
     d->has_bsp = true;
     d->stw_new = true;
     if (d->stw_since_sog < INT_MAX) d->stw_since_sog++;
+    if (d->stw_since_clock < INT_MAX) d->stw_since_clock++;
     if (d->stw_since_wtrue < INT_MAX) d->stw_since_wtrue++;
     if (d->stw_since_wtrue > NMEA_WTRUE_HOLD) d->has_mwv_true = false;   // vent eau disparu : repli
 }
@@ -392,6 +461,7 @@ bool n2k_apply_frame(int pgn, const uint8_t *d, int len, nmea_data_t *data) {
             return false;                       // vent eau prioritaire : on ignore le vent fond
         } else if (ref == 3) {                  // vrai rapporté au fond, angle / étrave
             data->twa = n2k_fold_angle(ang);
+            data->side = twa_side(ang > 180.0 ? ang - 360.0 : ang);
             data->tws = tws;
             data->has_twa = data->has_tws = true;
             data->wind_new = true;
@@ -440,6 +510,15 @@ bool parse_ydraw_line(const char *line, nmea_data_t *data) {
     while (*p == ' ' || *p == '\t') p++;
     // Horodatage hh:mm:ss.ddd
     if (!isdigit((unsigned char)p[0]) || !isdigit((unsigned char)p[1]) || p[2] != ':') return false;
+    int hh, mm; double ss;
+    if (sscanf(p, "%d:%d:%lf", &hh, &mm, &ss) == 3 && hh < 24 && mm < 60 && ss < 61) {
+        double sod = hh * 3600 + mm * 60 + ss;
+        // L'heure seule (pas de date) : un retour en arrière de plus de 12 h = minuit passé.
+        if (data->has_clock && sod + data->ydraw_day * 86400.0 < data->clock - 43200) data->ydraw_day++;
+        data->clock = data->ydraw_day * 86400.0 + sod;
+        data->has_clock = true;
+        data->stw_since_clock = 0;
+    }
     while (*p && !isspace((unsigned char)*p)) p++;
     while (*p == ' ') p++;
     if (*p != 'R' && *p != 'T') return false;   // R = reçu du bus, T = émis sur le bus
@@ -582,6 +661,8 @@ int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext 
     nmea_smoother_reset(&smoother);
     stw_sog_filter_t stwf;
     stw_sog_reset(&stwf);
+    static sustain_t sus;   // ~50 Ko : hors pile
+    sustain_reset(&sus);
 
     while (fgets(line, sizeof(line), f)) {
         line_count++;
@@ -606,9 +687,17 @@ int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext 
                 continue;
 
             double twa = current_data.twa, tws = current_data.tws, bsp = current_data.bsp;
-            if (NMEA_SMOOTH_WINDOW > 1)
+            if (nmea_clock_fresh(&current_data)) {
+                // Fichier horodaté (RMC, YDRAW) : vitesse tenue sur la minute (sustain_push).
+                double out[3];
+                if (!sustain_push(&sus, current_data.clock, current_data.side, twa, tws, bsp, out))
+                    continue;
+                twa = out[0]; tws = out[1]; bsp = out[2];
+            } else if (NMEA_SMOOTH_WINDOW > 1) {
+                // Sans horloge : lissage sur les NMEA_SMOOTH_WINDOW derniers points.
                 nmea_smoother_push(&smoother, current_data.twa, current_data.tws,
                                    current_data.bsp, &twa, &tws, &bsp);
+            }
 
             if (g_polar_router) {
                 // NMEA n'a pas de commentaires -> état voile/mer inconnu : le point ne
@@ -626,6 +715,24 @@ int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext 
     }
     fclose(f);
     return data_count;
+}
+
+// Intervalle médian (s) entre les dernières lignes du VDR ; 0 si moins de 3 lignes horodatées.
+// Au-delà de SUSTAIN_GAP (une ligne par minute, par exemple), aucune minute n'est jamais
+// pleine : les lignes sont alors gardées telles quelles, sans moyenne.
+double vdr_median_step(sqlite3 *db) {
+    sqlite3_stmt *st;
+    if (sqlite3_prepare_v2(db, "SELECT TIME FROM VDR WHERE TIME IS NOT NULL ORDER BY TIME DESC LIMIT 501",
+                           -1, &st, NULL) != SQLITE_OK) return 0.0;
+    double t[501], d[500];
+    int n = 0;
+    while (n < 501 && sqlite3_step(st) == SQLITE_ROW) t[n++] = sqlite3_column_double(st, 0);
+    sqlite3_finalize(st);
+    if (n < 3) return 0.0;
+    for (int i = 0; i + 1 < n; i++) d[i] = t[i] - t[i + 1];
+    int m = n - 1;
+    for (int a = 1; a < m; a++) { double x = d[a]; int b = a - 1; while (b >= 0 && d[b] > x) { d[b + 1] = d[b]; b--; } d[b + 1] = x; }
+    return d[m / 2];
 }
 
 // Indique si la table VDR possède une colonne donnée (le schéma varie selon l'export qtVlm)
@@ -722,9 +829,13 @@ int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *
     bool have_prev_time = false;
     // État courant pour le routage multi-polaires (forward-fill depuis les commentaires).
     char cur_main[BOAT_TERM_LEN] = "", cur_head[BOAT_TERM_LEN] = "", cur_sea[BOAT_TERM_LEN] = "";
+    static sustain_t sus;   // vitesse tenue sur la minute (colonne TIME), ~50 Ko : hors pile
+    sustain_reset(&sus);
+    // Moyenne sur la minute seulement si la cadence le permet (10 s : oui ; 60 s : non).
+    bool sustained = has_time && vdr_median_step(db) <= SUSTAIN_GAP;
 
     while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
-        double twa = fabs(sqlite3_column_double(stmt, 0));
+        double twa_raw = sqlite3_column_double(stmt, 0);
         double tws = sqlite3_column_double(stmt, 1);
         double stw = sqlite3_column_double(stmt, 2);
         double rpm = (sqlite3_column_type(stmt, 3) != SQLITE_NULL)
@@ -744,12 +855,17 @@ int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *
             else if (comment_has_keyword(comment, g_boat_config.kw_moteur)) engine = ENG_MOTORING;
             else if (comment_is_sail(&g_boat_config, comment))             engine = ENG_SAILING;
             // État courant voile/mer (pour le routage) : on retient le terme reconnu.
+            char was[3 * BOAT_TERM_LEN + 3];
+            snprintf(was, sizeof was, "%s|%s|%s", cur_main, cur_head, cur_sea);
             for (int i = 0; i < g_boat_config.n_mainsail; i++)
                 if (comment_has_keyword(comment, g_boat_config.mainsail[i])) { g_strlcpy(cur_main, g_boat_config.mainsail[i], BOAT_TERM_LEN); break; }
             for (int i = 0; i < g_boat_config.n_headsail; i++)
                 if (comment_has_keyword(comment, g_boat_config.headsail[i])) { g_strlcpy(cur_head, g_boat_config.headsail[i], BOAT_TERM_LEN); break; }
             for (int i = 0; i < g_boat_config.n_seastate; i++)
                 if (comment_has_keyword(comment, g_boat_config.seastate[i])) { g_strlcpy(cur_sea, g_boat_config.seastate[i], BOAT_TERM_LEN); break; }
+            char now[3 * BOAT_TERM_LEN + 3];
+            snprintf(now, sizeof now, "%s|%s|%s", cur_main, cur_head, cur_sea);
+            if (strcmp(was, now) != 0) sustain_reset(&sus);   // autre voilure : nouvelle minute
         }
         if (has_rpm && rpm <= 0.0) engine = ENG_SAILING;  // moteur coupé -> fin de session
 
@@ -758,7 +874,13 @@ int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *
         if (engine == ENG_MOTORING || (engine_on && engine != ENG_CHARGING))
             continue;
 
-        if (twa < 0 || twa > 180 || tws < 0.1 || tws > 70 || stw < 0.1 || stw > 50) {
+        // qtVlm écrit -1000000 quand une donnée manque : ligne ignorée (le trou de temps qui
+        // en résulte coupe la fenêtre de moyenne). TWA signée : négative = bâbord ; une TWA
+        // 0-360 est aussi acceptée (au-delà de 180 = bâbord).
+        if (twa_raw <= VDR_MISSING || tws <= VDR_MISSING || stw <= VDR_MISSING) continue;
+        int side = twa_side(twa_raw > 180 ? twa_raw - 360 : twa_raw);
+        double twa = (twa_raw > 180 && twa_raw <= 360) ? 360 - twa_raw : fabs(twa_raw);
+        if (twa > 180 || tws < 0.1 || tws > 70 || stw < 0.1 || stw > 50) {
             continue;
         }
 
@@ -782,6 +904,13 @@ int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *
                 sqlite3_close(db);
                 return -1;
             }
+        }
+
+        if (sustained) {
+            // Vitesse tenue : moyenne de la dernière minute, un point par créneau de 10 s.
+            double out[3];
+            if (!sustain_push(&sus, (double)t, side, twa, tws, stw, out)) continue;
+            twa = out[0]; tws = out[1]; stw = out[2];
         }
 
         if (g_polar_router) {

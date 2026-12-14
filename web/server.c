@@ -365,8 +365,8 @@ static const char PAGE[] =
 "const _fetch=window.fetch;window.fetch=async(...a)=>{const r=await _fetch(...a);if(r.status===401)location.href='/';return r;};\n"  /* session expirée -> connexion */
 "let lang=localStorage.getItem('lang')||((navigator.language||'fr').toLowerCase().startsWith('fr')?'fr':'en');\n"
 "let theme=localStorage.getItem('theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');\n"
-"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)'},\n"
-"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)'}};\n"
+"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue'},\n"
+"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute'}};\n"
 "const T=k=>(L[lang]&&L[lang][k]!=null)?L[lang][k]:k;\n"
 "function i18n(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=T(e.dataset.i18n));document.documentElement.lang=lang;}\n"
 "const $=s=>document.querySelector(s);\n"
@@ -449,6 +449,7 @@ static const char PAGE[] =
 "function stopPoll(){if(liveTimer){clearInterval(liveTimer);liveTimer=null;}}\n"
 "async function pollLive(){try{LIVE=await fetch('/api/live').then(r=>r.json());}catch(e){LIVE=null;}\n"
 " if(LIVE&&LIVE.on){let t='● live · '+LIVE.count+' pts'+(LIVE.cur?(' · TWA '+Math.round(LIVE.cur[0])+'° · BS '+LIVE.cur[1].toFixed(2)):'');\n"
+"  if(!LIVE.count)t+=' · '+T('firstmin');\n"
 "  if(LIVE.routing&&!LIVE.dmatch)t+=' · ⚠ '+T('nomatch')+(LIVE.nmatch?(' '+T('nmatch1').replace('%n',LIVE.nmatch)):'');\n"
 "  $('#lvinfo').textContent=t;}\n"
 " else $('#lvinfo').textContent=(LIVE&&LIVE.err)?('⚠ '+LIVE.err):(LIVE&&LIVE.saved)?('✓ '+LIVE.saved.split('/').pop()):'';\n"
@@ -550,7 +551,7 @@ static const char PAGE[] =
 "</ul>\n"
 "<h3>Capture live</h3>\n"
 "<p>Carte <b>Live</b> : choisissez la source — <b>UDP</b> (port d'écoute), <b>TCP</b> (hôte:port) ou <b>VDR qtVlm</b> (chemin du .db) ou <b>Actisense NGX-1</b> (port série : <code>/dev/ttyUSB0</code>, <code>COM3</code>, <code>@230400</code> pour changer de débit ; passerelle en mode Transfer) — puis <b>Démarrer</b>. En UDP/TCP, le format est reconnu tout seul : <b>NMEA 0183</b> ou <b>NMEA 2000</b> au format texte YDRAW (n2k-mux port 2700, passerelles Yacht Devices).</p>\n"
-"<p>Réglez en direct l'état du bateau (grand-voile, voile d'avant, état de mer) : chaque point est routé vers <b>toutes</b> les polaires dont les critères correspondent. Si l'état ne correspond à <b>aucune</b> polaire, rien n'est enregistré — le compteur reste à 0 et la carte Live l'indique. Le compteur et le nuage ne montrent que la polaire <b>affichée</b>. Le bouton <b>Moteur</b> suspend l'enregistrement quand l'hélice est embrayée.</p>\n"
+"<p>Réglez en direct l'état du bateau (grand-voile, voile d'avant, état de mer) : chaque point est routé vers <b>toutes</b> les polaires dont les critères correspondent. Si l'état ne correspond à <b>aucune</b> polaire, rien n'est enregistré — le compteur reste à 0 et la carte Live l'indique. Le compteur et le nuage ne montrent que la polaire <b>affichée</b>. Chaque point est la <b>moyenne de la dernière minute</b>, un toutes les 10 s : les vagues et les surfs ne gonflent pas la polaire. La minute qui suit un virement, un empannage, un changement de voilure ou un trou de données n'est pas comptée. Le bouton <b>Moteur</b> suspend l'enregistrement quand l'hélice est embrayée.</p>\n"
 "<p>Le nuage gris montre les points bruts, le point rouge la mesure courante, et la courbe se construit sous vos yeux. À l'<b>arrêt</b>, chaque polaire alimentée est enregistrée.</p>\n"
 "<h3>Comment c'est calculé</h3>\n"
 "<ul>\n"
@@ -601,7 +602,7 @@ static const char PAGE[] =
 "</ul>\n"
 "<h3>Live capture</h3>\n"
 "<p><b>Live</b> card: choose the source — <b>UDP</b> (listening port), <b>TCP</b> (host:port) or <b>qtVlm VDR</b> (path to the .db) or <b>Actisense NGX-1</b> (serial port: <code>/dev/ttyUSB0</code>, <code>COM3</code>, <code>@230400</code> to change the baud rate; gateway in Transfer mode) — then <b>Start</b>. Over UDP/TCP the format is detected automatically: <b>NMEA 0183</b> or <b>NMEA 2000</b> as YDRAW text (n2k-mux port 2700, Yacht Devices gateways).</p>\n"
-"<p>Set the boat state live (mainsail, headsail, sea state): every point is routed to <b>all</b> the polars whose criteria match. If the state matches <b>no</b> polar, nothing is recorded — the counter stays at 0 and the Live card says so. Counter and scatter only show the <b>displayed</b> polar. The <b>Engine</b> button suspends recording while the propeller is engaged.</p>\n"
+"<p>Set the boat state live (mainsail, headsail, sea state): every point is routed to <b>all</b> the polars whose criteria match. If the state matches <b>no</b> polar, nothing is recorded — the counter stays at 0 and the Live card says so. Counter and scatter only show the <b>displayed</b> polar. Each point is the <b>average of the last minute</b>, one every 10 s, so waves and surfing do not inflate the polar. The minute after a tack, a gybe, a sail change or a data gap is not counted. The <b>Engine</b> button suspends recording while the propeller is engaged.</p>\n"
 "<p>The grey cloud shows raw points, the red dot the current measurement, and the curve builds up as you sail. On <b>Stop</b>, every polar that received data is saved.</p>\n"
 "<h3>How it is computed</h3>\n"
 "<ul>\n"
@@ -1107,12 +1108,13 @@ static double g_cur_twa = -1, g_cur_bsp = 0, g_cur_tws = 0;
 static float  g_lpt[LIVE_PTS][2];          /* tampon circulaire (twa,bsp) pour le nuage */
 static int    g_lpt_n = 0, g_lpt_head = 0;
 static nmea_data_t    g_lnmea;
-static nmea_smoother_t g_lsm;
+static sustain_t g_lsus;                    /* vitesse tenue : moyenne de la minute, un point / 10 s */
 static stw_sog_filter_t g_lfilt;
 static char   g_acc[4096]; static size_t g_acclen = 0;  /* accumulateur de ligne */
 static sqlite3 *g_vdr = NULL;              /* source VDR (tail) */
 static sqlite3_int64 g_vdr_last = 0;
 static int    g_vdr_has_sog = 0;
+static double g_vdr_step = 0;              /* intervalle médian du VDR suivi (s), 0 = inconnu */
 static char   g_live_saved[700] = "";      /* chemin du .pol écrit au dernier arrêt */
 
 /* Index de la définition de polaire (boat.cfg) correspondant à la polaire
@@ -1128,16 +1130,16 @@ static int def_index_for_selected(void)
 static void live_reset(void)
 {
     memset(&g_lnmea, 0, sizeof g_lnmea);
-    nmea_smoother_reset(&g_lsm); stw_sog_reset(&g_lfilt);
+    sustain_reset(&g_lsus); stw_sog_reset(&g_lfilt);
     g_lpt_n = g_lpt_head = 0; g_live_count = 0;
     g_cur_twa = -1; g_cur_bsp = g_cur_tws = 0; g_acclen = 0;
     g_live_saved[0] = 0;
     for (int k = 0; k < BOAT_MAX_POLARS; k++) g_gadd[k] = 0;
 }
 
-/* Range un point : routage multi-polaires si actif (toutes les polaires dont les
- * critères matchent l'état courant), sinon grille unique. Le nuage et le compteur
- * reflètent la polaire AFFICHÉE (g_disp). Ignoré si moteur embrayé. */
+/* Range un point tenu (moyenne de la minute) : routage multi-polaires si actif (toutes
+ * les polaires dont les critères matchent l'état courant), sinon grille unique. Le nuage
+ * et le compteur reflètent la polaire AFFICHÉE (g_disp). Ignoré si moteur embrayé. */
 static void live_add(double twa, double tws, double bsp)
 {
     if (g_live_moteur) return;
@@ -1155,17 +1157,26 @@ static void live_add(double twa, double tws, double bsp)
     if (!disp_hit) return;
     g_lpt[g_lpt_head][0] = (float)twa; g_lpt[g_lpt_head][1] = (float)bsp;
     g_lpt_head = (g_lpt_head + 1) % LIVE_PTS; if (g_lpt_n < LIVE_PTS) g_lpt_n++;
-    g_cur_twa = twa; g_cur_bsp = bsp; g_cur_tws = tws; g_live_count++;
+    g_live_count++;
+}
+
+/* Une mesure brute : le point courant affiché la suit en direct ; la polaire reçoit la
+ * moyenne de la minute, un point par créneau de 10 s (sustain_push, comme les imports). */
+static void live_sample(double t, int side, double twa, double tws, double stw, int sustained)
+{
+    if (twa < 0 || twa > 180 || tws < 0 || tws > 70 || stw < 0 || stw > 50) return;
+    g_cur_twa = twa; g_cur_bsp = stw; g_cur_tws = tws;
+    if (g_live_moteur) { sustain_reset(&g_lsus); return; }   /* minute moteur : ne compte pas */
+    if (!sustained) { live_add(twa, tws, stw); return; }     /* VDR à une ligne par minute */
+    double out[3];
+    if (sustain_push(&g_lsus, t, side, twa, tws, stw, out)) live_add(out[0], out[1], out[2]);
 }
 
 /* Un point TWA+TWS+STW complet dans g_lnmea : même pipeline que process_nmea_file (lissé). */
 static void live_point(void)
 {
     if (nmea_sog_fresh(&g_lnmea) && !stw_sog_accept(&g_lfilt, g_lnmea.bsp, g_lnmea.sog)) return;
-    double twa = g_lnmea.twa, tws = g_lnmea.tws, bsp = g_lnmea.bsp;
-    if (NMEA_SMOOTH_WINDOW > 1)
-        nmea_smoother_push(&g_lsm, g_lnmea.twa, g_lnmea.tws, g_lnmea.bsp, &twa, &tws, &bsp);
-    live_add(twa, tws, bsp);
+    live_sample(g_get_monotonic_time() / 1e6, g_lnmea.side, g_lnmea.twa, g_lnmea.tws, g_lnmea.bsp, 1);
 }
 
 static void live_feed_sentence(const char *line)
@@ -1200,6 +1211,7 @@ static void live_serial_tick(void)
 static void live_vdr_tick(void)
 {
     if (!g_vdr) return;
+    if (g_vdr_step <= 0) g_vdr_step = vdr_median_step(g_vdr);    /* VDR vide au démarrage : réessayer */
     const char *sql = g_vdr_has_sog
         ? "SELECT TIME,TWA,TWS,STW,SOG FROM VDR WHERE TIME>? ORDER BY TIME"
         : "SELECT TIME,TWA,TWS,STW FROM VDR WHERE TIME>? ORDER BY TIME";
@@ -1210,11 +1222,14 @@ static void live_vdr_tick(void)
         g_vdr_last = sqlite3_column_int64(st, 0);
         double twa = sqlite3_column_double(st, 1), tws = sqlite3_column_double(st, 2),
                stw = sqlite3_column_double(st, 3);
+        if (twa <= VDR_MISSING || tws <= VDR_MISSING || stw <= VDR_MISSING) continue;  /* donnée absente */
+        int side = twa_side(twa > 180 ? twa - 360 : twa);
+        twa = (twa > 180 && twa <= 360) ? 360 - twa : fabs(twa);    /* TWA signée : bâbord négatif */
         if (g_vdr_has_sog) {
             double sog = sqlite3_column_double(st, 4);
             if (sog > 0 && !stw_sog_accept(&g_lfilt, stw, sog)) continue;
         }
-        live_add(twa, tws, stw);
+        live_sample((double)g_vdr_last, side, twa, tws, stw, g_vdr_step <= 0 || g_vdr_step <= SUSTAIN_GAP);
     }
     sqlite3_finalize(st);
 }
@@ -1227,6 +1242,7 @@ static int live_vdr_open(const char *path)
         return -1;
     }
     g_vdr_has_sog = vdr_has_column(g_vdr, "SOG");
+    g_vdr_step = vdr_median_step(g_vdr);
     g_vdr_last = 0;
     sqlite3_stmt *st;
     if (sqlite3_prepare_v2(g_vdr, "SELECT MAX(TIME) FROM VDR", -1, &st, NULL) == SQLITE_OK) {
@@ -1770,6 +1786,7 @@ static void handle_client(int fd)
         if (pm) url_decode(pm + 5, g_cur_main, sizeof g_cur_main); else g_cur_main[0] = 0;
         if (ph) url_decode(ph + 5, g_cur_head, sizeof g_cur_head); else g_cur_head[0] = 0;
         if (ps) url_decode(ps + 4, g_cur_sea, sizeof g_cur_sea); else g_cur_sea[0] = 0;
+        sustain_reset(&g_lsus);   /* autre voilure : la minute en cours n'est pas comptée */
         serve_live(fd);
     }
     else if (strncmp(path, "/api/live/moteur", 16) == 0) {

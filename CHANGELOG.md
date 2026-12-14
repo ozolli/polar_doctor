@@ -4,7 +4,24 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 
 ## [Non publié]
 
+### Modifié
+- 📉 **Vitesse tenue plutôt que pointes de vitesse.** Chaque point de la polaire est
+  désormais la **moyenne de la dernière minute**, un toutes les 10 s, en capture live comme
+  à l'import (VDR horodatés, fichiers YDRAW, logs NMEA avec `RMC`). Une mesure instantanée
+  porte les vagues et les surfs, et le P90 retenait ces pointes. Sur de vrais VDR (catamaran,
+  portant sous A2), la polaire baisse de **0,66 nœud en médiane**, jusqu'à 4 nœuds dans les
+  cases de surf. La minute qui suit un virement, un empannage, un changement de voilure ou
+  un trou de données n'est pas comptée. Au vent arrière, les bascules de la TWA autour de
+  180° ne sont pas prises pour des empannages.
+- Les VDR enregistrés à une ligne par minute (trop espacée pour moyenner) et les logs NMEA
+  sans heure gardent l'ancien traitement.
+- En live, le point courant affiché reste instantané ; la carte Live indique que le premier
+  point arrive après une minute tenue.
+
 ### Corrigé
+- 🐛 **Capture live depuis un VDR qtVlm : tous les points bâbord étaient perdus** (TWA
+  négative rejetée). La valeur « absente » de qtVlm (-1 000 000) est aussi traitée
+  explicitement, à l'import comme en live.
 - 🐛 **« Mettre à jour » et l'arrêt d'une capture live remplaçaient la polaire au lieu de la
   compléter** quand elle était séparée par des points-virgules — le format que Polar Doctor
   écrit lui-même. L'ensemencement ne reconnaissait que les tabulations : la polaire existante

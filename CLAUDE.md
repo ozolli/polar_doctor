@@ -81,7 +81,16 @@ accepted for scripts. 401 responses carry no `WWW-Authenticate` (it would open t
      web/server.c (`serial_open/read/write`: termios / CreateFileW), polled every 50 ms.
    - VDR SQLite: the `VDR` table's TWA/TWS/STW, plus SOG/RPM/COMMENT/TIME when present.
 2. **Denoising / filtering**
-   - NMEA STW sliding-window smoothing (`nmea_smoother_t`), reset across maneuvers.
+   - **Sustained speed** (`sustain_t` / `sustain_push()`): each polar point is the mean of the
+     last `SUSTAIN_WINDOW` (60 s) of samples, one per `SUSTAIN_STEP` (10 s) time slot. The window
+     is emptied on a data gap > `SUSTAIN_GAP` (15 s), a tack/gybe (`twa_side()`, undecided within
+     `SIDE_DEADBAND` of 0°/180° so dead-run TWA flicker is not a gybe) or a sail/sea change, so the
+     minute after is not counted. Clocks: server monotonic time (live), VDR `TIME`, YDRAW line time,
+     RMC date+time (`nmea_clock_fresh()`). Measured on real 10 s VDRs: instantaneous P90 was
+     0.66 kn above sustained P90 (median), up to 4 kn in surfing cells.
+   - Fallbacks: VDR with median step > 15 s (`vdr_median_step()`, e.g. 1 row/min) keeps raw rows;
+     NMEA logs without RMC keep the old smoothing (`nmea_smoother_t`, 10 points).
+   - qtVlm writes `-1000000` (`VDR_MISSING`) for missing TWA/TWS/STW: rows skipped explicitly.
    - STW vs SOG debounce (`stw_sog_filter_t`): tracks the slowly-varying STW−SOG offset and
      rejects abrupt log glitches; `STW_SOG_RESEED` consecutive *consistent* rejections re-seed
      the offset (bad first sample, current change), erratic jumps stay rejected.
@@ -119,6 +128,6 @@ Under `Test/`:
 - `Comments.db` — exercises the `COMMENT`/`RPM` columns (charge keyword, sail/sea tags).
 - `Hakefjord.nmea` — a real NMEA0183 log (RMC/RMA/VHW…, no wind sentences) for STW/SOG tests.
 - `n2k-mux-sim.ydraw` — 5 s of NMEA 2000 YDRAW from the n2k-mux simulator (apparent + true/water
-  wind, STW, SOG, heading): 10 points (one per STW update).
+  wind, STW, SOG, heading), 150 s: 11 sustained points.
 
 Unit tests: `tests/*.c`, run with `make test` (link the core modules, not the server).
