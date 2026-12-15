@@ -55,7 +55,9 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
   (.db) de qtVlm
 - ✅ **Créer** une polaire neuve, ou **Mettre à jour** une polaire existante : sa grille et ses
   valeurs sont conservées là où il n'y a pas de nouvelles mesures, les cases mesurées peuvent
-  monter **ou** baisser (utile pour ramener une polaire théorique VPP à la réalité du bateau)
+  monter **ou** baisser (utile pour ramener une polaire théorique VPP à la réalité du bateau) ;
+  sur un bateau à plusieurs polaires, **toutes** celles dont les critères correspondent sont
+  mises à jour (voiles/mer lues dans les commentaires VDR)
 - ✅ Polaire écrite **sans faux zéros** : ligne 0° à zéro, trous intérieurs interpolés
 - ✅ **Comparaison bâbord / tribord** case par case, pour repérer un défaut d'étalonnage du vent
   ou du loch
@@ -83,7 +85,8 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
 - ✅ **Polaires multiples** : chaque polaire a ses critères (voiles × états de mer) en cases à
   cocher ; un critère absent de l'inventaire est signalé
 - ✅ **Polaire typique** : un percentile propre à chaque polaire — par exemple une « Croisière »
-  à P65 (vitesse dépassée un tiers du temps) qui apprend en même temps que la polaire P90
+  à P65 (vitesse dépassée un tiers du temps) qui apprend en même temps que la polaire P90, en live
+  comme à l'import
 
 ### Capture live
 - ✅ Sources **UDP**, **TCP**, **VDR qtVlm** (suivi de `vdr.db`) ou passerelle série **Actisense

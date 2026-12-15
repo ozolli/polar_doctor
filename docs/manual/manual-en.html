@@ -325,8 +325,8 @@ orange: either add it to the inventory, or untick it to remove it.</p>
 
 <p>Each polar also has a <strong>Percentile</strong> setting (see 6.3). By default it follows the
 Data tab one. A <strong>typical</strong> polar is made by giving it <strong>P65</strong>: with the
-same criteria as a P90 polar, it learns alongside it during live capture, each at its own
-percentile.</p>
+same criteria as a P90 polar, it learns alongside it, in live capture as well as on an
+<strong>Update</strong> import, each at its own percentile.</p>
 
 <figure>
 <img src="img/polars-en.png" alt="Typical polar">
@@ -382,6 +382,15 @@ under a timestamped name in the boat folder.</li>
 there are not enough new measurements. Newly measured cells can go <strong>up or down</strong>:
 this is what gradually brings a theoretical polar back to the reality of the boat.</li>
 </ul>
+
+<p>If the selected polar is one of the polars defined in the Boat tab (5.3),
+<strong>Update</strong> feeds <strong>every</strong> polar whose criteria match, like live
+capture: each starts from its own file, is computed at its own percentile and is rewritten
+(created if it did not exist). The sail and sea state is read from the comments of the VDR
+database, which must contain the inventory names (for instance "Main + J1"); an NMEA or YDRAW log
+has no comments and only feeds the polars without criteria. The import message lists every
+updated polar. A polar that is not one of the boat's definitions (a theoretical polar, a
+timestamped import) is updated on its own.</p>
 
 <p>An existing cell keeps its value until the new measurements reach the minimum time (5 minutes).
 Then, if the measurements are better, the cell rises; if they are worse, it comes down gradually,
@@ -442,7 +451,7 @@ autopilot, conservative sail plan, crew asleep. A <strong>typical</strong> polar
 Recorder — gives routing times closer to reality.</p>
 
 <p>Rather than changing the global setting, give the percentile to a polar in the Boat tab (see
-5.3): a P65 "Cruising" polar with the same criteria as your P90 polar learns with it in live mode,
+5.3): a P65 "Cruising" polar with the same criteria as your P90 polar learns with it, live or on import,
 and each is saved to its own file. When such a polar is selected, the Data tab percentile
 selector is greyed out: <strong>Update</strong> uses the polar's own percentile, and the import
 message shows it.</p>

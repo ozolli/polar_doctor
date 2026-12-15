@@ -151,6 +151,11 @@ the percentile: the polar can go up or down (no "keep only better" filter since 
 A boat folder holds `boat.cfg` and its `.pol` files. Each polar definition has criteria
 (mainsail / headsail / sea state; empty = any). During live capture every point goes to all
 matching polars (`polar_def_matches`, case-insensitive), each grid seeded from its `.pol`.
+Import "Mettre à jour" does the same when the selected polar is one of the definitions
+(`selected_def()` ≥ 0): `serve_import()` sets `g_polar_router` (import.c routes VDR rows by the
+sail/sea state read from comments, NMEA/YDRAW only to criteria-free defs), then aggregates each
+grid that received points at `def_pct(k)` and rewrites/creates `<name>.pol` (1.x GTK behaviour,
+lost in 2.0). A selected polar outside the definitions (CM50, `import_*`) is updated alone.
 A definition may carry its own percentile (`; pct: 65` in `[polars]`, `PolarDef.pct`, 0 = global):
 a "typical" P65 polar with the same criteria as a P90 one learns alongside it (`def_pct()` in live,
 `selected_own_pct()` for "Mettre à jour", which then locks the Data tab selector).

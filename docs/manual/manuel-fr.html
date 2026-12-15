@@ -340,7 +340,7 @@ orange : soit vous l'ajoutez à l'inventaire, soit vous le décochez pour le sup
 <p>Chaque polaire a enfin un réglage <strong>Percentile</strong> (voir 6.3). Par défaut, elle
 suit celui de l'onglet Données. Une polaire <strong>typique</strong> se crée en lui donnant
 <strong>P65</strong> : avec les mêmes critères qu'une polaire P90, elle apprend en même temps
-qu'elle pendant la capture live, chacune à son percentile.</p>
+qu'elle, en capture live comme lors d'un import « Mettre à jour », chacune à son percentile.</p>
 
 <figure>
 <img src="img/polars-fr.png" alt="Polaire typique">
@@ -398,6 +398,15 @@ de tempête) sont conservés partout où il n'y a pas assez de nouvelles mesures
 nouvellement mesurées peuvent <strong>monter ou baisser</strong> : c'est ce qu'il faut pour
 ramener progressivement une polaire théorique à la réalité du bateau.</li>
 </ul>
+
+<p>Si la polaire sélectionnée est l'une des polaires définies dans l'onglet Bateau (5.3),
+<strong>Mettre à jour</strong> alimente <strong>toutes</strong> les polaires dont les critères
+correspondent, comme la capture live : chacune repart de son fichier, est calculée à son propre
+percentile et est réécrite (créée si elle n'existait pas). L'état des voiles et de la mer est lu
+dans les commentaires de la base VDR, qui doivent contenir les noms de l'inventaire (par exemple
+« GV + J1 ») ; un log NMEA ou YDRAW n'a pas de commentaires et n'alimente que les polaires sans
+critère. Le message d'import liste chaque polaire mise à jour. Une polaire qui n'est pas une
+définition du bateau (une polaire théorique, un import horodaté) est mise à jour seule.</p>
 
 <p>Une case existante garde sa valeur tant que les nouvelles mesures n'atteignent pas la durée
 minimale (5 minutes). Ensuite, si les mesures sont meilleures, la case monte ; si elles sont moins
@@ -460,7 +469,7 @@ par défaut du Polar Recorder d'AvNav — donne des temps de routage plus proche
 
 <p>Plutôt que de changer le réglage global, donnez le percentile à une polaire dans l'onglet
 Bateau (voir 5.3) : une « Croisière » P65 aux mêmes critères que votre polaire P90 apprend avec
-elle en live, et chacune est enregistrée dans son fichier. Quand une telle polaire est
+elle, en live comme à l'import, et chacune est enregistrée dans son fichier. Quand une telle polaire est
 sélectionnée, le choix du percentile de l'onglet Données est grisé : <strong>Mettre à
 jour</strong> utilise le percentile de la polaire, et le message d'import l'indique.</p>
 

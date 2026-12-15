@@ -16,6 +16,14 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   0 octet à cet endroit ; les VDR sont maintenant ouverts sans création. (Une première version
   de ce correctif les ouvrait en lecture seule, ce qui laissait des fichiers `.db-shm` et
   `.db-wal` à côté de chaque VDR importé ; ils disparaissent au prochain import.)
+- 🔀 **« Mettre à jour » alimente toutes les polaires du bateau** : quand la polaire sélectionnée
+  est une des définitions du bateau, l'import range chaque point dans toutes les polaires dont
+  les critères correspondent (voiles/mer lues dans les commentaires VDR ; un log NMEA/YDRAW
+  n'alimente que les polaires sans critère), chacune repartant de son fichier et calculée à son
+  percentile, comme la capture live. C'était le comportement de la version GTK (1.x), perdu en
+  2.0 : seule la polaire sélectionnée était mise à jour, et une polaire typique « Croisière »
+  restait vide après un import fait sur la polaire P90. Le message d'import liste chaque polaire
+  mise à jour. Une polaire hors définitions (théorique, import horodaté) est mise à jour seule.
 - 📈 **Diagramme vide après un import** : un import, un changement de polaire ou une mise à jour
   live fait depuis un autre onglet redessinait le diagramme masqué à la taille 0 ; il restait
   vide au retour sur l'onglet Diagramme jusqu'au rechargement de la page. Il est maintenant
