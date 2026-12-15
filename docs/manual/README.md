@@ -61,7 +61,9 @@ de `Test/Horta-SantaCruz.db` (`UPDATE VDR SET COMMENT='GV Spi' WHERE rowid=(SELE
 VDR)`), la passer en « Mettre à jour » sur Portant, puis capturer `?view=diagram&cmp=CM50` et
 `?view=data&cmp=CM50` (`cmp=` choisit la polaire comparée). Le tableau est recadré
 (`crop((8, 60, 1040, 1000))`). Ces captures sont à faire après les autres, puisqu'elles modifient
-Portant et créent Croisiere.
+Portant et créent Croisiere. La figure de zoom (`zoom-xx.png`) se fait dans le même état :
+`?view=diagram&cmp=CM50&zoom=5,0.255,0.42`, recadrée sur le canevas (`crop((8, 56, 1122, 912))` en
+français, `crop((8, 56, 1156, 912))` en anglais, dont la barre latérale est plus étroite).
 
 La vue `live` demande une source qui émet : le pilote se connecte en TCP sur
 `127.0.0.1:2700`. Adaptez-le à votre installation.

@@ -434,7 +434,9 @@ static const char PAGE[] =
 " const edge=t=>{const d=[Math.sin(t*Math.PI/180),-Math.cos(t*Math.PI/180)],o=[cx,cy],lim=[W,H];let lo=0,hi=s*top*1.06;\n"  /* zoomé : étiquette d'angle au bord de la vue */
 "  for(let i=0;i<2;i++){if(Math.abs(d[i])<1e-9){if(o[i]<16||o[i]>lim[i]-16)return null;continue;}let a=(16-o[i])/d[i],b=(lim[i]-16-o[i])/d[i];if(a>b){const q=a;a=b;b=q;}lo=Math.max(lo,a);hi=Math.min(hi,b);}\n"
 "  return lo<=hi?[o[0]+d[0]*hi,o[1]+d[1]*hi]:null;};\n"
-" for(let t=0;t<=180;t+=Z.k>=3?5:15){x.beginPath();x.moveTo(cx,cy);const p=px(t,top);x.lineTo(p[0],p[1]);x.stroke();const lp=zm?edge(t):px(t,top*1.06);if(lp)x.fillText(t+'°',lp[0]-6,lp[1]);}\n"
+" const lab=[];\n"  /* zoomé : pas d'étiquette sous les boutons ni à moins de 34 px d'une autre (rayons qui convergent vers le pôle) */
+" for(let t=0;t<=180;t+=Z.k>=3?5:15){x.beginPath();x.moveTo(cx,cy);const p=px(t,top);x.lineTo(p[0],p[1]);x.stroke();const lp=zm?edge(t):px(t,top*1.06);\n"
+"  if(lp&&(!zm||(!(lp[0]>W-150&&lp[1]<60)&&lab.every(q=>Math.hypot(q[0]-lp[0],q[1]-lp[1])>34)))){x.fillText(t+'°',lp[0]-6,lp[1]);lab.push(lp);}}\n"
 " x.lineWidth=1.6;x.setLineDash([7,5]);cmps.forEach(o=>drawPlain(x,o.c,px,o.color));x.setLineDash([]);\n"
 " x.lineWidth=2;items.forEach(it=>{if(it.c.pts.length<2)return;drawCurve(x,it.c,px,it.color);});x.lineWidth=1;\n"
 " if(LIVE&&LIVE.pts){x.fillStyle='rgba(140,140,140,.55)';for(const q of LIVE.pts){const p=px(q[0],q[1]);x.beginPath();x.arc(p[0],p[1],2,0,7);x.fill();}\n"

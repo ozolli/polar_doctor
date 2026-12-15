@@ -2,7 +2,7 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
-## [Non publié]
+## [2.5.0] - 2026-12-15
 
 ### Ajouté
 - 🔎 **Zoom du diagramme** : molette (autour du curseur, jusqu'à ×30) ou boutons + / − ; glisser pour
@@ -16,6 +16,11 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   pendant que le service tourne n'apparaissait qu'après avoir rouvert le bateau ; la liste est
   maintenant relue à chaque chargement de la page. Si la polaire affichée a disparu, la première
   de la liste est chargée.
+
+### Documentation
+- 📖 Manuels français et anglais : zoom décrit en section 8 avec une figure (zoom ×5 en
+  comparaison avec CM50) ; captures du diagramme, du mode dynamique, de l'aide, du live et de la
+  comparaison refaites (boutons + / −). Aide intégrée complétée.
 
 ## [2.4.0] - 2026-12-15
 
