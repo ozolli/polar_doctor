@@ -974,6 +974,25 @@ static void rescan_boat(void)
     for (int i = 0; i < g_npol; i++) if (strcmp(g_pol_names[i], cur) == 0) { g_cur = i; break; }
 }
 
+/* Relit la liste des .pol avant de la donner à l'interface : un fichier copié ou supprimé à la
+ * main dans le dossier du bateau apparaît (ou disparaît) sans rouvrir le bateau. Si la polaire
+ * courante a disparu, la première de la liste est chargée. */
+static void refresh_boat(void)
+{
+    if (!g_boat_dir[0]) return;
+    char cur[128] = "";
+    if (g_cur >= 0 && g_cur < g_npol) snprintf(cur, sizeof cur, "%s", g_pol_names[g_cur]);
+    rescan_boat();
+    if (g_npol > 0 && cur[0] && strcmp(g_pol_names[g_cur], cur) != 0) {
+        PolarData t; init_polar_data(&t);
+        if (load_polar_file(g_pol_paths[g_cur], &t)) {
+            g_polar = t;
+            snprintf(g_polar.filename, sizeof g_polar.filename, "%.*s", (int)sizeof g_polar.filename - 1, g_pol_paths[g_cur]);
+            g_loaded = 1;
+        }
+    }
+}
+
 /* Ouvre un dossier-bateau : config + inventaire, liste des .pol, 1re polaire,
  * et mémorise le bateau dans les récents. Réutilisé au démarrage et par /api/open. */
 static bool open_boat_dir(const char *folder)
@@ -1097,6 +1116,7 @@ static void serve_config_post(int fd, char *body)
 /* GET /api/boat : nom du bateau + liste des polaires + index courant. */
 static void serve_boat(int fd)
 {
+    refresh_boat();
     static char buf[8192]; size_t n = 0; int w;
 #define APP(...) do { w = snprintf(buf + n, sizeof buf - n, __VA_ARGS__); \
     if (w < 0 || (size_t)w >= sizeof buf - n) { send_text(fd, 500, "Error", "application/json", "{}"); return; } \

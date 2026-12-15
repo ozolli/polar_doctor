@@ -2,6 +2,14 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
+## [Non publié]
+
+### Corrigé
+- 📂 **Polaires ajoutées à la main** : un `.pol` copié (ou supprimé) dans le dossier du bateau
+  pendant que le service tourne n'apparaissait qu'après avoir rouvert le bateau ; la liste est
+  maintenant relue à chaque chargement de la page. Si la polaire affichée a disparu, la première
+  de la liste est chargée.
+
 ## [2.4.0] - 2026-12-15
 
 ### Ajouté
