@@ -4,6 +4,13 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 
 ## [Non publié]
 
+### Ajouté
+- 🔎 **Zoom du diagramme** : molette (autour du curseur, jusqu'à ×30) ou boutons + / − ; glisser pour
+  se déplacer ; double-clic ou 1:1 pour revenir au diagramme entier ; pincement à deux doigts sur
+  tablette. Zoomé, cercles à 1 puis 0,5 nœud, rayons à 5°, graduations replacées dans la vue. Le
+  zoom est ancré dans les données : il est conservé quand la polaire, la plage TWS, la comparaison
+  ou le live redessinent. Le mode dynamique lit le bon angle sous le curseur.
+
 ### Corrigé
 - 📂 **Polaires ajoutées à la main** : un `.pol` copié (ou supprimé) dans le dossier du bateau
   pendant que le service tourne n'apparaissait qu'après avoir rouvert le bateau ; la liste est

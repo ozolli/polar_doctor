@@ -1,5 +1,5 @@
 """Sert la page de polar_doctor_web (18081) en y injectant un pilote, pour les captures.
-   ?view=diagram|dyn|data|vmg|boat|help|live  &lang=fr|en  &cmp=<polaire comparée>   ; /slow retarde l'événement load."""
+   ?view=diagram|dyn|data|vmg|boat|help|live  &lang=fr|en  &cmp=<polaire comparée>  &zoom=k,fx,fy  &pan=dx,dy  &hover=twa,bsp   ; /slow retarde l'événement load."""
 import http.server, urllib.request, urllib.parse, time, re, sys
 import os
 APP = os.environ.get('SHOT_APP', 'http://127.0.0.1:18081')
@@ -27,6 +27,14 @@ DRIVER = """
     if($('#lvbtn').dataset.on!=='1') $('#lvbtn').click();   // jamais d'arrêt : il enregistrerait
     await wait(2500);
   }
+  const cv=$('#cv'), cr=()=>cv.getBoundingClientRect();
+  if(q.get('zoom')){ const [k,fx,fy]=q.get('zoom').split(',').map(Number), r=cr();   // zoom=k,fx,fy : molette en (fx, fy) du canevas
+    cv.dispatchEvent(new WheelEvent('wheel',{deltaY:-Math.log(k)/0.0015,deltaMode:0,clientX:r.left+fx*r.width,clientY:r.top+fy*r.height,bubbles:true,cancelable:true})); await wait(300); }
+  if(q.get('pan')){ const [dx,dy]=q.get('pan').split(',').map(Number), r=cr(), x0=r.left+r.width/2, y0=r.top+r.height/2;   // pan=dx,dy : glisser à la souris
+    const pe=(t,x,y,b)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:1,pointerType:'mouse',button:0,buttons:b,clientX:x,clientY:y,bubbles:true}));
+    pe('pointerdown',x0,y0,1); pe('pointermove',x0+dx/2,y0+dy/2,1); pe('pointermove',x0+dx,y0+dy,1); pe('pointerup',x0+dx,y0+dy,0); await wait(300); }
+  if(q.get('hover')){ await wait(600); const [a,b]=q.get('hover').split(',').map(Number), r=cr();   // hover=twa,bsp : survol (mode dynamique)
+    cv.dispatchEvent(new MouseEvent('mousemove',{clientX:r.left+G.cx+G.s*b*Math.sin(a*Math.PI/180),clientY:r.top+G.cy-G.s*b*Math.cos(a*Math.PI/180),bubbles:true})); }
 })();
 </script>
 """

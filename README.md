@@ -103,7 +103,7 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
 ### Lire et corriger
 - ✅ **Diagramme** : courbes lissées (interpolation monotone PCHIP en fonction de l'angle : aucune
   vitesse inventée entre deux angles), une couleur par TWS, **zones VMG** (plage utile / VMG
-  dégradé en rouge), plage de TWS réglable
+  dégradé en rouge), plage de TWS réglable, **zoom** (molette, glisser, pincement sur tablette)
 - ✅ **Mode dynamique** : courbe interpolée pour une TWS quelconque, lecture TWA / AWA / AWS / BS /
   VMG au survol
 - ✅ **Données** : tableau éditable, ajout/suppression de TWA et de TWS ; **creux** (case plus basse
