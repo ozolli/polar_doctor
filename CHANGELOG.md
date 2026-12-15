@@ -2,7 +2,11 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
-## [Non publié]
+## [2.3.0] - 2026-12-15
+
+### Documentation
+- 📖 Manuels français et anglais mis à jour : polaire typique (sections 5.3, 6.3, 12.5, 14.1),
+  angles VMG calculés sur la courbe (8, 8.2), captures d'écran refaites.
 
 ### Ajouté
 - 🧭 **Polaire typique** : chaque polaire du bateau peut avoir son propre percentile (onglet

@@ -50,6 +50,11 @@ for lang in fr en; do for v in diagram dyn data vmg boat help live; do
 done; done
 ```
 
+La carte des polaires (`polars-fr.png`, `polars-en.png`) vient d'une capture plus haute de la
+vue `boat` (`--window-size 1400,2200`), recadrée sur la dernière polaire et la note
+(`crop((8, 1526, 892, 1888))` avec Pillow). La page de connexion est recadrée sur sa carte
+(`crop((509, 317, 891, 683))`).
+
 La vue `live` demande une source qui émet : le pilote se connecte en TCP sur
 `127.0.0.1:2700`. Adaptez-le à votre installation.
 
