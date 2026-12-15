@@ -5,6 +5,11 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 ## [Non publié]
 
 ### Ajouté
+- 🟧 **Creux signalés dans l'onglet Données** : une case plus basse qu'une case de vent plus
+  faible de la même ligne, avant le maximum de la ligne, est mise en orange (presque toujours
+  un manque de données). **Combler les creux** les remplace par une interpolation entre les
+  cases qui les encadrent, la méthode de la Junk Rig Association ; une baisse après le maximum
+  (brise, toile réduite) est laissée. Rien n'est automatique ni enregistré sans « Enregistrer ».
 - 🌬️ **Vent ramené à 10 m** : avec la hauteur de l'anémomètre réglée dans l'onglet Bateau
   (`wind_height` dans `boat.cfg`), le vent mesuré en tête de mât est ramené à 10 m, la hauteur
   de référence des polaires ORC et des fichiers GRIB : V10 = V × (10 / h)^a, la formule

@@ -100,7 +100,8 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
   / VMG dégradé en rouge), plage de TWS réglable
 - ✅ **Mode dynamique** : courbe interpolée pour une TWS quelconque, lecture TWA / AWA / AWS / BS /
   VMG au survol
-- ✅ **Données** : tableau éditable, ajout/suppression de TWA et de TWS
+- ✅ **Données** : tableau éditable, ajout/suppression de TWA et de TWS ; **creux** (case plus basse
+  qu'un vent plus faible, avant le maximum de la ligne) signalés en orange et comblés à la demande
 - ✅ **VMG** : meilleurs angles au près et au portant par TWS
 - ✅ **Export PDF** par l'impression du navigateur
 - ✅ Français / anglais, thème clair / sombre, **aide intégrée**
