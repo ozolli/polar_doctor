@@ -2,7 +2,7 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
-## [Non publié]
+## [2.6.0] - 2026-12-15
 
 ### Ajouté
 - 📤 **Import depuis l'appareil qui affiche la page** : bouton « Choisir des fichiers… » (fenêtre
@@ -48,6 +48,11 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   le message de l'import (clé de traduction en double).
 - 🪟 Windows : chemins accentués (dossier du bateau, fichiers importés) illisibles par le cœur
   (`fopen` au lieu de `g_fopen`) ; `--bind localhost` refusé.
+
+### Documentation
+- Manuels FR/EN régénérés (34 et 32 pages) : cadre Import (fenêtre de sélection), icône en
+  couverture, « Ajouter à l'écran d'accueil », requêtes d'un autre site refusées, Nouveau sur un
+  dossier existant, enregistrement quand la source live se coupe.
 
 ### Interne
 - Code mort retiré (progression GTK, champs et globales inutilisés) ; `PolarData` passe de 36 à

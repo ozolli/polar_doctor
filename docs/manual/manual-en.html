@@ -152,6 +152,11 @@ those rights to the whole network.</p>
 <li>Locally (address <code>127.0.0.1</code>, the default), no password is asked.</li>
 <li>To listen on the network a password is <strong>mandatory</strong>: without one the server
 refuses to start, unless explicitly given <code>--allow-anonymous</code>.</li>
+<li>In every case, the interface refuses requests coming from <strong>another site</strong> open in
+the browser: a malicious page can neither overwrite a polar nor stop the live capture. Without a
+password, it only accepts IP addresses, <code>localhost</code> and local network names (no dot,
+<code>.local</code>, <code>.lan</code>); behind a reverse proxy with a public domain name, set a
+password.</li>
 </ul>
 
 <h2>3.1 Where to put the password</h2>
@@ -202,7 +207,7 @@ refuses to start.</p>
 <p>When a password is configured, the browser shows a sign-in page.</p>
 
 <figure>
-<img src="img/login-en.png" alt="Sign-in page" style="max-width:52%">
+<img src="img/login-en.png" alt="Sign-in page" style="max-width:34%">
 <figcaption>The sign-in page. A cookie keeps the session open for a year on that device.</figcaption>
 </figure>
 
@@ -241,7 +246,8 @@ is needed, and the folder can be copied or backed up like any other.</p>
 <li>click <strong>New</strong>.</li>
 </ol>
 <p>The folder is created, with a default <code>boat.cfg</code> and an empty polar, and the boat
-is opened straight away.</p>
+is opened straight away. If the folder already holds a configuration, it is simply opened: its
+inventory and polars are not overwritten.</p>
 
 <h2>4.2 Opening an existing boat</h2>
 
@@ -368,7 +374,7 @@ if none could be read, nothing is written. The same applies to a boat folder (Op
 VDR live source.</p>
 
 <figure>
-<img src="img/data-en.png" alt="Data tab">
+<img src="img/data-en.png" alt="Data tab" style="width:82%">
 <figcaption>The Data tab: file import, percentile selector, and the editable polar table.</figcaption>
 </figure>
 
@@ -587,7 +593,9 @@ from its existing content (see 6.2: its grid and values are kept while new data 
 insufficient);</li>
 <li>without a boat: a timestamped <code>live_YYYYMMDD_HHMMSS.pol</code> file is created.</li>
 </ul>
-<p>The names of the files written appear under the Live card.</p>
+<p>The names of the files written appear under the Live card. If the source drops (TCP gateway
+stopped, serial adapter unplugged), the capture stops and what was captured is saved the same way;
+the Live card says so.</p>
 
 <h1>8. Reading the diagram</h1>
 

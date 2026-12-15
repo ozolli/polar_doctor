@@ -158,6 +158,11 @@ demandé.</li>
 <li>Pour écouter sur le réseau, un mot de passe est <strong>obligatoire</strong> : sans lui, le
 serveur refuse de démarrer, à moins qu'on lui passe explicitement
 <code>--allow-anonymous</code>.</li>
+<li>Dans tous les cas, l'interface refuse les requêtes venues d'un <strong>autre site</strong>
+ouvert dans le navigateur : une page piégée ne peut ni écraser une polaire ni arrêter le live.
+Sans mot de passe, elle n'accepte que les adresses IP, <code>localhost</code> et les noms du
+réseau local (sans point, <code>.local</code>, <code>.lan</code>) ; derrière un proxy inverse doté
+d'un nom de domaine public, posez un mot de passe.</li>
 </ul>
 
 <h2>3.1 Où mettre le mot de passe</h2>
@@ -209,7 +214,7 @@ permet d'en désigner un autre.</p>
 <p>Quand un mot de passe est configuré, le navigateur affiche une page de connexion.</p>
 
 <figure>
-<img src="img/login-fr.png" alt="Page de connexion" style="max-width:52%">
+<img src="img/login-fr.png" alt="Page de connexion" style="max-width:34%">
 <figcaption>La page de connexion. Un cookie garde la session ouverte un an sur l'appareil.</figcaption>
 </figure>
 
@@ -250,7 +255,8 @@ comme n'importe quel dossier.</p>
 <li>cliquez sur <strong>Nouveau</strong>.</li>
 </ol>
 <p>Le dossier est créé, avec un <code>boat.cfg</code> par défaut et une polaire vide. Le bateau
-est ouvert immédiatement.</p>
+est ouvert immédiatement. Si le dossier contient déjà une configuration, il est simplement
+ouvert : son inventaire et ses polaires ne sont pas écrasés.</p>
 
 <h2>4.2 Ouvrir un bateau existant</h2>
 
@@ -382,7 +388,7 @@ illisible est signalé dans le message d'import ; si aucun n'a pu être lu, rien
 même écriture vaut pour le dossier d'un bateau (Ouvrir, Nouveau) et pour une source live VDR.</p>
 
 <figure>
-<img src="img/data-fr.png" alt="Onglet Données">
+<img src="img/data-fr.png" alt="Onglet Données" style="width:82%">
 <figcaption>L'onglet Données : import de fichiers, choix du percentile, et tableau modifiable de la polaire.</figcaption>
 </figure>
 
@@ -607,7 +613,9 @@ repartant de son contenu existant (voir 6.2 : sa grille et ses valeurs sont cons
 les nouvelles mesures sont insuffisantes) ;</li>
 <li>sans bateau : un fichier horodaté <code>live_AAAAMMJJ_HHMMSS.pol</code> est créé.</li>
 </ul>
-<p>Les noms des fichiers écrits s'affichent sous la carte Live.</p>
+<p>Les noms des fichiers écrits s'affichent sous la carte Live. Si la source se coupe (passerelle
+TCP arrêtée, adaptateur série débranché), la capture s'arrête et ce qui a été capté est enregistré
+de la même façon ; la carte Live l'indique.</p>
 
 <h1>8. Lire le diagramme</h1>
 
