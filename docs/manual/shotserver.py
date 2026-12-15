@@ -1,5 +1,5 @@
 """Sert la page de polar_doctor_web (18081) en y injectant un pilote, pour les captures.
-   ?view=diagram|dyn|data|vmg|boat|help|live  &lang=fr|en   ; /slow retarde l'événement load."""
+   ?view=diagram|dyn|data|vmg|boat|help|live  &lang=fr|en  &cmp=<polaire comparée>   ; /slow retarde l'événement load."""
 import http.server, urllib.request, urllib.parse, time, re, sys
 import os
 APP = os.environ.get('SHOT_APP', 'http://127.0.0.1:18081')
@@ -13,6 +13,7 @@ DRIVER = """
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
   await wait(900);
   const tab=n=>document.querySelector('header nav button[data-v="'+n+'"]').click();
+  if(q.get('cmp')){ $('#cmpsel').value=q.get('cmp'); $('#cmpsel').dispatchEvent(new Event('change')); await wait(500); }
   if(v==='data') tab('data');
   if(v==='vmg') tab('vmg');
   if(v==='boat') tab('cfg');

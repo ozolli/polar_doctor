@@ -55,6 +55,14 @@ vue `boat` (`--window-size 1400,2200`), recadrée sur la dernière polaire et la
 (`crop((8, 1526, 892, 1888))` avec Pillow). La page de connexion est recadrée sur sa carte
 (`crop((509, 317, 891, 683))`).
 
+Les figures de comparaison (`compare-xx.png`, `comparedata-xx.png`) demandent une polaire mise à
+jour et sa base : copier aussi `Test/CM50.pol` en `CM50.pol` dans le bateau, annoter une **copie**
+de `Test/Horta-SantaCruz.db` (`UPDATE VDR SET COMMENT='GV Spi' WHERE rowid=(SELECT min(rowid) FROM
+VDR)`), la passer en « Mettre à jour » sur Portant, puis capturer `?view=diagram&cmp=CM50` et
+`?view=data&cmp=CM50` (`cmp=` choisit la polaire comparée). Le tableau est recadré
+(`crop((8, 60, 1040, 1000))`). Ces captures sont à faire après les autres, puisqu'elles modifient
+Portant et créent Croisiere.
+
 La vue `live` demande une source qui émet : le pilote se connecte en TCP sur
 `127.0.0.1:2700`. Adaptez-le à votre installation.
 
