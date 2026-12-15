@@ -40,9 +40,13 @@ actually sails, with its load, its sails and its crew.</p>
 
 <ol>
 <li>It reads your data: log files, VDR database, or a live stream.</li>
-<li>It keeps only the useful moments: engine excluded, log glitches rejected, measurements smoothed.</li>
-<li>It sorts every measurement into a cell of 5° of angle by 2 knots of wind.</li>
-<li>For each cell it keeps a <strong>high percentile</strong> of the observed speeds (P90 by
+<li>It keeps only the useful moments: engine excluded, log glitches rejected, the minute after a
+tack or gybe discarded.</li>
+<li>It turns every minute of sailing into a <strong>sustained speed</strong> (the minute's average,
+one point every 10 seconds), so waves and surfing do not inflate the polar.</li>
+<li>It sorts every point into a cell of 5° of angle by 2 knots of wind, and publishes a cell only
+after <strong>5 minutes</strong> of steady sailing.</li>
+<li>For each cell it keeps a <strong>high percentile</strong> of the sustained speeds (P90 by
 default): the <em>achievable</em> performance, not the average.</li>
 <li>It writes the result to a <code>.pol</code> file, readable by qtVlm and other routing
 software.</li>
@@ -285,9 +289,28 @@ capture.</p>
 <li><strong>Engine</strong>: the two keywords looked for in the comments of a VDR database. One
 means the propeller is engaged (those points are dropped), the other means the engine is running
 in neutral to charge the batteries (those points are kept, because the boat is still sailing).</li>
+<li><strong>Anemometer</strong>: its height above the water. See below.</li>
 </ul>
 
-<h2>5.2 Polars and criteria</h2>
+<h2>5.2 Wind brought down to 10 metres</h2>
+
+<p>The wind is stronger at the masthead than near the water. Designer polars (ORC) and the winds
+in GRIB weather files are given <strong>at 10 metres</strong>. A polar learned with masthead wind is
+therefore shifted: the router, which reads the polar with the 10-metre GRIB wind, underestimates
+the boat's speed.</p>
+
+<p>When the anemometer height is entered (<strong>Anemometer</strong> card), the measured wind is
+brought down to 10 metres with the Expedition formula:</p>
+<pre>V(10 m) = V(measured) × (10 / h) ^ a</pre>
+<p>where <em>h</em> is the anemometer height in metres and <em>a</em> an exponent, 0.11 by default
+(measured over the sea, used by NOAA; Expedition gives 0.11 to 0.14). With an anemometer at
+18 metres, 20 knots measured become 18.7 knots at 10 metres.</p>
+
+<div class="warn"><strong>Set it from the start.</strong> A polar learned without correction and then
+updated with it would mix two wind references: create it again. Leave the height at 0 if your
+instruments already output 10-metre wind (some do, such as Sailmon): it would be corrected twice.</div>
+
+<h2>5.3 Polars and criteria</h2>
 
 <p>Each polar has a name — which is also its file name, <code>Upwind.pol</code>,
 <code>Downwind.pol</code> — and <strong>criteria</strong> as checkboxes: which mainsails, which
@@ -338,16 +361,51 @@ write NMEA 0183 or YDRAW, or let qtVlm keep its VDR.</div>
 <ul>
 <li><strong>Create</strong> builds a brand-new polar from the listed files only. It is saved
 under a timestamped name in the boat folder.</li>
-<li><strong>Update</strong> starts from the currently selected polar, adds the new measurements
-and recomputes everything. The polar can therefore go <strong>up or down</strong>: this is what
-gradually brings a theoretical polar back to the reality of the boat.</li>
+<li><strong>Update</strong> starts from the currently selected polar as it is: its grid (25 or
+35-knot columns, 52° rows…), its values and its deliberate zeros (storm column) are kept wherever
+there are not enough new measurements. Newly measured cells can go <strong>up or down</strong>:
+this is what gradually brings a theoretical polar back to the reality of the boat.</li>
 </ul>
+
+<p>An existing cell keeps its value until the new measurements reach the minimum time (5 minutes).
+Then, if the measurements are better, the cell rises; if they are worse, it comes down gradually,
+between about 8 and 19 minutes of steady sailing: one bad day does not wreck an established
+polar.</p>
+
+<p>After the import, a message sums up the cells: <strong>measured</strong>, <strong>kept</strong>
+from the existing polar, <strong>interpolated</strong> (a hole between two known cells) and
+<strong>empty</strong> (outside the measurements: nothing is invented there). It also compares the
+two tacks (see 6.5).</p>
 
 <h2>6.3 The percentile</h2>
 
-<p>Each cell of the table (5° of angle × 2 knots of wind) collects many measurements. To keep a
-single figure, Polar Doctor takes a <strong>high percentile</strong>, adjustable from P85 to
-P95, P90 by default.</p>
+<h3>Sustained speed</h3>
+
+<p>An instantaneous measurement carries waves and surfing. Polar Doctor therefore does not use it
+directly: each point is the <strong>average of the last minute</strong>, one every 10 seconds. On
+real recordings of a catamaran sailing downwind, the polar computed from instantaneous
+measurements was 0.66 knot above the sustained-speed polar (median), and up to 4 knots in places:
+it described surfing peaks, not what the boat holds.</p>
+
+<p>The minute after a tack, a gybe, a sail change or a data gap is not counted. Dead downwind, the
+wind angle keeps flipping from one side to the other: those flips, within 15° of dead downwind,
+are not taken for gybes.</p>
+
+<p>This needs time-stamped data that are dense enough: live capture, a VDR database recorded every
+10 seconds, a YDRAW file, an NMEA log holding <code>RMC</code> sentences. A VDR recorded at one row
+per minute, or an NMEA log without time, is processed as before, measurement by measurement.</p>
+
+<h3>Minimum time per cell</h3>
+
+<p>A cell is published only after <strong>5 minutes</strong> of steady sailing in those conditions.
+The <strong>Min. time per cell</strong> setting in the Data tab offers 1, 2, 5 or 10 minutes:
+shorter gives a fuller but less reliable polar.</p>
+
+<h3>The percentile</h3>
+
+<p>Each cell of the table (5° of angle × 2 knots of wind) collects many points. To keep a single
+figure, Polar Doctor takes a <strong>high percentile</strong>, adjustable from P85 to P95, P90 by
+default, weighted by the time each point stands for.</p>
 
 <ul>
 <li>The <em>average</em> would be dragged down by manoeuvres, mishandled gusts or a hesitant
@@ -358,22 +416,36 @@ performance when everything is properly trimmed.</li>
 </ul>
 
 <p>Lowering to P85 gives a cautious polar, useful for shorthanded offshore routing. Raising to
-P95 gives a racing polar, demanding to sail to. A cell holding fewer than <strong>three</strong>
-measurements is left empty: a single point is not a performance.</p>
+P95 gives a racing polar, demanding to sail to.</p>
 
 <h2>6.4 What is discarded automatically</h2>
 
 <ul>
 <li><strong>Engine</strong>: in a VDR database, any point recorded with non-zero engine
-revolutions is excluded, unless the comment says the batteries are being charged.</li>
+revolutions is excluded, unless the comment says the batteries are being charged. In an NMEA or
+YDRAW log, engine speed (<code>RPM</code> sentence, PGN 127488) above 100 rpm gets points dropped,
+unless the gearbox reports neutral (PGN 127493).</li>
 <li><strong>Log glitches</strong>: the gap between speed through water and speed over ground is
 tracked continuously; a gap that changes abruptly (blocked paddle wheel, planing, air bubble)
 gets the measurement rejected. A current, which varies slowly, is kept.</li>
-<li><strong>Noise</strong>: speed through water from NMEA files is smoothed by a moving average,
-reset at each manoeuvre so as not to smooth across a tack.</li>
+<li><strong>Silent sensor</strong>: a point requires a wind <em>and</em> a speed through water
+received since the previous point. An anemometer or a log that stops sending yields no more
+points, instead of carrying its last value on.</li>
+<li><strong>Missing data</strong>: qtVlm writes -1,000,000 in a VDR database when a value is
+missing; those rows are ignored.</li>
 <li><strong>Impossible values</strong>: angle outside 0–180°, wind above 70 knots, speed above
 50 knots, NMEA sentences with a bad checksum.</li>
 </ul>
+
+<h2>6.5 Port / starboard comparison</h2>
+
+<p>Each point keeps the tack it was measured on. For every cell holding the minimum time of data
+<strong>on both tacks</strong>, Polar Doctor compares starboard and port speeds and sums it up:
+median difference, number of cells more than half a knot apart, worst cell.</p>
+
+<p>A boat normally sails as fast on both tacks. A systematic difference often betrays a wind-angle
+calibration error (upwash) or an off-centre log; it may also come from different current or sea
+state on each tack. It is an indicator, not a correction.</p>
 
 <h1>7. Live capture</h1>
 
@@ -425,22 +497,38 @@ not change between plug-ins.</p>
 <strong>all</strong> the polars whose criteria match that state. Change those lists at each
 manoeuvre: the capture carries on and the following points go to the right polar.</p>
 
-<div class="warn"><strong>If the counter stays at 0</strong>, the chosen state usually matches no
-polar — or only polars other than the one displayed. The Live card then says so explicitly.
-Remember that the counter and the scatter only show the <strong>displayed</strong> polar.</div>
+<p>The current point (in red) follows the instruments live. The polar receives one sustained point
+every 10 seconds (the average of the last minute): the first one therefore comes after a minute,
+and the card says so ("first point after one steady minute"). Changing the boat state drops the
+minute in progress.</p>
+
+<div class="warn"><strong>If the counter stays at 0</strong> after the first minute, the chosen state
+usually matches no polar — or only polars other than the one displayed. The Live card then says so
+explicitly. Remember that the counter and the scatter only show the <strong>displayed</strong>
+polar.</div>
+
+<p>When a cell has 5 minutes of data on each tack and the two tacks differ by more than 0.3 knot
+(median), the Live card says so (see 6.5).</p>
 
 <h2>7.3 The Engine button</h2>
 
-<p>When you engage the propeller, click <strong>Engine</strong>: capture carries on but points
-are no longer recorded. Click again when you stop. Without this, a few hours of motoring are
-enough to inflate the light-wind part of the polar.</p>
+<p>If engine speed comes over the network (<code>RPM</code> sentence in NMEA 0183, PGN 127488 in
+NMEA 2000), this is automatic: above 100 rpm the card shows "engine detected" with the engine
+speed, and points are ignored. If the gearbox reports neutral (PGN 127493), the engine is charging
+the batteries and points are kept. Up to four engines are tracked (catamaran); propeller-shaft
+speed is ignored, since a freewheeling propeller also turns under sail.</p>
+
+<p>Without that information, click <strong>Engine</strong> when you engage the propeller: capture
+carries on but points are no longer recorded. Click again when you stop. Without this, a few hours
+of motoring are enough to inflate the light-wind part of the polar.</p>
 
 <h2>7.4 Stopping and saving</h2>
 
 <p><strong>Stop</strong> aggregates the measurements and writes the files:</p>
 <ul>
 <li>with a boat and its polars: every polar that received points is updated in place, starting
-from its existing content;</li>
+from its existing content (see 6.2: its grid and values are kept while new data are
+insufficient);</li>
 <li>without a boat: a timestamped <code>live_YYYYMMDD_HHMMSS.pol</code> file is created.</li>
 </ul>
 <p>The names of the files written appear under the Live card.</p>
@@ -501,9 +589,21 @@ column per wind strength. Click a cell to correct a value.</p>
 <p>Saving is protected: the file is written alongside first, read back and checked, then moved
 into place in one step. A power cut or an inconsistent polar cannot destroy the existing file.</p>
 
-<p>When should you edit by hand? Usually to fill a hole: an empty cell for an angle or a wind
-strength you have never met, when the routing software needs a value anyway. Copying the
-neighbouring value is better than a zero, which would tell the router that the boat stops.</p>
+<h2>9.1 Dips</h2>
+
+<p><strong>Orange</strong> cells are dips: lower than a lighter-wind cell of the same row, before the
+row's maximum. This is almost always missing data, for instance a cell updated while its
+neighbour was not. The <strong>Fill dips</strong> button replaces them by interpolating between the
+surrounding cells (the Junk Rig Association method). A drop <em>after</em> the row's maximum
+(strong wind, reduced sail) is genuine boat behaviour: it is left alone. Nothing is saved until
+<strong>Save</strong>.</p>
+
+<h2>9.2 Empty cells</h2>
+
+<p>When writing, an empty cell between two known cells is interpolated, and the 0° row (head to
+wind) is always written at zero. A cell outside the measurements (an angle or wind never met)
+stays at 0, as nothing allows an estimate. The router reads that 0 as "boat stopped": if you plan
+to sail in those conditions, fill it in by hand, for instance by copying the neighbouring value.</p>
 
 <h1>10. Printing and exporting to PDF</h1>
 
@@ -537,18 +637,23 @@ after the header is a <strong>TWS 0 sentinel column</strong>, always present and
 displayed:</p>
 
 <pre>TWA\TWS;0;6;8;10;12
+0;0.00;0.00;0.00;0.00;0.00
 45;0.00;4.80;5.90;6.70;7.10
 60;0.00;5.20;6.40;7.30;7.80
 90;0.00;5.60;6.90;7.80;8.40</pre>
+
+<p>The 0° row (head to wind) is written at zero, so that the router does not extend the speed of
+the first measured angle into the wind.</p>
 
 <h2>12.2 NMEA 0183</h2>
 
 <table>
 <tr><th>Sentence</th><th>Role</th></tr>
 <tr><td><strong>MWV</strong> (reference <code>T</code>)</td><td>true wind referenced to the water — <em>preferred</em>. Apparent wind (reference <code>R</code>) is ignored</td></tr>
-<tr><td><strong>MWD</strong> + <strong>HDT/HDG</strong></td><td>ground-referenced true wind plus heading: used only when <code>MWV,T</code> is absent</td></tr>
+<tr><td><strong>MWD</strong> + <strong>HDT/HDG</strong></td><td>ground-referenced true wind plus heading: used only when <code>MWV,T</code> is absent. <code>HDG</code> is a magnetic heading, corrected by the variation (read from <code>HDG</code> or <code>RMC</code>)</td></tr>
 <tr><td><strong>VHW</strong></td><td>speed through water — <em>required</em></td></tr>
-<tr><td><strong>RMC, VTG, VBW, RMA, OSD</strong></td><td>speed over ground, read when present</td></tr>
+<tr><td><strong>RMC, VTG, VBW, RMA, OSD</strong></td><td>speed over ground, read when present; the time in <code>RMC</code> is used for sustained speed</td></tr>
+<tr><td><strong>RPM</strong> (source <code>E</code>)</td><td>engine speed: points dropped above 100 rpm</td></tr>
 </table>
 
 <p>Water-referenced wind is preferred because the polar describes the boat in the water:
@@ -567,6 +672,8 @@ tacks feed the same polar.</p>
 <tr><td><strong>128259</strong> Speed</td><td>speed through water — <em>required</em></td></tr>
 <tr><td><strong>129026</strong> COG &amp; SOG</td><td>speed over ground</td></tr>
 <tr><td><strong>127250</strong> Vessel Heading</td><td>true heading, or magnetic corrected by the variation</td></tr>
+<tr><td><strong>127488</strong> Engine Parameters</td><td>engine speed: points dropped above 100 rpm</td></tr>
+<tr><td><strong>127493</strong> Transmission</td><td>gearbox: in neutral the engine is charging and points are kept</td></tr>
 </table>
 
 <h2>12.4 qtVlm VDR databases</h2>
@@ -574,12 +681,15 @@ tacks feed the same polar.</p>
 <p>An SQLite database, table <code>VDR</code>, columns <code>TWA</code>, <code>TWS</code>,
 <code>STW</code>, and where present <code>SOG</code>, <code>RPM</code> and <code>COMMENT</code>.
 Annotating your passages in qtVlm (sail name, sea state, engine keyword) lets Polar Doctor split
-the measurements between your polars automatically.</p>
+the measurements between your polars automatically. The value -1,000,000, which qtVlm writes when
+a value is missing, is ignored. For sustained speed, set the VDR to record one row every
+10 seconds.</p>
 
 <h2>12.5 boat.cfg</h2>
 
 <pre>[boat]
 name = Fair Wind
+wind_height = 18.0     ; anemometer above the water (m), optional
 
 [mainsail]
 Full
@@ -605,7 +715,9 @@ Upwind = mains: Full, R1, R2 ; heads: J1, J3 ; seas: *
 Downwind = mains: Full, R1 ; heads: Code0 ; seas: *</pre>
 
 <p>The file is written by the Boat tab but stays editable by hand. An asterisk means
-"everything". Without a <code>[seastates]</code> section, the Douglas scale is used.</p>
+"everything". Without a <code>[seastates]</code> section, the Douglas scale is used.
+<code>wind_height</code> (and, optionally, <code>wind_shear</code>, the exponent) enables the
+10-metre wind correction.</p>
 
 <h1>13. Command line</h1>
 
@@ -625,7 +737,7 @@ Downwind = mains: Full, R1 ; heads: Code0 ; seas: *</pre>
 
 <table>
 <tr><th>Symptom</th><th>Likely cause and cure</th></tr>
-<tr><td>The live counter stays at 0</td><td>The state (main, headsail, sea) matches no polar, or not the displayed one. The Live card says so. Set the state, or untick every criterion of a polar so that it accepts everything.</td></tr>
+<tr><td>The live counter stays at 0</td><td>Normal during the first minute. After that: the state (main, headsail, sea) matches no polar, or not the displayed one, or an engine is detected. The Live card says so. Set the state, or untick every criterion of a polar so that it accepts everything.</td></tr>
 <tr><td>Live capture will not start</td><td>The message under the Live card gives the cause: connection refused, missing serial port, unreadable VDR file.</td></tr>
 <tr><td><code>Permission denied</code> on the serial port</td><td>The server's user is not in the <code>dialout</code> group.</td></tr>
 <tr><td>The serial port is busy</td><td>Another program already holds the gateway. Read its network stream instead of the port.</td></tr>
@@ -633,8 +745,10 @@ Downwind = mains: Full, R1 ; heads: Code0 ; seas: *</pre>
 <tr><td>The server refuses to start on the network</td><td>No password is set: fill in <code>WEB_AUTH</code>.</td></tr>
 <tr><td>Forgotten password</td><td>Change it in the settings file and restart. Every device will have to sign in again.</td></tr>
 <tr><td>Sign every device out</td><td>Delete the <code>web_secret</code> file and restart the server.</td></tr>
-<tr><td>Empty cells in the polar</td><td>Fewer than three measurements in the cell, or conditions never met. Sail more, or fill them in by hand in the Data tab.</td></tr>
-<tr><td>The polar is far too optimistic</td><td>Motoring was counted: use the Engine button live, annotate your VDR files, or lower the percentile.</td></tr>
+<tr><td>Empty cells in the polar</td><td>Less than 5 minutes of steady sailing in the cell, or conditions never met. Sail more, shorten the minimum time, or fill them in by hand in the Data tab.</td></tr>
+<tr><td>Orange cells</td><td>Dips: see 9.1, Fill dips button.</td></tr>
+<tr><td>The polar is far too optimistic</td><td>Motoring was counted: check that engine speed comes over the network, use the Engine button, annotate your VDR files, or lower the percentile.</td></tr>
+<tr><td>Port and starboard differ</td><td>See 6.5: check the wind-angle calibration (upwash) and the log's position.</td></tr>
 <tr><td>The page is unreachable from the network</td><td>The server listens on <code>127.0.0.1</code>: set <code>BIND=0.0.0.0</code>. Check the firewall too.</td></tr>
 </table>
 
@@ -647,6 +761,9 @@ Downwind = mains: Full, R1 ; heads: Code0 ; seas: *</pre>
 speed over ground in calm water without current, on a there-and-back run.</li>
 <li>Keep several polars (per headsail, for instance) rather than a single one mixing a spinnaker
 and a storm jib.</li>
+<li>Set the anemometer height from the very first polar, so that it uses the same wind height as
+the GRIB files.</li>
+<li>Sail on both tacks: that is what lets you check the wind calibration.</li>
 <li>Update regularly: a dirty hull, a cruising load or a new set of sails all show up in the
 figures.</li>
 </ul>
