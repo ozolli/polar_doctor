@@ -2,7 +2,7 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
-## [Non publié]
+## [2.3.1] - 2026-12-15
 
 ### Corrigé
 - 📂 **`~/` dans les chemins** : l'import de fichiers, l'ouverture et la création d'un bateau et
@@ -24,10 +24,16 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   2.0 : seule la polaire sélectionnée était mise à jour, et une polaire typique « Croisière »
   restait vide après un import fait sur la polaire P90. Le message d'import liste chaque polaire
   mise à jour. Une polaire hors définitions (théorique, import horodaté) est mise à jour seule.
+- 🌐 **Textes d'exemple traduits** : en anglais, les champs « Nom », dossier du bateau et liste
+  d'import affichaient leur texte d'exemple en français.
 - 📈 **Diagramme vide après un import** : un import, un changement de polaire ou une mise à jour
   live fait depuis un autre onglet redessinait le diagramme masqué à la taille 0 ; il restait
   vide au retour sur l'onglet Diagramme jusqu'au rechargement de la page. Il est maintenant
   redessiné à chaque retour sur l'onglet.
+
+### Documentation
+- 📖 Manuels français et anglais : chemins `~/` (section 6), mise à jour de toutes les polaires
+  du bateau (5.3, 6.2, 6.3), captures de l'onglet Données et de la vue diagramme refaites.
 
 ## [2.3.0] - 2026-12-15
 
