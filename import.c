@@ -798,7 +798,7 @@ int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext 
                 !stw_sog_accept(&stwf, current_data.bsp, current_data.sog))
                 continue;
 
-            double twa = current_data.twa, tws = current_data.tws, bsp = current_data.bsp;
+            double twa = current_data.twa, tws = tws_to_ref(current_data.tws), bsp = current_data.bsp;
             double secs = RAW_POINT_SECONDS;
             int side = current_data.side;
             if (nmea_clock_fresh(&current_data)) {
@@ -811,7 +811,7 @@ int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext 
                 side = sus.side;                       // bord de la minute moyennée
             } else if (NMEA_SMOOTH_WINDOW > 1) {
                 // Sans horloge : lissage sur les NMEA_SMOOTH_WINDOW derniers points.
-                nmea_smoother_push(&smoother, current_data.twa, current_data.tws,
+                nmea_smoother_push(&smoother, current_data.twa, tws_to_ref(current_data.tws),
                                    current_data.bsp, &twa, &tws, &bsp);
             }
 
@@ -997,6 +997,7 @@ int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *
         // en résulte coupe la fenêtre de moyenne). TWA signée : négative = bâbord ; une TWA
         // 0-360 est aussi acceptée (au-delà de 180 = bâbord).
         if (twa_raw <= VDR_MISSING || tws <= VDR_MISSING || stw <= VDR_MISSING) continue;
+        tws = tws_to_ref(tws);                 // anémomètre en tête de mât -> vent à 10 m
         int side = twa_side(twa_raw > 180 ? twa_raw - 360 : twa_raw);
         double twa = (twa_raw > 180 && twa_raw <= 360) ? 360 - twa_raw : fabs(twa_raw);
         if (twa > 180 || tws < 0.1 || tws > 70 || stw < 0.1 || stw > 50) {

@@ -365,8 +365,8 @@ static const char PAGE[] =
 "const _fetch=window.fetch;window.fetch=async(...a)=>{const r=await _fetch(...a);if(r.status===401)location.href='/';return r;};\n"  /* session expirée -> connexion */
 "let lang=localStorage.getItem('lang')||((navigator.language||'fr').toLowerCase().startsWith('fr')?'fr':'en');\n"
 "let theme=localStorage.getItem('theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');\n"
-"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case',engauto:'moteur détecté (%r tr/min) : points ignorés',cellsum:'cases : %m mesurées, %k reprises, %f interpolées, %e vides',sides:'tribord − bâbord : %m nœud en médiane sur %n cases comparables (%b à plus de 0,5 nœud ; pire : %w)'},\n"
-"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell',engauto:'engine detected (%r rpm): points ignored',cellsum:'cells: %m measured, %k kept, %f interpolated, %e empty',sides:'starboard − port: %m kn median over %n comparable cells (%b above 0.5 kn; worst: %w)'}};\n"
+"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case',engauto:'moteur détecté (%r tr/min) : points ignorés',anemo:'Anémomètre',windh:'Hauteur au-dessus de l’eau',windexp:'exposant',windhint:'0 = pas de correction. Sinon, le vent mesuré est ramené à 10 m, la hauteur de référence des polaires ORC et des fichiers GRIB : V10 = V × (10 / h)^a, la formule d’Expedition. L’exposant a vaut 0,11 par défaut (mesuré sur mer, NOAA) ; Expedition indique 0,11 à 0,14. À laisser à 0 si vos instruments donnent déjà le vent à 10 m, ou si la polaire a été apprise sans correction.',cellsum:'cases : %m mesurées, %k reprises, %f interpolées, %e vides',sides:'tribord − bâbord : %m nœud en médiane sur %n cases comparables (%b à plus de 0,5 nœud ; pire : %w)'},\n"
+"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell',engauto:'engine detected (%r rpm): points ignored',anemo:'Anemometer',windh:'Height above water',windexp:'exponent',windhint:'0 = no correction. Otherwise measured wind is brought down to 10 m, the reference height of ORC polars and GRIB files: V10 = V × (10 / h)^a, the Expedition formula. The exponent a defaults to 0.11 (measured over the sea, NOAA); Expedition gives 0.11 to 0.14. Leave at 0 if your instruments already output 10 m wind, or if the polar was learned without correction.',cellsum:'cells: %m measured, %k kept, %f interpolated, %e empty',sides:'starboard − port: %m kn median over %n comparable cells (%b above 0.5 kn; worst: %w)'}};\n"
 "const T=k=>(L[lang]&&L[lang][k]!=null)?L[lang][k]:k;\n"
 "function i18n(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=T(e.dataset.i18n));document.documentElement.lang=lang;}\n"
 "const $=s=>document.querySelector(s);\n"
@@ -505,6 +505,7 @@ static const char PAGE[] =
 " let h='<div class=card><label>'+T('cfgname')+' <input id=cfgname value=\"'+esc(CFG.name||'')+'\"></label></div>';\n"
 " h+=ta('cfgmains',T('main1'),CFG.mains)+ta('cfgheads',T('head1'),CFG.heads)+ta('cfgseas',T('sea1'),CFG.seas);\n"
 " h+='<div class=card><h3>'+T('moteur')+'</h3><label>'+T('moteur')+' <input id=cfgmot value=\"'+esc(CFG.moteur||'')+'\"></label> <label>'+T('charge1')+' <input id=cfgchg value=\"'+esc(CFG.charge||'')+'\"></label></div>';\n"
+" h+='<div class=card><h3>'+T('anemo')+'</h3><label>'+T('windh')+' <input id=cfgwh type=number min=0 max=80 step=0.5 style=\"width:6em\" value=\"'+(CFG.wind_height||0)+'\"> m</label> <label>'+T('windexp')+' <input id=cfgwa type=number min=0.05 max=0.3 step=0.01 style=\"width:5em\" value=\"'+(CFG.wind_shear||0.11)+'\"></label><p style=\"font-size:.85em;color:var(--muted)\">'+T('windhint')+'</p></div>';\n"
 " h+='<div class=card><h3>'+T('polars1')+'</h3>';\n"
 " if((CFG.polars||[]).some(p=>orphOf(CFG.mains,p.mains).length||orphOf(CFG.heads,p.heads).length||orphOf(CFG.seas,p.seas).length))h+='<p class=orph style=\"font-size:.85em\">'+T('orphhint')+'</p>';\n"
 " (CFG.polars||[]).forEach((p,i)=>{h+='<div class=card><label>'+T('cfgname')+' <input class=pname data-i='+i+' value=\"'+esc(p.name||'')+'\"></label> <button class=delx data-p='+i+'>✕</button>'+cfgGrp('mains',i,CFG.mains,p.mains)+cfgGrp('heads',i,CFG.heads,p.heads)+cfgGrp('seas',i,CFG.seas,p.seas)+'</div>';});\n"
@@ -513,6 +514,8 @@ static const char PAGE[] =
 " if(t.id==='cfgname')CFG.name=t.value.trim();\n"
 " else if(t.id==='cfgmot')CFG.moteur=t.value.trim();\n"
 " else if(t.id==='cfgchg')CFG.charge=t.value.trim();\n"
+" else if(t.id==='cfgwh'){const h=parseFloat(t.value);CFG.wind_height=(h>=1&&h<=80)?h:0;}\n"
+" else if(t.id==='cfgwa'){const a=parseFloat(t.value);CFG.wind_shear=(a>0&&a<=0.3&&Math.abs(a-0.11)>1e-9)?a:0;}\n"
 " else if(t.id==='cfgmains'){CFG.mains=lines(t.value);renderCfg();}\n"
 " else if(t.id==='cfgheads'){CFG.heads=lines(t.value);renderCfg();}\n"
 " else if(t.id==='cfgseas'){CFG.seas=lines(t.value);renderCfg();}\n"
@@ -521,7 +524,7 @@ static const char PAGE[] =
 "  if(t.checked){if(j<0)a.push(t.value);}else if(j>=0)a.splice(j,1);}});\n"
 "$('#cfgform').addEventListener('click',e=>{if(!e.target.classList.contains('delx'))return;const i=+e.target.dataset.p;if(isNaN(i))return;CFG.polars.splice(i,1);renderCfg();});\n"
 "$('#btnAddPolar').onclick=()=>{if(!CFG)return;(CFG.polars=CFG.polars||[]).push({name:'Polaire'+((CFG.polars||[]).length+1),mains:[],heads:[],seas:[]});renderCfg();};\n"
-"function genCfg(){let s='[boat]\\nname = '+CFG.name+'\\n\\n[mainsail]\\n'+(CFG.mains||[]).join('\\n')+'\\n\\n[headsails]\\n'+(CFG.heads||[]).join('\\n')+'\\n\\n[seastates]\\n'+(CFG.seas||[]).join('\\n')+'\\n\\n[engine]\\nmoteur = '+(CFG.moteur||'')+'\\ncharge = '+(CFG.charge||'')+'\\n\\n[polars]\\n';\n"
+"function genCfg(){let s='[boat]\\nname = '+CFG.name+'\\n'+(CFG.wind_height>0?'wind_height = '+CFG.wind_height+'\\n':'')+(CFG.wind_shear>0?'wind_shear = '+CFG.wind_shear+'\\n':'')+'\\n[mainsail]\\n'+(CFG.mains||[]).join('\\n')+'\\n\\n[headsails]\\n'+(CFG.heads||[]).join('\\n')+'\\n\\n[seastates]\\n'+(CFG.seas||[]).join('\\n')+'\\n\\n[engine]\\nmoteur = '+(CFG.moteur||'')+'\\ncharge = '+(CFG.charge||'')+'\\n\\n[polars]\\n';\n"
 " (CFG.polars||[]).forEach(p=>{s+=p.name+' = mains: '+(p.mains&&p.mains.length?p.mains.join(', '):'*')+' ; heads: '+(p.heads&&p.heads.length?p.heads.join(', '):'*')+' ; seas: '+(p.seas&&p.seas.length?p.seas.join(', '):'*')+'\\n';});return s;}\n"
 "$('#btnCfgSave').onclick=async()=>{if(!CFG)return;$('#cfgmsg').textContent='…';\n"
 " const r=await fetch('/api/config',{method:'POST',body:genCfg()});const d=await r.json().catch(()=>({}));\n"
@@ -986,7 +989,8 @@ static void serve_config_get(int fd)
     APP(",\"heads\":");  ARR(c->headsail, c->n_headsail);
     APP(",\"seas\":");   ARR(c->seastate, c->n_seastate);
     json_escape(c->kw_moteur, e, sizeof e); APP(",\"moteur\":\"%s\"", e);
-    json_escape(c->kw_charge, e, sizeof e); APP(",\"charge\":\"%s\",\"polars\":[", e);
+    json_escape(c->kw_charge, e, sizeof e); APP(",\"charge\":\"%s\",", e);
+    APP("\"wind_height\":%.1f,\"wind_shear\":%.3f,\"polars\":[", c->wind_height, c->wind_shear);
     for (int k = 0; k < c->n_polars; k++) {
         const PolarDef *p = &c->polars[k];
         json_escape(p->name, e, sizeof e);
@@ -1187,7 +1191,7 @@ static void live_point(void)
 {
     g_live_engine_auto = nmea_engine_running(&g_lnmea);
     if (nmea_sog_fresh(&g_lnmea) && !stw_sog_accept(&g_lfilt, g_lnmea.bsp, g_lnmea.sog)) return;
-    live_sample(g_get_monotonic_time() / 1e6, g_lnmea.side, g_lnmea.twa, g_lnmea.tws, g_lnmea.bsp, 1);
+    live_sample(g_get_monotonic_time() / 1e6, g_lnmea.side, g_lnmea.twa, tws_to_ref(g_lnmea.tws), g_lnmea.bsp, 1);
 }
 
 static void live_feed_sentence(const char *line)
@@ -1234,6 +1238,7 @@ static void live_vdr_tick(void)
         double twa = sqlite3_column_double(st, 1), tws = sqlite3_column_double(st, 2),
                stw = sqlite3_column_double(st, 3);
         if (twa <= VDR_MISSING || tws <= VDR_MISSING || stw <= VDR_MISSING) continue;  /* donnée absente */
+        tws = tws_to_ref(tws);                                     /* tête de mât -> 10 m */
         int side = twa_side(twa > 180 ? twa - 360 : twa);
         twa = (twa > 180 && twa <= 360) ? 360 - twa : fabs(twa);    /* TWA signée : bâbord négatif */
         if (g_vdr_has_sog) {

@@ -91,6 +91,10 @@ accepted for scripts. 401 responses carry no `WWW-Authenticate` (it would open t
    - Fallbacks: VDR with median step > 15 s (`vdr_median_step()`, e.g. 1 row/min) keeps raw rows;
      NMEA logs without RMC keep the old smoothing (`nmea_smoother_t`, 10 points).
    - qtVlm writes `-1000000` (`VDR_MISSING`) for missing TWA/TWS/STW: rows skipped explicitly.
+   - Wind height: `tws_to_ref()` (boat_config.c) scales measured TWS to 10 m with the power law
+     V10 = V × (10/h)^a (Expedition's formula; a = `WIND_SHEAR_DEFAULT` 0.11, Hsu 1994 / NOAA NDBC)
+     when the open boat has `wind_height` (and optional `wind_shear`) in `[boat]`. Applied to
+     measurements only (import + live), never to seeds from an existing .pol.
    - STW vs SOG debounce (`stw_sog_filter_t`): tracks the slowly-varying STW−SOG offset and
      rejects abrupt log glitches; `STW_SOG_RESEED` consecutive *consistent* rejections re-seed
      the offset (bad first sample, current change), erratic jumps stay rejected.

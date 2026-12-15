@@ -104,6 +104,14 @@ bool boat_config_load(BoatConfig *c, const char *path) {
             char *k = boat_str_trim(p), *v = boat_str_trim(eq + 1);
             if (strcmp(section, "boat") == 0 && strcmp(k, "name") == 0)
                 snprintf(c->name, sizeof(c->name), "%s", v);
+            else if (strcmp(section, "boat") == 0 && strcmp(k, "wind_height") == 0) {
+                double h = atof(v);
+                c->wind_height = (h >= 1.0 && h <= 80.0) ? h : 0.0;
+            }
+            else if (strcmp(section, "boat") == 0 && strcmp(k, "wind_shear") == 0) {
+                double a = atof(v);
+                c->wind_shear = (a > 0.0 && a <= 0.5) ? a : 0.0;
+            }
             else if (strcmp(k, "moteur") == 0) snprintf(c->kw_moteur, BOAT_TERM_LEN, "%s", v);
             else if (strcmp(k, "charge") == 0) snprintf(c->kw_charge, BOAT_TERM_LEN, "%s", v);
         } else if (strcmp(section, "mainsail") == 0) {
@@ -141,7 +149,11 @@ bool boat_config_load(BoatConfig *c, const char *path) {
 bool boat_config_save(const BoatConfig *c, const char *path) {
     FILE *f = fopen(path, "w");
     if (!f) return false;
-    fprintf(f, "[boat]\nname = %s\n\n", c->name);
+    fprintf(f, "[boat]\nname = %s\n", c->name);
+    if (c->wind_height > 0)
+        fprintf(f, "wind_height = %.1f       ; anémomètre au-dessus de l'eau (m) : vent ramené à 10 m\n", c->wind_height);
+    if (c->wind_shear > 0) fprintf(f, "wind_shear = %.3f\n", c->wind_shear);
+    fprintf(f, "\n");
     fprintf(f, "[mainsail]            ; états de grand-voile (un terme par ligne)\n");
     for (int i = 0; i < c->n_mainsail; i++) fprintf(f, "%s\n", c->mainsail[i]);
     fprintf(f, "\n[headsails]           ; voiles d'avant\n");
@@ -235,4 +247,15 @@ void boat_recent_add(const char *boat_folder) {
         if (strcmp(list[i], boat_folder) != 0) { fprintf(f, "%s\n", list[i]); written++; }
     }
     fclose(f);
+}
+
+// Vent mesuré ramené à la hauteur de référence (10 m) par la loi de puissance
+// V10 = Vh × (10 / h)^α, α = 0,11 sur mer (Hsu et al. 1994, repris par la NOAA). Les polaires
+// ORC et les vents des fichiers GRIB sont donnés à 10 m ; un anémomètre en tête de mât lit plus
+// fort. Sans hauteur réglée pour le bateau ouvert, la valeur est rendue telle quelle.
+double tws_to_ref(double tws) {
+    const BoatConfig *c = &g_boat_config;
+    if (!(c->wind_height > 0)) return tws;
+    double a = (c->wind_shear > 0) ? c->wind_shear : WIND_SHEAR_DEFAULT;
+    return tws * pow(WIND_REF_HEIGHT / c->wind_height, a);
 }

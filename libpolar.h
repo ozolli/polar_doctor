@@ -66,6 +66,8 @@ extern int g_min_cell_seconds;   // durée minimale de mesures pour publier une 
 #define NMEA_SOG_HOLD 5        // mesures de vitesse surface sans SOG avant de la tenir pour périmée
 #define NMEA_CLOCK_HOLD 20     // mesures de vitesse surface sans RMC avant de tenir l'horloge pour perdue
 #define ENGINE_MAX 4           // moteurs suivis (numéros d'instance modulo ENGINE_MAX)
+#define WIND_REF_HEIGHT 10.0   // hauteur de référence du vent (m) : polaires ORC, GRIB
+#define WIND_SHEAR_DEFAULT 0.11 // loi de puissance sur mer, conditions neutres (Hsu et al. 1994, NOAA NDBC)
 #define ENGINE_RPM_MIN 100.0   // régime au-delà duquel le moteur tourne
 #define NMEA_ENGINE_HOLD 60    // mesures de vitesse surface sans info de régime avant de l'oublier
 
@@ -90,6 +92,8 @@ typedef struct {
     char seastate[BOAT_MAX_ITEMS][BOAT_TERM_LEN]; int n_seastate;
     char kw_moteur[BOAT_TERM_LEN];
     char kw_charge[BOAT_TERM_LEN];
+    double wind_height;   // hauteur de l'anémomètre au-dessus de l'eau (m) ; 0 = pas de correction
+    double wind_shear;    // exposant de la loi de puissance ; 0 = WIND_SHEAR_DEFAULT
     PolarDef polars[BOAT_MAX_POLARS]; int n_polars;
 } BoatConfig;
 
@@ -255,6 +259,7 @@ bool parse_nmea_sentence(const char *sentence, nmea_data_t *data);
 bool nmea_sog_fresh(const nmea_data_t *d);   // SOG récente : utilisable pour le débruitage du loch
 bool nmea_clock_fresh(const nmea_data_t *d); // horloge de fichier (RMC, YDRAW) à jour
 bool nmea_engine_running(const nmea_data_t *d); // moteur embrayé détecté (régime récent, hors neutre)
+double tws_to_ref(double tws);   // vent mesuré en tête de mât ramené à 10 m (bateau ouvert)
 double nmea_engine_rpm(const nmea_data_t *d);   // régime le plus élevé parmi les infos récentes
 // NMEA 2000 (texte YDRAW) : même contrat que parse_nmea_sentence
 bool n2k_apply_frame(int pgn, const uint8_t *d, int len, nmea_data_t *data);

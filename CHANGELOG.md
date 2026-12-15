@@ -5,6 +5,12 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 ## [Non publié]
 
 ### Ajouté
+- 🌬️ **Vent ramené à 10 m** : avec la hauteur de l'anémomètre réglée dans l'onglet Bateau
+  (`wind_height` dans `boat.cfg`), le vent mesuré en tête de mât est ramené à 10 m, la hauteur
+  de référence des polaires ORC et des fichiers GRIB : V10 = V × (10 / h)^a, la formule
+  d'Expedition, exposant a = 0,11 par défaut (mesuré sur mer, Hsu et al. 1994 / NOAA ;
+  Expedition indique 0,11 à 0,14), réglable. Appliqué aux mesures (live, VDR, NMEA, YDRAW),
+  jamais aux valeurs d'une polaire existante. Désactivé par défaut (hauteur 0).
 - ⚙️ **Moteur détecté automatiquement** en live et à l'import NMEA/YDRAW : phrase `RPM`
   (source moteur) en NMEA 0183, PGN 127488 (régime) en NMEA 2000. Au-delà de 100 tr/min, les
   points et la minute en cours sont écartés, sauf si l'inverseur est signalé au neutre (PGN

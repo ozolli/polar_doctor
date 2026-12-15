@@ -59,6 +59,8 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
 - ✅ Polaire écrite **sans faux zéros** : ligne 0° à zéro, trous intérieurs interpolés
 - ✅ **Comparaison bâbord / tribord** case par case, pour repérer un défaut d'étalonnage du vent
   ou du loch
+- ✅ **Vent ramené à 10 m** (hauteur de l'anémomètre réglable) : polaire à la même hauteur de
+  référence que les polaires ORC et les fichiers GRIB, formule d'Expedition
 - ✅ Agrégation par **percentile** (P85–P95, défaut P90) pondéré par la durée, sur des cases de
   5° × 2 nœuds : on vise la performance *atteignable*, pas la moyenne. Une case n'est publiée
   qu'après **5 minutes de navigation tenue** (réglable de 1 à 10 min) ; à la mise à jour, une
