@@ -65,6 +65,9 @@ extern int g_min_cell_seconds;   // durée minimale de mesures pour publier une 
 #define NMEA_WTRUE_HOLD 5      // mesures de vitesse surface sans vent eau avant le repli sur le vent fond
 #define NMEA_SOG_HOLD 5        // mesures de vitesse surface sans SOG avant de la tenir pour périmée
 #define NMEA_CLOCK_HOLD 20     // mesures de vitesse surface sans RMC avant de tenir l'horloge pour perdue
+#define ENGINE_MAX 4           // moteurs suivis (numéros d'instance modulo ENGINE_MAX)
+#define ENGINE_RPM_MIN 100.0   // régime au-delà duquel le moteur tourne
+#define NMEA_ENGINE_HOLD 60    // mesures de vitesse surface sans info de régime avant de l'oublier
 
 // ---- Configuration du bateau (inventaire voiles / états de mer + mots-clés moteur) ----
 #define BOAT_MAX_ITEMS 32
@@ -115,6 +118,10 @@ typedef struct {
     bool has_clock;
     int stw_since_clock; // mesures de vitesse surface depuis la dernière mise à l'heure
     int ydraw_day;       // YDRAW : jours écoulés (l'heure repasse par 0 à minuit)
+    // Moteurs (RPM 0183 source E, PGN 127488 régime, 127493 inverseur), par numéro d'instance.
+    float eng_rpm[ENGINE_MAX];
+    signed char eng_gear[ENGINE_MAX];   // inverseur : 0 avant, 1 neutre, 2 arrière (0 si inconnu)
+    int eng_age[ENGINE_MAX];            // mesures de vitesse surface depuis la dernière info de régime
 } nmea_data_t;
 
 // Points « tenus » : un point par créneau de SUSTAIN_STEP s, moyenne des mesures des
@@ -247,6 +254,8 @@ void parse_sog_sentence(const char *type, char **f, int nf, nmea_data_t *data);
 bool parse_nmea_sentence(const char *sentence, nmea_data_t *data);
 bool nmea_sog_fresh(const nmea_data_t *d);   // SOG récente : utilisable pour le débruitage du loch
 bool nmea_clock_fresh(const nmea_data_t *d); // horloge de fichier (RMC, YDRAW) à jour
+bool nmea_engine_running(const nmea_data_t *d); // moteur embrayé détecté (régime récent, hors neutre)
+double nmea_engine_rpm(const nmea_data_t *d);   // régime le plus élevé parmi les infos récentes
 // NMEA 2000 (texte YDRAW) : même contrat que parse_nmea_sentence
 bool n2k_apply_frame(int pgn, const uint8_t *d, int len, nmea_data_t *data);
 int n2k_pgn_from_id(uint32_t id);

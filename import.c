@@ -205,6 +205,28 @@ bool nmea_clock_fresh(const nmea_data_t *d) {
     return d->has_clock && d->stw_since_clock <= NMEA_CLOCK_HOLD;
 }
 
+// Moteur embrayé : un moteur dont le régime récent dépasse ENGINE_RPM_MIN, sauf si son
+// inverseur est connu au neutre (moteur qui tourne pour charger : le bateau est à la voile).
+bool nmea_engine_running(const nmea_data_t *d) {
+    for (int i = 0; i < ENGINE_MAX; i++)
+        if (d->eng_age[i] <= NMEA_ENGINE_HOLD && d->eng_rpm[i] > ENGINE_RPM_MIN && d->eng_gear[i] != 1)
+            return true;
+    return false;
+}
+
+double nmea_engine_rpm(const nmea_data_t *d) {
+    double m = 0;
+    for (int i = 0; i < ENGINE_MAX; i++)
+        if (d->eng_age[i] <= NMEA_ENGINE_HOLD && d->eng_rpm[i] > m) m = d->eng_rpm[i];
+    return m;
+}
+
+static void nmea_set_rpm(nmea_data_t *d, int instance, double rpm) {
+    int i = ((instance % ENGINE_MAX) + ENGINE_MAX) % ENGINE_MAX;
+    d->eng_rpm[i] = (float)fabs(rpm);   // négatif = marche arrière (0183)
+    d->eng_age[i] = 0;
+}
+
 static bool nmea_emit(nmea_data_t *d) {
     if (!(d->wind_new && d->stw_new && d->has_twa && d->has_tws && d->has_bsp)) return false;
     d->wind_new = d->stw_new = false;
@@ -259,6 +281,8 @@ static void nmea_set_stw(nmea_data_t *d, double stw) {
     d->stw_new = true;
     if (d->stw_since_sog < INT_MAX) d->stw_since_sog++;
     if (d->stw_since_clock < INT_MAX) d->stw_since_clock++;
+    for (int i = 0; i < ENGINE_MAX; i++)
+        if (d->eng_age[i] < INT_MAX) d->eng_age[i]++;
     if (d->stw_since_wtrue < INT_MAX) d->stw_since_wtrue++;
     if (d->stw_since_wtrue > NMEA_WTRUE_HOLD) d->has_mwv_true = false;   // vent eau disparu : repli
 }
@@ -330,6 +354,16 @@ bool parse_nmea_sentence(const char *sentence, nmea_data_t *data) {
                 return nmea_emit(data);
             }
         }
+    }
+    else if (strstr(type, "RPM")) {            // source(1) E=moteur S=arbre, n°(2), régime(3), pas(4), état(5)
+        // L'arbre peut tourner à la voile (hélice libre) : seule la source « moteur » compte.
+        double rpm, num = 0;
+        if (nf > 3 && fields[1][0] == 'E' && nmea_field_num(fields, nf, 3, &rpm) &&
+            (nf <= 5 || fields[5][0] != 'V')) {
+            nmea_field_num(fields, nf, 2, &num);
+            nmea_set_rpm(data, (int)num, rpm);
+        }
+        return false;
     }
     else if (strstr(type, "VHW")) {            // cap vrai(1)/T, cap mag(3)/M, STW nœuds(5)/N
         double v;
@@ -541,6 +575,15 @@ bool n2k_apply_frame(int pgn, const uint8_t *d, int len, nmea_data_t *data) {
         if (!n2k_u16(d, 1, len, &v) || v * 0.01 * N2K_MS_TO_KN <= 0.1) return false;
         nmea_set_stw(data, v * 0.01 * N2K_MS_TO_KN);
         return nmea_emit(data);
+    case 127488:                                // Engine Parameters, Rapid Update : régime 0,25 tr/min
+        if (len >= 3 && n2k_u16(d, 1, len, &v)) nmea_set_rpm(data, d[0], v * 0.25);
+        return false;
+    case 127493:                                // Transmission Parameters : inverseur (bits 0-1 de l'octet 1)
+        if (len >= 2) {
+            int gear = d[1] & 0x03;            // 0 avant, 1 neutre, 2 arrière, 3 inconnu
+            data->eng_gear[d[0] % ENGINE_MAX] = (signed char)(gear == 3 ? 0 : gear);
+        }
+        return false;
     case 129026:                                // COG & SOG, rapid update : SOG seul
         if (n2k_u16(d, 4, len, &v)) {
             data->sog = v * 0.01 * N2K_MS_TO_KN; data->has_sog = true; data->stw_since_sog = 0;
@@ -744,6 +787,10 @@ int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext 
         }
 
         if (parse_nav_line(line, &current_data)) {
+            if (nmea_engine_running(&current_data)) {   // moteur embrayé : point et minute écartés
+                sustain_reset(&sus);
+                continue;
+            }
             // Débruitage du loch : rejette un STW qui saute par rapport au SOG, AVANT
             // le lissage (pour qu'un pic ne pollue pas la moyenne mobile). Inactif
             // tant qu'aucune trame SOG n'a été vue.

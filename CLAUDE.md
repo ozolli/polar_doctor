@@ -95,7 +95,10 @@ accepted for scripts. 401 responses carry no `WWW-Authenticate` (it would open t
      rejects abrupt log glitches; `STW_SOG_RESEED` consecutive *consistent* rejections re-seed
      the offset (bad first sample, current change), erratic jumps stay rejected.
    - Engine filter (VDR): `RPM > 0` excluded, except while the comment holds the charge
-     keyword (engine in neutral); live capture uses the Engine button instead.
+     keyword (engine in neutral). NMEA/N2K (import and live): `RPM` sentence (source `E` only:
+     a shaft can freewheel under sail), PGN 127488 speed, 127493 gear; `nmea_engine_running()` =
+     any of `ENGINE_MAX` instances with fresh (`NMEA_ENGINE_HOLD`) rpm > `ENGINE_RPM_MIN` (100)
+     and gear not neutral → point dropped and sustain window reset. Live Engine button still works.
 3. **Grid bucketing**: TWA 5° buckets, TWS 2 kn buckets; raw points kept in linked lists.
 4. **Aggregation** (`aggregate_cell()`): each `data_point_t` carries the sailing time it
    represents (`w`: 10 s per sustained point, row interval for 1-row/min VDRs, 1 s for NMEA without

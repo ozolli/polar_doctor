@@ -5,6 +5,12 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 ## [Non publié]
 
 ### Ajouté
+- ⚙️ **Moteur détecté automatiquement** en live et à l'import NMEA/YDRAW : phrase `RPM`
+  (source moteur) en NMEA 0183, PGN 127488 (régime) en NMEA 2000. Au-delà de 100 tr/min, les
+  points et la minute en cours sont écartés, sauf si l'inverseur est signalé au neutre (PGN
+  127493 : moteur qui tourne pour charger les batteries). Jusqu'à 4 moteurs suivis (catamaran) ;
+  le régime de l'arbre est ignoré (hélice libre à la voile). La carte Live affiche « moteur
+  détecté » avec le régime ; le bouton Moteur reste disponible si le régime n'arrive pas.
 - ⚖️ **Comparaison bâbord / tribord** : chaque point garde son bord ; pour chaque case qui a
   la durée minimale de mesures **des deux bords**, le P90 tribord est comparé au P90 bâbord.
   Le bilan (écart médian, cases à plus de 0,5 nœud, pire case) s'affiche après un import, et

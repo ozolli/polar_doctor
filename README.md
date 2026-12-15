@@ -68,8 +68,9 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
   minute qui suit un virement, un empannage ou un changement de voilure n'est pas comptée
 - ✅ **Débruitage par le SOG** (les sauts du
   loch sont rejetés, un courant lent est préservé)
-- ✅ **Filtre moteur** : points moteur exclus (RPM > 0 dans le VDR), sauf charge batteries
-  (mot-clé `Charge` dans le commentaire)
+- ✅ **Filtre moteur** : points moteur exclus — régime moteur lu automatiquement (phrase `RPM` en
+  NMEA 0183, PGN 127488 en NMEA 2000, colonne `RPM` des VDR), sauf inverseur au neutre (PGN 127493)
+  ou mot-clé `Charge` dans le commentaire VDR ; bouton **Moteur** en live si le régime n'arrive pas
 - ✅ **Vent vrai rapporté à l'eau** (`MWV,T`) prioritaire ; `MWD` + cap en repli
 
 ### Le bateau
