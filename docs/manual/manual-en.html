@@ -343,6 +343,12 @@ if it is inconsistent, the old one is kept. Comments you may have added by hand 
 <strong>one path per line</strong>. These are paths <em>on the server</em>, not on the device
 showing the interface: nothing is uploaded.</p>
 
+<p><code>~/</code> stands for the home folder of the account running the server, for instance
+<code>~/.qtVlm/vdrs/vdr.db</code>. A path copied from a file manager works too, even in quotes or
+as a <code>file:///…</code> URI. A missing or unreadable file is reported in the import message;
+if none could be read, nothing is written. The same applies to a boat folder (Open, New) and to a
+VDR live source.</p>
+
 <figure>
 <img src="img/data-en.png" alt="Data tab">
 <figcaption>The Data tab: file import, percentile selector, and the editable polar table.</figcaption>

@@ -51,6 +51,10 @@ The UI polls `/api/live` every second (no SSE/WebSocket). Main endpoints: `/api/
 `/api/config` (GET JSON / POST INI), `/api/save` (POST .pol text), `/api/import`,
 `/api/percentile`, `/api/live*`. POSTs are validated by reloading a `.tmp` file before an
 atomic replace (`replace_file()`: `rename` on POSIX, `MoveFileExW` on Windows).
+Paths typed in the UI (import list, Open/New boat folder, VDR live source) go through
+`boat_user_path()`: `~`/`~/` = home of the server's account, surrounding blanks/quotes stripped,
+`file://` URIs decoded. VDR databases are opened read-only (a mistyped `.db` path must not create
+a file).
 
 Auth: login page + `pd_auth` cookie (HttpOnly, SameSite=Strict, 1 year) = HMAC-SHA256 of
 `user:pass` with a server secret in `~/.config/polar_doctor/web_secret`; HTTP Basic is still

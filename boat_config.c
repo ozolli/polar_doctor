@@ -169,6 +169,27 @@ bool boat_config_save(const BoatConfig *c, const char *path) {
     return true;
 }
 
+// Chemin saisi dans l'interface → chemin sur le serveur : blancs et guillemets englobants
+// retirés, URI file:// décodée (copier-coller depuis un gestionnaire de fichiers), « ~ » et
+// « ~/… » remplacés par le dossier personnel de l'utilisateur du serveur (pas de « ~autre »).
+// false si le résultat est vide ou ne tient pas dans out.
+bool boat_user_path(const char *in, char *out, size_t outsz) {
+    while (*in == ' ' || *in == '\t') in++;
+    size_t n = strlen(in);
+    while (n && (in[n - 1] == ' ' || in[n - 1] == '\t' || in[n - 1] == '\r' || in[n - 1] == '\n')) n--;
+    if (n >= 2 && (in[0] == '"' || in[0] == '\'') && in[n - 1] == in[0]) { in++; n -= 2; }
+    char *s = g_strndup(in, n), *res;
+    if (g_str_has_prefix(s, "file://")) res = g_filename_from_uri(s, NULL, NULL);
+    else if (s[0] == '~' && (s[1] == 0 || s[1] == '/' || s[1] == '\\'))
+        res = g_build_filename(g_get_home_dir(), s[1] ? s + 2 : "", NULL);
+    else res = g_strdup(s);
+    g_free(s);
+    bool ok = res && res[0] && strlen(res) < outsz;
+    if (ok) g_strlcpy(out, res, outsz);
+    g_free(res);
+    return ok;
+}
+
 // Trouve le fichier de config d'un dossier-bateau : boat.cfg, sinon <nom>.cfg,
 // sinon le premier *.cfg. Renvoie true et remplit out (chemin complet).
 bool boat_find_config(const char *folder, char *out, size_t outsz) {

@@ -353,7 +353,7 @@ static const char PAGE[] =
 "<span id='dmsg' style='font-size:.85em;color:var(--muted)'></span></div>\n"
 "<div style='margin:.2em 0 .8em;padding:.5em;border:1px solid var(--border);border-radius:6px'>\n"
 "<b data-i18n='import'>Import fichiers</b><br>\n"
-"<textarea id='imppaths' rows='2' placeholder='/chemin/nav.nmea (un par ligne)' style='width:100%;background:var(--inbg);color:var(--fg);border:1px solid var(--border);border-radius:4px'></textarea>\n"
+"<textarea id='imppaths' rows='2' placeholder='~/chemin/nav.nmea (un par ligne)' style='width:100%;background:var(--inbg);color:var(--fg);border:1px solid var(--border);border-radius:4px'></textarea>\n"
 "<button class='hbtn' id='btnCreate' data-i18n='create1'>Créer</button> <button class='hbtn' id='btnUpdate' data-i18n='update1'>Mettre à jour</button> <label class=sl style='margin-left:.6em'>Percentile <select id='pctsel'></select></label> <label class=sl style='margin-left:.6em'><span data-i18n='mincell'>Durée min. par case</span> <select id='minsel'></select></label> <span id='impmsg' style='font-size:.85em;color:var(--muted)'></span></div>\n"
 "<div id='dtable' style='overflow:auto'></div></div>\n"
 "<div id='mvmg' style='display:none;padding:1em'><div id='vmgtable' style='overflow:auto'></div></div>\n"
@@ -369,8 +369,8 @@ static const char PAGE[] =
 "const _fetch=window.fetch;window.fetch=async(...a)=>{const r=await _fetch(...a);if(r.status===401)location.href='/';return r;};\n"  /* session expirée -> connexion */
 "let lang=localStorage.getItem('lang')||((navigator.language||'fr').toLowerCase().startsWith('fr')?'fr':'en');\n"
 "let theme=localStorage.getItem('theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');\n"
-"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case',fair1:'Combler les creux',dips:'%n creux (en orange)',fairdone:'%n creux comblés — vérifiez puis Enregistrer',engauto:'moteur détecté (%r tr/min) : points ignorés',anemo:'Anémomètre',windh:'Hauteur au-dessus de l’eau',windexp:'exposant',windhint:'0 = pas de correction. Sinon, le vent mesuré est ramené à 10 m, la hauteur de référence des polaires ORC et des fichiers GRIB : V10 = V × (10 / h)^a, la formule d’Expedition. L’exposant a vaut 0,11 par défaut (mesuré sur mer, NOAA) ; Expedition indique 0,11 à 0,14. À laisser à 0 si vos instruments donnent déjà le vent à 10 m, ou si la polaire a été apprise sans correction.',cellsum:'cases : %m mesurées, %k reprises, %f interpolées, %e vides',sides:'tribord − bâbord : %m nœud en médiane sur %n cases comparables (%b à plus de 0,5 nœud ; pire : %w)',typical:'typique',pctown:'Percentile propre à cette polaire (onglet Bateau)',pctglobal:'celui de l’onglet Données',pcthint:'Percentile : P90 = la vitesse atteignable, bien réglé ; P65 = polaire typique, la vitesse dépassée un tiers du temps, plus proche d’une croisière ordinaire pour un routage. Deux polaires aux mêmes critères apprennent ensemble en live, chacune à son percentile.'},\n"
-"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell',fair1:'Fill dips',dips:'%n dips (orange)',fairdone:'%n dips filled — check, then Save',engauto:'engine detected (%r rpm): points ignored',anemo:'Anemometer',windh:'Height above water',windexp:'exponent',windhint:'0 = no correction. Otherwise measured wind is brought down to 10 m, the reference height of ORC polars and GRIB files: V10 = V × (10 / h)^a, the Expedition formula. The exponent a defaults to 0.11 (measured over the sea, NOAA); Expedition gives 0.11 to 0.14. Leave at 0 if your instruments already output 10 m wind, or if the polar was learned without correction.',cellsum:'cells: %m measured, %k kept, %f interpolated, %e empty',sides:'starboard − port: %m kn median over %n comparable cells (%b above 0.5 kn; worst: %w)',typical:'typical',pctown:'This polar’s own percentile (Boat tab)',pctglobal:'the Data tab one',pcthint:'Percentile: P90 = achievable speed, well trimmed; P65 = typical polar, the speed exceeded a third of the time, closer to everyday cruising for routing. Two polars with the same criteria learn together in live mode, each at its own percentile.'}};\n"
+"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case',fair1:'Combler les creux',dips:'%n creux (en orange)',fairdone:'%n creux comblés — vérifiez puis Enregistrer',engauto:'moteur détecté (%r tr/min) : points ignorés',anemo:'Anémomètre',windh:'Hauteur au-dessus de l’eau',windexp:'exposant',windhint:'0 = pas de correction. Sinon, le vent mesuré est ramené à 10 m, la hauteur de référence des polaires ORC et des fichiers GRIB : V10 = V × (10 / h)^a, la formule d’Expedition. L’exposant a vaut 0,11 par défaut (mesuré sur mer, NOAA) ; Expedition indique 0,11 à 0,14. À laisser à 0 si vos instruments donnent déjà le vent à 10 m, ou si la polaire a été apprise sans correction.',cellsum:'cases : %m mesurées, %k reprises, %f interpolées, %e vides',sides:'tribord − bâbord : %m nœud en médiane sur %n cases comparables (%b à plus de 0,5 nœud ; pire : %w)',typical:'typique',unread:'%n fichier(s) illisible(s) ou absent(s)',pctown:'Percentile propre à cette polaire (onglet Bateau)',pctglobal:'celui de l’onglet Données',pcthint:'Percentile : P90 = la vitesse atteignable, bien réglé ; P65 = polaire typique, la vitesse dépassée un tiers du temps, plus proche d’une croisière ordinaire pour un routage. Deux polaires aux mêmes critères apprennent ensemble en live, chacune à son percentile.'},\n"
+"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell',fair1:'Fill dips',dips:'%n dips (orange)',fairdone:'%n dips filled — check, then Save',engauto:'engine detected (%r rpm): points ignored',anemo:'Anemometer',windh:'Height above water',windexp:'exponent',windhint:'0 = no correction. Otherwise measured wind is brought down to 10 m, the reference height of ORC polars and GRIB files: V10 = V × (10 / h)^a, the Expedition formula. The exponent a defaults to 0.11 (measured over the sea, NOAA); Expedition gives 0.11 to 0.14. Leave at 0 if your instruments already output 10 m wind, or if the polar was learned without correction.',cellsum:'cells: %m measured, %k kept, %f interpolated, %e empty',sides:'starboard − port: %m kn median over %n comparable cells (%b above 0.5 kn; worst: %w)',typical:'typical',unread:'%n unreadable or missing file(s)',pctown:'This polar’s own percentile (Boat tab)',pctglobal:'the Data tab one',pcthint:'Percentile: P90 = achievable speed, well trimmed; P65 = typical polar, the speed exceeded a third of the time, closer to everyday cruising for routing. Two polars with the same criteria learn together in live mode, each at its own percentile.'}};\n"
 "const T=k=>(L[lang]&&L[lang][k]!=null)?L[lang][k]:k;\n"
 "function i18n(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=T(e.dataset.i18n));document.documentElement.lang=lang;}\n"
 "const $=s=>document.querySelector(s);\n"
@@ -506,7 +506,8 @@ static const char PAGE[] =
 " return T('sides').replace('%n',x.cells).replace('%m',f(x.median)).replace('%b',x.big).replace('%w',x.worst[0]+'°/'+x.worst[1]+' '+T('kn')+' '+f(x.worst[2]));}\n"
 "async function doImport(upd){const paths=$('#imppaths').value.trim();if(!paths)return;$('#impmsg').textContent='…';\n"
 " const r=await fetch('/api/import?mode='+(upd?'update':'create'),{method:'POST',body:paths});const d=await r.json().catch(()=>({}));\n"
-" if(d.ok){$('#impmsg').textContent='✓ '+d.files+' fich., '+d.points+' pts → '+(d.saved.split('/').pop())+' (P'+d.pct+') · '+T('cellsum').replace('%m',d.measured).replace('%k',d.kept).replace('%f',d.filled).replace('%e',d.empty)+(d.sides&&d.sides.cells?' · '+sidesText(d.sides):'');await loadBoat();await load();renderTable();}else $('#impmsg').textContent='✗';}\n"
+" if(d.ok){$('#impmsg').textContent='✓ '+d.files+' fich., '+d.points+' pts → '+(d.saved.split('/').pop())+' (P'+d.pct+') · '+T('cellsum').replace('%m',d.measured).replace('%k',d.kept).replace('%f',d.filled).replace('%e',d.empty)+(d.sides&&d.sides.cells?' · '+sidesText(d.sides):'')+unreadText(d);await loadBoat();await load();renderTable();}else $('#impmsg').textContent='✗'+unreadText(d);}\n"
+"function unreadText(d){return d&&d.unread?' · ⚠ '+T('unread').replace('%n',d.unread)+' : '+d.bad:'';}\n"
 "$('#btnCreate').onclick=()=>doImport(false);$('#btnUpdate').onclick=()=>doImport(true);\n"
 "const PCTS=[50,65,75,80,85,86,87,88,89,90,91,92,93,94,95],pctOpts=v=>(v&&PCTS.indexOf(+v)<0?PCTS.concat(+v).sort((a,b)=>a-b):PCTS).map(p=>'<option value='+p+'>P'+p+(p===65?' — '+T('typical'):'')+'</option>').join('');\n"
 "async function loadPct(){const s=$('#pctsel');\n"  /* une polaire à percentile propre (onglet Bateau) l'impose : sélecteur verrouillé */
@@ -1534,13 +1535,23 @@ static void serve_import(int fd, char *body, int update)
     if (update && g_npol > 0 && g_cur >= 0 && g_cur < g_npol)
         load_existing_polar_for_update(g_pol_paths[g_cur], &g, NULL);
 
-    int total = 0, files = 0;
+    int total = 0, files = 0, unread = 0;
+    char bad[BOAT_PATH_LEN] = "";                  /* premier fichier illisible, pour le message */
     char *sp = NULL;
     for (char *line = strtok_r(body, "\r\n", &sp); line; line = strtok_r(NULL, "\r\n", &sp)) {
-        char *p = line; while (*p == ' ' || *p == '\t') p++;
-        if (!*p) continue;
-        int c = process_file(p, &g, NULL);
+        char fp[BOAT_PATH_LEN];
+        if (!boat_user_path(line, fp, sizeof fp)) continue;   /* ligne vide */
+        int c = process_file(fp, &g, NULL);
         if (c >= 0) { total += c; files++; }
+        else { if (!unread) g_strlcpy(bad, fp, sizeof bad); unread++; }
+    }
+    char eb[BOAT_PATH_LEN * 2]; json_escape(bad, eb, sizeof eb);
+    if (files == 0) {                              /* rien de lu : on n'écrit rien */
+        free_polar_grid(&g);
+        char o[BOAT_PATH_LEN * 2 + 96];
+        snprintf(o, sizeof o, "{\"ok\":false,\"unread\":%d,\"bad\":\"%s\"}", unread, eb);
+        send_text(fd, 400, "Bad Request", "application/json", o);
+        return;
     }
 
     static double res[PG_MAX_ANGLES][PG_MAX_SPEEDS];
@@ -1576,11 +1587,11 @@ static void serve_import(int fd, char *body, int update)
     }
     free_polar_grid(&g);
 
-    char e[700], out[900]; json_escape(ok ? path : "", e, sizeof e);
-    snprintf(out, sizeof out, "{\"ok\":%s,\"files\":%d,\"points\":%d,\"saved\":\"%s\",\"pct\":%d,"
+    char e[1400], out[3200]; json_escape(ok ? path : "", e, sizeof e);
+    snprintf(out, sizeof out, "{\"ok\":%s,\"files\":%d,\"points\":%d,\"saved\":\"%s\",\"pct\":%d,\"unread\":%d,\"bad\":\"%s\","
              "\"measured\":%d,\"kept\":%d,\"filled\":%d,\"empty\":%d,"
              "\"sides\":{\"cells\":%d,\"big\":%d,\"median\":%.2f,\"worst\":[%d,%d,%.2f]}}",
-             ok ? "true" : "false", files, total, e, pct, st.measured, st.kept, st.filled, st.empty,
+             ok ? "true" : "false", files, total, e, pct, unread, eb, st.measured, st.kept, st.filled, st.empty,
              sides.cells, sides.big, sides.median, sides.worst_twa, sides.worst_tws, sides.worst);
     send_text(fd, ok ? 200 : 400, ok ? "OK" : "Bad Request", "application/json", out);
 }
@@ -1829,17 +1840,18 @@ static void handle_client(int fd)
         serve_config_get(fd);
     else if (strncmp(path, "/api/open", 9) == 0) {
         const char *q = strstr(path, "folder=");
-        char f[BOAT_PATH_LEN] = "";
+        char f[BOAT_PATH_LEN] = "", fp[BOAT_PATH_LEN];
         if (q) url_decode(q + 7, f, sizeof f);
-        if (f[0] && open_boat_dir(f)) serve_boat(fd);
+        if (boat_user_path(f, fp, sizeof fp) && open_boat_dir(fp)) serve_boat(fd);
         else send_text(fd, 400, "Bad Request", "application/json", "{\"ok\":false}");
     }
     else if (strncmp(path, "/api/newboat", 12) == 0) {
         const char *qf = strstr(path, "folder="), *qn = strstr(path, "name=");
-        char f[BOAT_PATH_LEN] = "", nm[128] = "";
+        char f[BOAT_PATH_LEN] = "", fp[BOAT_PATH_LEN] = "", nm[128] = "";
         if (qf) url_decode(qf + 7, f, sizeof f);
         if (qn) url_decode(qn + 5, nm, sizeof nm);
-        serve_newboat(fd, f, nm);
+        if (!boat_user_path(f, fp, sizeof fp)) fp[0] = '\0';
+        serve_newboat(fd, fp, nm);
     }
     else if (strncmp(path, "/api/select", 11) == 0) {
         const char *q = strstr(path, "i=");
@@ -1850,8 +1862,9 @@ static void handle_client(int fd)
         int src = 2;
         if (ps) { if (strncmp(ps + 4, "tcp", 3) == 0) src = 1; else if (strncmp(ps + 4, "vdr", 3) == 0) src = 3;
                   else if (strncmp(ps + 4, "ngx", 3) == 0) src = 4; }
-        char addr[128] = "10110";
+        char addr[BOAT_PATH_LEN] = "10110";
         if (pa) url_decode(pa + 5, addr, sizeof addr);   /* l'IHM encode : ':' -> %3A, '/' -> %2F */
+        if (src == 3) { char fp[BOAT_PATH_LEN]; if (boat_user_path(addr, fp, sizeof fp)) g_strlcpy(addr, fp, sizeof addr); }
         live_start(src, addr);
         serve_live(fd);
     }

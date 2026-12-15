@@ -357,6 +357,12 @@ la main dans <code>boat.cfg</code> disparaissent lors d'un enregistrement depuis
 à lire, <strong>un chemin par ligne</strong>. Ce sont des chemins <em>sur le serveur</em>, pas
 sur l'appareil qui affiche l'interface : il n'y a pas d'envoi de fichier.</p>
 
+<p><code>~/</code> désigne le dossier personnel du compte qui fait tourner le serveur, par exemple
+<code>~/.qtVlm/vdrs/vdr.db</code>. Un chemin copié depuis un gestionnaire de fichiers convient
+aussi, même entre guillemets ou sous la forme <code>file:///…</code>. Un fichier absent ou
+illisible est signalé dans le message d'import ; si aucun n'a pu être lu, rien n'est écrit. La
+même écriture vaut pour le dossier d'un bateau (Ouvrir, Nouveau) et pour une source live VDR.</p>
+
 <figure>
 <img src="img/data-fr.png" alt="Onglet Données">
 <figcaption>L'onglet Données : import de fichiers, choix du percentile, et tableau modifiable de la polaire.</figcaption>

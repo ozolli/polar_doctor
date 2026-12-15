@@ -235,6 +235,7 @@ void boat_list_add(char list[][BOAT_TERM_LEN], int *n, const char *term);
 bool boat_config_load(BoatConfig *c, const char *path);
 bool boat_config_save(const BoatConfig *c, const char *path);
 bool boat_find_config(const char *folder, char *out, size_t outsz);
+bool boat_user_path(const char *in, char *out, size_t outsz);   // ~, guillemets, file://
 int boat_recent_load(char list[][BOAT_PATH_LEN], int max);
 void boat_recent_add(const char *boat_folder);
 bool polar_def_matches(const PolarDef *pd, const char *cur_main,

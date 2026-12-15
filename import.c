@@ -896,7 +896,9 @@ int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *
     sqlite3_stmt *stmt;
     int rc;
 
-    rc = sqlite3_open(filename, &db);
+    // Lecture seule : sqlite3_open (lecture-écriture-création) laissait un fichier vide à la
+    // place d'un chemin mal tapé.
+    rc = sqlite3_open_v2(filename, &db, SQLITE_OPEN_READONLY, NULL);
     if (rc != SQLITE_OK) {
         sqlite3_close(db);
         return -1;

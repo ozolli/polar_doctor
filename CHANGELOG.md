@@ -2,6 +2,20 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
+## [Non publié]
+
+### Corrigé
+- 📂 **`~/` dans les chemins** : l'import de fichiers, l'ouverture et la création d'un bateau et
+  la source live VDR acceptent `~/…` (dossier personnel du compte qui fait tourner le serveur),
+  les chemins entre guillemets, les blancs autour et les URI `file:///…` d'un copier-coller
+  depuis un gestionnaire de fichiers. Avant, `~` était pris pour un nom de dossier.
+- **Fichiers illisibles signalés** : l'import indique le nombre de fichiers absents ou
+  illisibles et le premier d'entre eux ; si aucun n'a pu être lu, rien n'est écrit (avant :
+  fichiers ignorés sans message).
+- **Plus de fichier vide créé par erreur** : importer un `.db` inexistant créait une base vide de
+  0 octet à cet endroit (ouverture SQLite en écriture) ; les VDR sont maintenant ouverts en
+  lecture seule.
+
 ## [2.3.0] - 2026-12-15
 
 ### Documentation
