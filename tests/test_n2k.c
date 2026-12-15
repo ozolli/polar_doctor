@@ -34,7 +34,7 @@ int main(void) {
     /* 0. fichier YDRAW du simulateur n2k-mux : 150 s horodatées -> vitesse tenue, un point
      *    par 10 s dès que la première minute est pleine : 11 points. */
     { static polar_grid_t g; init_polar_grid(&g);
-      int n = process_file("Test/n2k-mux-sim.ydraw", &g, NULL);
+      int n = process_file("Test/n2k-mux-sim.ydraw", &g);
       CHECK(n == 11, "Test/n2k-mux-sim.ydraw : %d points (11 attendus)", n); }
 
     char l[128]; nmea_data_t d;

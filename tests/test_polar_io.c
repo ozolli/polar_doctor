@@ -34,7 +34,7 @@ int main(void) {
     for (int v = 0; v < 3; v++) {
         static polar_grid_t g; init_polar_grid(&g);
         char *p = write_tmp(variants[v][0], variants[v][1]);
-        CHECK(load_existing_polar_for_update(p, &g, NULL), "%s : lecture", variants[v][0]);
+        CHECK(load_existing_polar_for_update(p, &g), "%s : lecture", variants[v][0]);
         CHECK(g.point_count == 4, "%s : %d points ensemencés (4 attendus)", variants[v][0], g.point_count);
         CHECK(aggregate_cell(g.points[90][10]) > 7.49 && aggregate_cell(g.points[90][10]) < 7.51,
               "%s : case 90°/10 kn = %.2f", variants[v][0], aggregate_cell(g.points[90][10]));
@@ -49,7 +49,7 @@ int main(void) {
             for (int twa = 30; twa <= 180; twa += 5) fill(&g, twa, tws, 3.0 + tws * 0.1);
         static double res[PG_MAX_ANGLES][PG_MAX_SPEEDS];
         static PolarData pd;
-        compute_polar(&g, res, NULL);
+        compute_polar(&g, res);
         load_polar_from_grid(&pd, &g, res);
         CHECK(pd.num_speeds == 36 && pd.num_speeds <= MAX_SPEEDS, "colonnes : %d (36 attendues)", pd.num_speeds);
         CHECK(pd.tws_values[0] == 0 && pd.tws_values[1] == 2 && pd.tws_values[35] == 70,
@@ -68,9 +68,9 @@ int main(void) {
         /* 3. Mise à jour : on repart de ce fichier ';' et on ajoute une mesure — les 35
          *    colonnes d'origine doivent être conservées (avant : polaire remplacée). */
         static polar_grid_t u; init_polar_grid(&u);
-        load_existing_polar_for_update(p, &u, NULL);
+        load_existing_polar_for_update(p, &u);
         fill(&u, 90, 12, 9.0);
-        compute_polar(&u, res, NULL);
+        compute_polar(&u, res);
         static PolarData up;
         load_polar_from_grid(&up, &u, res);
         CHECK(up.num_speeds == 36, "mise à jour : %d colonnes (36 attendues)", up.num_speeds);
@@ -85,7 +85,7 @@ int main(void) {
         fill(&g, 90, 8, 5.5); fill(&g, 90, 12, 6.5);
         static double res[PG_MAX_ANGLES][PG_MAX_SPEEDS];
         static PolarData pd;
-        compute_polar(&g, res, NULL);
+        compute_polar(&g, res);
         load_polar_from_grid(&pd, &g, res);
         CHECK(pd.num_speeds == 3 && pd.tws_values[1] == 8 && pd.tws_values[2] == 12,
               "colonnes : %d (0, 8, 12 attendues)", pd.num_speeds);
@@ -147,10 +147,10 @@ int main(void) {
         char *p = write_tmp("pd_orig.pol",
             "TWA\\TWS;0;10;25;60\n0;0.00;0.00;0.00;0.00\n52;0.00;5.00;7.50;0.00\n90;0.00;7.00;9.50;0.00\n");
         static polar_grid_t g; init_polar_grid(&g);
-        load_existing_polar_for_update(p, &g, NULL);
+        load_existing_polar_for_update(p, &g);
         fill(&g, 90, 10, 9.0);                       /* 5 min meilleures à 90°/10 kn */
         static double res[PG_MAX_ANGLES][PG_MAX_SPEEDS];
-        compute_polar(&g, res, NULL);
+        compute_polar(&g, res);
         static PolarData orig, out;
         init_polar_data(&orig);
         load_polar_file(p, &orig);
@@ -174,7 +174,7 @@ int main(void) {
         fill(&g, 60, 10, 6.5);                          /* la colonne 10 kn existe par 60° */
         fill(&g, 120, 14, 9.0);                         /* 120°/14 kn : colonne 14 */
         static double res[PG_MAX_ANGLES][PG_MAX_SPEEDS];
-        compute_polar(&g, res, NULL);
+        compute_polar(&g, res);
         static PolarData out;
         polar_build_stats_t st;
         build_output_polar(&out, &g, res, NULL, &st);
@@ -199,6 +199,41 @@ int main(void) {
         CHECK(r.cells == 1 && r.big == 1 && APPROX(r.median, 0.6, 1e-9) && r.worst_twa == 90 && r.worst_tws == 12,
               "bords : %d cases, médiane %+.2f, pire %d°/%d", r.cells, r.median, r.worst_twa, r.worst_tws);
         free_polar_grid(&g);
+    }
+
+    /* 12. Lecture tolérante : nan/inf/négatif = case vide, rangées remises dans l'ordre, doublon de
+     *     TWA et colonne TWS qui ne croît pas ignorés ; la courbe n'a alors ni NaN ni pas nul. */
+    {
+        char *p = write_tmp("pd_messy.pol",
+            "TWA\\TWS;0;6;10;8;12\n"
+            "90;0;6.5;nan;9.9;-1\n"
+            "45;0;5.0;6.0;9.9;inf\n"
+            "90;0;1.0;1.0;1.0;1.0\n"
+            "60;0;5.5;6.5;9.9;7.0\n");
+        static PolarData pd;
+        CHECK(load_polar_file(p, &pd), "lecture du .pol désordonné");
+        CHECK(pd.num_speeds == 4 && pd.tws_values[3] == 12, "colonnes : %d, dernière %d (0, 6, 10, 12 attendues)",
+              pd.num_speeds, pd.tws_values[pd.num_speeds - 1]);
+        CHECK(pd.num_angles == 3 && pd.twa_values[0] == 45 && pd.twa_values[1] == 60 && pd.twa_values[2] == 90,
+              "rangées : %d (45, 60, 90 attendues)", pd.num_angles);
+        CHECK(pd.polar_data[2][1] == 6.5 && pd.polar_data[2][2] == 0.0 && pd.polar_data[2][3] == 0.0,
+              "90° : %.2f / %.2f / %.2f (6,5 puis vides : premier 90° gardé, nan et -1 vides)",
+              pd.polar_data[2][1], pd.polar_data[2][2], pd.polar_data[2][3]);
+        CHECK(pd.polar_data[0][3] == 0.0 && pd.polar_data[1][3] == 7.0, "inf vide, 60°/12 kn = %.2f", pd.polar_data[1][3]);
+        polar_curve_t c;
+        polar_curve(&pd, 6, &c);
+        bool finite = c.n == 3;
+        for (int k = 0; k < c.n; k++) finite = finite && isfinite(c.bsp[k]) && isfinite(c.m[k]);
+        CHECK(finite, "courbe 6 kn : %d nœuds, valeurs finies attendues", c.n);
+        g_unlink(p); g_free(p);
+    }
+
+    /* 13. Noms de polaires : <nom>.pol dans le dossier du bateau, rien d'autre. */
+    {
+        const char *good[] = { "Pres", "Croisière P65", "GV 1 ris + J2" };
+        const char *bad[] = { "", "../x", "a/b", "a\\b", ".cache", "C:x", "a=b", "a;b", "x?", "<p>" };
+        for (size_t i = 0; i < G_N_ELEMENTS(good); i++) CHECK(polar_name_ok(good[i]), "nom refusé : %s", good[i]);
+        for (size_t i = 0; i < G_N_ELEMENTS(bad); i++) CHECK(!polar_name_ok(bad[i]), "nom accepté : %s", bad[i]);
     }
 
     printf(fails ? "%d échec(s)\n" : "OK : tous les tests passent\n", fails);

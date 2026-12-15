@@ -20,7 +20,7 @@ int main(void) {
     g_polar_percentile = 90;
     CHECK(aggregate_cell(g.points[90][12]) == p90, "aggregate_cell suit le réglage global");
     static double res[PG_MAX_ANGLES][PG_MAX_SPEEDS];
-    compute_polar_pct(&g, res, 65, NULL);
+    compute_polar_pct(&g, res, 65);
     CHECK(res[90][12] == p65, "compute_polar_pct(65) : %.3f", res[90][12]);
     CHECK(g_polar_percentile == 90, "le réglage global n'est pas modifié");
     g_polar_percentile = saved;

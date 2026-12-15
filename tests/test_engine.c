@@ -82,7 +82,7 @@ int main(void) {
         }
         fclose(f);
         static polar_grid_t g; init_polar_grid(&g);
-        int n = process_file(p, &g, NULL);
+        int n = process_file(p, &g);
         CHECK(n == 94, "log avec 3 min de moteur : %d points (94 attendus)", n);
         free_polar_grid(&g); g_unlink(p); g_free(p);
     }

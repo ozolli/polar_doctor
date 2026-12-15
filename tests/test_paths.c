@@ -42,7 +42,7 @@ int main(void) {
     char *db = g_build_filename(g_get_tmp_dir(), "pd_absent_vdr.db", NULL);
     g_unlink(db);
     static polar_grid_t g; init_polar_grid(&g);
-    CHECK(process_file(db, &g, NULL) < 0, "VDR absent accepté");
+    CHECK(process_file(db, &g) < 0, "VDR absent accepté");
     CHECK(!g_file_test(db, G_FILE_TEST_EXISTS), "VDR absent : %s a été créé", db);
     g_unlink(db); g_free(db); g_free(want);
 

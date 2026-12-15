@@ -95,7 +95,7 @@ int main(void) {
         }
         fclose(f);
         static polar_grid_t g; init_polar_grid(&g);
-        int n = process_file(p, &g, NULL);
+        int n = process_file(p, &g);
         if (with_rmc) CHECK(n >= 7 && n <= 8, "NMEA + RMC sur 120 s : %d points (7-8 attendus)", n);
         else          CHECK(n == 120, "NMEA sans RMC sur 120 s : %d points (120 attendus)", n);
         free_polar_grid(&g); g_unlink(p); g_free(p);
@@ -130,7 +130,7 @@ int main(void) {
         sqlite3_exec(db, "COMMIT", 0, 0, 0);
         sqlite3_close(db);
         static polar_grid_t g; init_polar_grid(&g);
-        int n = process_file(p, &g, NULL);
+        int n = process_file(p, &g);
         /* Créneaux émis : lignes 5-20 (16), 27-35 (9) après le trou, 41-59 (19) après l'empannage. */
         CHECK(n == 44, "VDR : %d points (44 attendus)", n);
         int port = 0;

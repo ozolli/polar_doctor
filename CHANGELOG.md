@@ -22,6 +22,36 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 
 ### Corrigé
 - 🌐 Message d'import en anglais : « 2 fich. » devient « 2 files ».
+- 💾 **Capture live interrompue par la source** (passerelle TCP fermée, adaptateur série
+  débranché) : la capture s'arrêtait sans rien enregistrer, et le Démarrer suivant effaçait les
+  points. Ce qui a été capté est maintenant enregistré comme à l'arrêt, et la carte Live le dit.
+- 🧊 **Source TCP injoignable** : la tentative de connexion gelait tout le serveur (page comprise)
+  jusqu'à deux minutes ; elle abandonne après 3 s.
+- ⚓ **Live VDR** : mêmes filtres que l'import ; les lignes à l'arrêt (STW ou vent nul) et moteur
+  en marche (colonne RPM) entraient dans la polaire.
+- 🗂️ **Nouveau bateau sur un dossier existant** : son `boat.cfg` (inventaire, polaires) était
+  écrasé par une config vide ; le dossier est maintenant simplement ouvert.
+- ✂️ **Enregistrement tronqué** : un corps de requête trop gros ou coupé en route était traité tel
+  quel, et pouvait remplacer la polaire par une polaire amputée ; il est refusé (413 / 400).
+- 🛡️ **Requêtes d'un autre site** (CSRF) : sans mot de passe, n'importe quelle page ouverte dans le
+  navigateur pouvait écraser la polaire ou arrêter le live par une simple requête vers
+  `127.0.0.1:8081`. L'API refuse les requêtes d'une autre origine (`Sec-Fetch-Site`, `Origin`) et,
+  sans mot de passe, les noms d'hôte publics (DNS rebinding). Les noms de polaires, de voiles et de
+  dossiers sont échappés dans la page.
+- 📄 **Polaires mal formées** : une valeur `nan`, `inf` ou négative dans un `.pol` (ou `?tws=nan`)
+  produisait un JSON invalide et une page vide ; deux rangées au même TWA divisaient par zéro. La
+  lecture est tolérante : valeurs illisibles = case vide, rangées triées, doublons ignorés.
+  L'enregistrement réécrit le fichier au format normal.
+- 🏷️ **Nom de polaire** devenant un nom de fichier : `../x` ou `a/b` écrivaient hors du dossier du
+  bateau ; ces noms sont refusés à l'enregistrement de l'onglet Bateau, avec un message.
+- 🔤 Live : l'avertissement « l'état ne correspond pas aux critères de la polaire affichée » affichait
+  le message de l'import (clé de traduction en double).
+- 🪟 Windows : chemins accentués (dossier du bateau, fichiers importés) illisibles par le cœur
+  (`fopen` au lieu de `g_fopen`) ; `--bind localhost` refusé.
+
+### Interne
+- Code mort retiré (progression GTK, champs et globales inutilisés) ; `PolarData` passe de 36 à
+  12 Ko ; ensemencement d'une mise à jour par la lecture commune `load_polar_file`.
 
 ## [2.5.0] - 2026-12-15
 

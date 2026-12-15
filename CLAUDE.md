@@ -59,7 +59,14 @@ then streams the raw body to a private `g_dir_make_tmp` folder, 1 GiB max; impor
 `upload:<id>`; files deleted once read, unclaimed ones after 1 h or on SIGTERM/SIGINT), `/api/compare?i=N` (polar N of the boat evaluated at the current
 polar's TWS columns: dashed overlay + per-cell `grid`; `/api/curve?tws=X&i=N` for dynamic mode;
 never drawn beyond its highest TWS). POSTs are validated by reloading a `.tmp` file before an
-atomic replace (`replace_file()`: `rename` on POSIX, `MoveFileExW` on Windows).
+atomic replace (`replace_file()`: `rename` on POSIX, `MoveFileExW` on Windows); `/api/save` rewrites
+the `.tmp` with `save_polar_file()` first, so the file on disk is what `load_polar_file()` understood
+(tolerant: `nan`/`inf`/negative = empty cell, rows sorted by TWA, duplicate TWA and non-increasing TWS
+columns dropped). Polar definition names become `<name>.pol`: `polar_name_ok()` (no path separator,
+Windows-forbidden character or leading dot) in `boat_config_load()` and `/api/config` (400 `err:"name"`).
+Live: a lost source (TCP closed, serial unplugged) goes through `live_lost()` = save as on Stop; TCP
+connect is bounded to 3 s (`connect_timeout()`), the single loop must never block for long.
+Core file I/O uses `g_fopen` (UTF-8 paths on Windows), never `fopen`.
 Paths typed in the UI (import list, Open/New boat folder, VDR live source) go through
 `boat_user_path()`: `~`/`~/` = home of the server's account, surrounding blanks/quotes stripped,
 `file://` URIs decoded. Imported VDR databases are opened `SQLITE_OPEN_READWRITE` without
@@ -69,6 +76,11 @@ a WAL database (qtVlm) would leave `-shm`/`-wal` files behind. Nothing is ever w
 Auth: login page + `pd_auth` cookie (HttpOnly, SameSite=Strict, 1 year) = HMAC-SHA256 of
 `user:pass` with a server secret in `~/.config/polar_doctor/web_secret`; HTTP Basic is still
 accepted for scripts. 401 responses carry no `WWW-Authenticate` (it would open the browser popup).
+`/api/*` refuses cross-origin requests (`same_origin()`: `Sec-Fetch-Site` must be `same-origin`/`none`,
+else an `Origin` must match `Host`; curl sends neither); without credentials, `host_ok()` also refuses
+public host names (DNS rebinding): IPs, `localhost`, dot-less names, `.local`/`.lan`/`.home.arpa`/
+`.internal` only. POST bodies need a `Content-Length` that fits `REQ_MAX` (411/413) and must arrive
+whole (400): a truncated body must never replace a polar. Names inserted with `innerHTML` go through `esc()`.
 
 ### Data Processing Pipeline
 

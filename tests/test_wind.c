@@ -7,7 +7,7 @@ static int fails = 0;
 
 static int vdr_bucket(const char *path, int twa) {   /* seau de vent qui reçoit les points d'un VDR */
     static polar_grid_t g; init_polar_grid(&g);
-    process_file(path, &g, NULL);
+    process_file(path, &g);
     int best = -1, n = 0;
     for (int s = 0; s < PG_MAX_SPEEDS; s++) {
         int k = 0;

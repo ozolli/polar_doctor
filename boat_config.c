@@ -69,9 +69,20 @@ bool polar_def_matches(const PolarDef *pd, const char *cur_main,
         && boat_in_list(pd->seas,  pd->n_seas,  cur_sea);
 }
 
-// Charge un boat.cfg (format INI). true si le fichier a pu être lu.
+// Le nom d'une polaire devient le fichier <nom>.pol du dossier du bateau : pas de séparateur de
+// chemin ni de caractère interdit sous Windows, pas de point initial (« .. », fichier caché), et
+// rien qui casserait la ligne « nom = critères » du boat.cfg.
+bool polar_name_ok(const char *name) {
+    if (!name || !*name || *name == '.' || strlen(name) >= sizeof ((PolarDef *)0)->name) return false;
+    for (const unsigned char *p = (const unsigned char *)name; *p; p++)
+        if (*p < 0x20 || strchr("/\\:*?\"<>|=;#", *p)) return false;
+    return true;
+}
+
+// Charge un boat.cfg (format INI). true si le fichier a pu être lu. Une définition de polaire au
+// nom inutilisable comme nom de fichier (voir polar_name_ok) est ignorée.
 bool boat_config_load(BoatConfig *c, const char *path) {
-    FILE *f = fopen(path, "r");
+    FILE *f = g_fopen(path, "r");
     if (!f) return false;
     boat_config_init(c);
     char line[256], section[32] = "";
@@ -114,7 +125,9 @@ bool boat_config_load(BoatConfig *c, const char *path) {
             *eq = 0;
             PolarDef *pd = &c->polars[c->n_polars];
             memset(pd, 0, sizeof(*pd));
-            g_strlcpy(pd->name, boat_str_trim(p), sizeof(pd->name));
+            const char *nm = boat_str_trim(p);
+            if (!polar_name_ok(nm)) continue;
+            g_strlcpy(pd->name, nm, sizeof(pd->name));
             char *sp = NULL;                       // segments « clé: csv » séparés par ';'
             for (char *seg = strtok_r(eq + 1, ";", &sp); seg; seg = strtok_r(NULL, ";", &sp)) {
                 char *colon = strchr(seg, ':');
@@ -138,7 +151,7 @@ bool boat_config_load(BoatConfig *c, const char *path) {
 }
 
 bool boat_config_save(const BoatConfig *c, const char *path) {
-    FILE *f = fopen(path, "w");
+    FILE *f = g_fopen(path, "w");
     if (!f) return false;
     fprintf(f, "[boat]\nname = %s\n", c->name);
     if (c->wind_height > 0)
@@ -234,7 +247,7 @@ static char *boat_recent_path(void) {
 
 int boat_recent_load(char list[][BOAT_PATH_LEN], int max) {
     char *path = boat_recent_path();
-    FILE *f = fopen(path, "r");
+    FILE *f = g_fopen(path, "r");
     g_free(path);
     if (!f) return 0;
     int n = 0;
@@ -252,7 +265,7 @@ void boat_recent_add(const char *boat_folder) {
     char list[BOAT_RECENT_MAX + 1][BOAT_PATH_LEN];
     int n = boat_recent_load(list, BOAT_RECENT_MAX + 1);
     char *path = boat_recent_path();
-    FILE *f = fopen(path, "w");
+    FILE *f = g_fopen(path, "w");
     g_free(path);
     if (!f) return;
     fprintf(f, "%s\n", boat_folder);

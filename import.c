@@ -1,10 +1,5 @@
 #include "libpolar.h"
 
-/* Progression abstraite : relaie un message à l'UI si un callback est fourni. */
-static void prog(ProgressContext *p, const char *msg) {
-    if (p && p->update) p->update(p->ud, msg);
-}
-
 // Filtre de débruitage STW (offset STW-SOG suivi par EMA)
 void stw_sog_reset(stw_sog_filter_t *f) { f->have_offset = false; f->run = 0; }
 
@@ -381,10 +376,6 @@ bool parse_nmea_sentence(const char *sentence, nmea_data_t *data) {
     return false;
 }
 
-void add_data_point(polar_grid_t *grid, double twa, double tws, double bsp) {
-    add_data_point_w(grid, twa, tws, bsp, RAW_POINT_SECONDS, false, 0);
-}
-
 void add_data_point_w(polar_grid_t *grid, double twa, double tws, double bsp, double seconds, bool seed, int side) {
     if (twa < 0 || twa > 180 || tws < 0 || tws > 70 || bsp < 0 || bsp > 50 || !(seconds > 0)) return;
 
@@ -747,12 +738,12 @@ void nmea_smoother_push(nmea_smoother_t *s, double twa, double tws, double bsp,
     *out_bsp = sb / s->count;
 }
 
-int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext *progress) {
-    FILE *f = fopen(filename, "r");
+int process_nmea_file(const char *filename, polar_grid_t *grid) {
+    FILE *f = g_fopen(filename, "r");
     if (!f) return -1;
 
     char line[PG_MAX_LINE];
-    int line_count = 0, data_count = 0;
+    int data_count = 0;
     nmea_data_t current_data;
     memset(&current_data, 0, sizeof(nmea_data_t));
     nmea_smoother_t smoother;
@@ -763,19 +754,6 @@ int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext 
     sustain_reset(&sus);
 
     while (fgets(line, sizeof(line), f)) {
-        line_count++;
-
-        if (progress && line_count % 1000 == 0) {
-            char msg[256];
-            snprintf(msg, sizeof(msg), "Lecture du fichier NMEA...\n%d lignes lues, %d points collectés",
-                     line_count, data_count);
-            prog(progress, msg);
-            if (*progress->cancel_flag) {
-                fclose(f);
-                return -1;
-            }
-        }
-
         if (parse_nav_line(line, &current_data)) {
             if (nmea_engine_running(&current_data)) {   // moteur embrayé : point et minute écartés
                 sustain_reset(&sus);
@@ -891,7 +869,7 @@ static bool comment_is_sail(const BoatConfig *c, const char *comment) {
 // État moteur déduit des commentaires (mots-clés du bateau) + RPM.
 typedef enum { ENG_SAILING, ENG_CHARGING, ENG_MOTORING } engine_state_t;
 
-int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *progress) {
+int process_vdr_file(const char *filename, polar_grid_t *grid) {
     sqlite3 *db;
     sqlite3_stmt *stmt;
     int rc;
@@ -1010,17 +988,6 @@ int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *
                 continue;                   // saut anormal -> on jette ce STW
         }
 
-        if (progress && data_count % 1000 == 0) {
-            char msg[256];
-            snprintf(msg, sizeof(msg), "Lecture du fichier VDR...\n%d points collectés", data_count);
-            prog(progress, msg);
-            if (*progress->cancel_flag) {
-                sqlite3_finalize(stmt);
-                sqlite3_close(db);
-                return -1;
-            }
-        }
-
         if (sustained) {
             // Vitesse tenue : moyenne de la dernière minute, un point par créneau de 10 s.
             double out[3];
@@ -1055,78 +1022,29 @@ bool is_vdr_file(const char *filename) {
     return (strcasecmp(ext, ".db") == 0);
 }
 
-int process_file(const char *filename, polar_grid_t *grid, ProgressContext *progress) {
-    if (is_vdr_file(filename)) {
-        return process_vdr_file(filename, grid, progress);
-    } else {
-        return process_nmea_file(filename, grid, progress);
-    }
+int process_file(const char *filename, polar_grid_t *grid) {
+    return is_vdr_file(filename) ? process_vdr_file(filename, grid) : process_nmea_file(filename, grid);
 }
 
-bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid, ProgressContext *progress) {
-    FILE *f = fopen(filename, "r");
-    if (!f) return false;
-
-    if (progress) {
-        prog(progress, "Chargement de la polaire existante...");
-    }
-
-    char line[2048];
-    int speeds[PG_MAX_SPEEDS];
-    int num_speeds = 0;
-    bool header_read = false;
-
-    while (fgets(line, sizeof(line), f)) {
-        if (line[0] == '!') continue;
-
-        // Même règle que load_polar_file : ';' si la ligne en contient, sinon tabulation.
-        // Polar Doctor écrit du ';' ; les polaires externes sont souvent en tabulations.
-        const char *sep = strchr(line, ';') ? ";\r\n" : "\t\r\n";
-        char *save = NULL;
-        char *token = strtok_r(line, sep, &save);
-        if (!token) continue;
-
-        if (!header_read) {
-            while ((token = strtok_r(NULL, sep, &save)) != NULL && num_speeds < PG_MAX_SPEEDS)
-                speeds[num_speeds++] = atoi(token);
-            header_read = true;
-            continue;
-        }
-
-        int angle = atoi(token);
-        for (int i = 0; i < num_speeds && (token = strtok_r(NULL, sep, &save)) != NULL; i++) {
-            double bsp = atof(token);
-            if (bsp > 0.1 && speeds[i] > 0)
-                add_data_point_w(grid, angle, speeds[i], bsp, SEED_SECONDS, true, 0);
-        }
-    }
-
-    fclose(f);
+// Ensemence la grille avec les valeurs d'une polaire existante (mise à jour) : une valeur par
+// case, poids SEED_SECONDS. Lue par load_polar_file (mêmes règles de lecture tolérante).
+bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid) {
+    static PolarData pd;
+    if (!load_polar_file(filename, &pd)) return false;
+    for (int a = 0; a < pd.num_angles; a++)
+        for (int i = 0; i < pd.num_speeds; i++)
+            if (pd.polar_data[a][i] > 0.1 && pd.tws_values[i] > 0)
+                add_data_point_w(grid, pd.twa_values[a], pd.tws_values[i], pd.polar_data[a][i], SEED_SECONDS, true, 0);
     return true;
 }
 
-void compute_polar(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS], ProgressContext *progress) {
-    compute_polar_pct(grid, result, g_polar_percentile, progress);
+void compute_polar(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS]) {
+    compute_polar_pct(grid, result, g_polar_percentile);
 }
 
 // Idem au percentile pct (polaire « typique » P65, percentile propre à une définition de polaire).
-void compute_polar_pct(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS], int pct,
-                       ProgressContext *progress) {
-    for (int angle = 0; angle < PG_MAX_ANGLES; angle++) {
-        if (progress && angle % 10 == 0) {
-            char msg[256];
-            snprintf(msg, sizeof(msg), "Calcul de la polaire...\n%d%% complété", (angle * 100) / PG_MAX_ANGLES);
-            prog(progress, msg);
-        }
-
-        for (int speed = 0; speed < PG_MAX_SPEEDS; speed++) {
+void compute_polar_pct(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS], int pct) {
+    for (int angle = 0; angle < PG_MAX_ANGLES; angle++)
+        for (int speed = 0; speed < PG_MAX_SPEEDS; speed++)
             result[angle][speed] = aggregate_cell_pct(grid->points[angle][speed], pct);
-        }
-    }
 }
-
-//==============================================================================
-// FIN FONCTIONS POLAR_GENERATOR
-//==============================================================================
-
-// Charger la polaire existante depuis les données en mémoire pour la mise à jour

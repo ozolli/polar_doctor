@@ -172,7 +172,11 @@ fichier, effacés après lecture ; rien n'est écrit avant contrôle d'accès). 
   sans lui (sauf `--allow-anonymous`) ;
 - connexion par **page web** (pas de popup) : un cookie `HttpOnly`, `SameSite=Strict`, valable
   1 an par appareil. Changer le mot de passe déconnecte tous les appareils ;
-- `curl -u utilisateur:motdepasse` reste accepté pour les scripts.
+- `curl -u utilisateur:motdepasse` reste accepté pour les scripts ;
+- l'API refuse les requêtes venues d'un **autre site** ouvert dans le navigateur (CSRF : en-têtes
+  `Sec-Fetch-Site` / `Origin`) ; sans mot de passe, elle n'accepte que les adresses IP,
+  `localhost` et les noms locaux (sans point, `.local`, `.lan`, `.home.arpa`, `.internal`), contre
+  le *DNS rebinding*. Derrière un proxy inverse avec un nom de domaine public, poser un mot de passe.
 
 ### Où mettre le mot de passe ?
 

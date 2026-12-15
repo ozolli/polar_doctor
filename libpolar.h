@@ -24,21 +24,10 @@
 
 #ifdef _WIN32
 #include <windows.h>
-#else
-#ifndef MAX_PATH
-#ifdef PATH_MAX
-#define MAX_PATH PATH_MAX
-#else
-#define MAX_PATH 4096
-#endif
-#endif
 #endif
 
 #define MAX_ANGLES 37    // 0° à 180° par pas de 5°
 #define MAX_SPEEDS 40    // colonne sentinelle 0 + jusqu'à 35 colonnes de la grille (2 à 70 kn par pas de 2)
-#define ANGLE_STEP 5
-#define MIN_TWS 4
-#define MAX_TWS 70
 
 // Constantes pour polar_generator
 #define PG_MAX_LINE 512
@@ -201,29 +190,14 @@ typedef struct {
 
 extern polar_router_t *g_polar_router;
 
-// Visualisation live (superposition des points bruts sur le diagramme).
-extern polar_grid_t *g_live_grid;
-extern double g_live_cur_twa, g_live_cur_bsp;
-
-// Progression d'un traitement long, abstraite de l'UI : `update` est appelé
-// périodiquement (une interface peut y afficher l'avancement ; le serveur web
-// passe NULL). cancel_flag (optionnel) permet d'annuler.
-typedef struct {
-    void (*update)(void *ud, const char *msg);
-    void *ud;
-    gboolean *cancel_flag;
-} ProgressContext;
-
+// Polaire chargée : num_angles rangées TWA × num_speeds colonnes TWS (colonne 0 = sentinelle).
 typedef struct {
     double polar_data[MAX_ANGLES][MAX_SPEEDS];
-    char polar_data_str[MAX_ANGLES][MAX_SPEEDS][16];
     int tws_values[MAX_SPEEDS];
     int num_speeds;
     int twa_values[MAX_ANGLES];
-    int twa_present[MAX_ANGLES];
     int num_angles;
     char filename[256];
-    gboolean modified;
 } PolarData;
 
 // ---- Prototypes cœur ----
@@ -240,6 +214,7 @@ int boat_recent_load(char list[][BOAT_PATH_LEN], int max);
 void boat_recent_add(const char *boat_folder);
 bool polar_def_matches(const PolarDef *pd, const char *cur_main,
                        const char *cur_head, const char *cur_sea);
+bool polar_name_ok(const char *name);   // nom de polaire utilisable comme nom de fichier <nom>.pol
 
 // import.c
 void stw_sog_reset(stw_sog_filter_t *f);
@@ -267,7 +242,6 @@ typedef struct { uint8_t buf[512]; size_t n; int state, prev; } actisense_rx_t;
 void actisense_rx_reset(actisense_rx_t *r);
 bool actisense_rx_byte(actisense_rx_t *r, uint8_t c, int *pgn, const uint8_t **data, int *len);
 size_t actisense_startup_frame(uint8_t *out, size_t cap);
-void add_data_point(polar_grid_t *grid, double twa, double tws, double bsp);   // poids RAW_POINT_SECONDS
 void add_data_point_w(polar_grid_t *grid, double twa, double tws, double bsp, double seconds, bool seed, int side);
 // Comparaison bâbord / tribord : P90 de chaque bord, case par case, là où chaque bord a au
 // moins g_min_cell_seconds de mesures. diff = tribord − bâbord (nœuds).
@@ -275,17 +249,16 @@ typedef struct { int cells, big; double median, worst; int worst_twa, worst_tws;
 void side_compare(polar_grid_t *grid, side_report_t *r);
 double aggregate_cell(data_point_t *head);
 double aggregate_cell_pct(data_point_t *head, int pct);
-int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext *progress);
+int process_nmea_file(const char *filename, polar_grid_t *grid);
 bool vdr_has_column(sqlite3 *db, const char *col);
 double vdr_median_step(sqlite3 *db);   // intervalle médian entre lignes (s), 0 si inconnu
 bool comment_has_keyword(const char *comment, const char *keyword);
-int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *progress);
+int process_vdr_file(const char *filename, polar_grid_t *grid);
 bool is_vdr_file(const char *filename);
-int process_file(const char *filename, polar_grid_t *grid, ProgressContext *progress);
-bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid, ProgressContext *progress);
-void compute_polar(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS], ProgressContext *progress);
-void compute_polar_pct(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS], int pct,
-                       ProgressContext *progress);
+int process_file(const char *filename, polar_grid_t *grid);   // nb de points, -1 si illisible
+bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid);
+void compute_polar(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS]);
+void compute_polar_pct(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS], int pct);
 
 // polar_data.c
 typedef struct { int measured, kept, filled, empty; } polar_build_stats_t;
@@ -296,17 +269,20 @@ void build_output_polar(PolarData *out, polar_grid_t *grid, double polar[PG_MAX_
                         const PolarData *orig, polar_build_stats_t *stats);
 void load_polar_from_grid(PolarData *data, polar_grid_t *grid, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS]);
 void init_polar_data(PolarData *data);
+// Lecture tolérante : ';' ou tabulation, valeurs non finies ou négatives lues comme 0 (case vide),
+// rangées triées par TWA (doublon ignoré), colonne TWS qui ne croît pas ignorée : la courbe et
+// l'interpolation supposent des TWA et des TWS strictement croissants.
 gboolean load_polar_file(const char *filename, PolarData *data);
-gboolean save_polar_file(const char *filename, PolarData *data);
-double interpolate_polar_bsp(PolarData *data, double twa, double tws);
-double polar_absolute_max(PolarData *data, double *out_tws, double *out_twa);
+gboolean save_polar_file(const char *filename, const PolarData *data);
+double interpolate_polar_bsp(const PolarData *data, double twa, double tws);
+double polar_absolute_max(const PolarData *data, double *out_tws, double *out_twa);
 // Courbe d'une TWS (polar_data.c) : nœuds = rangées connues, interpolation cubique monotone
 // (PCHIP) de la BSP en TWA, pentes m en nœuds/degré. Commune au diagramme, au mode dynamique et
 // au tableau VMG. polar_vmg_t : angle et BSP du meilleur VMG au près (0/0 si la courbe n'y va
 // pas) et au portant (180/0 si la courbe n'y va pas).
 typedef struct { int n; double twa[MAX_ANGLES], bsp[MAX_ANGLES], m[MAX_ANGLES]; } polar_curve_t;
 typedef struct { double a_up, b_up, a_dn, b_dn; } polar_vmg_t;
-void polar_curve(PolarData *data, double tws, polar_curve_t *c);
+void polar_curve(const PolarData *data, double tws, polar_curve_t *c);
 double polar_curve_bsp(const polar_curve_t *c, double twa);
 void polar_curve_vmg(const polar_curve_t *c, polar_vmg_t *v);
 
