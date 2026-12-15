@@ -2,7 +2,14 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
-## [Non publié]
+## [2.2.0] - 2026-12-15
+
+Revue de l'élaboration des polaires au regard des pratiques publiées (plugins Signal K et AvNav,
+Polar Lab, Expedition, ORC) et de vrais enregistrements VDR. Les polaires produites changent :
+elles décrivent la vitesse **tenue** du bateau, et non plus ses pointes.
+
+### Documentation
+- 📖 Manuels français et anglais mis à jour (29 et 27 pages), nouvelles captures d'écran.
 
 ### Ajouté
 - 🟧 **Creux signalés dans l'onglet Données** : une case plus basse qu'une case de vent plus

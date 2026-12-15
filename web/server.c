@@ -298,6 +298,7 @@ static const char PAGE[] =
 ".dt input.dc{width:4.4em;background:var(--inbg);color:var(--fg);border:1px solid var(--border);border-radius:3px;text-align:right;font-variant-numeric:tabular-nums}\n"
 ".delx{background:none;border:0;color:var(--muted);cursor:pointer;font-size:.75em;padding:0}\n"
 ".sl{display:inline-block;font-size:.82em;white-space:nowrap;margin:0 .6em .15em 0}\n"
+".sl select{width:auto}\n"
 ".orph{color:#d4880f;font-style:italic}\n"
 "#cfgform input[type=text],#cfgform input:not([type]){background:var(--inbg);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:.15em .3em}\n"
 "@media print{header nav,#prt,#help,#logout,#lang,#theme,aside,#hmodal{display:none!important}#wrap{flex:1 1 100%}}\n"
