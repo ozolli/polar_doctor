@@ -323,6 +323,11 @@ boat.</div>
 <p>A criterion written in <code>boat.cfg</code> but missing from the inventory is shown in
 orange: either add it to the inventory, or untick it to remove it.</p>
 
+<p>Each polar also has a <strong>Percentile</strong> setting (see 6.3). By default it follows the
+Data tab one. A <strong>typical</strong> polar is made by giving it <strong>P65</strong>: with the
+same criteria as a P90 polar, it learns alongside it during live capture, each at its own
+percentile.</p>
+
 <p><strong>Save</strong> rewrites <code>boat.cfg</code>. The file is read back and checked first:
 if it is inconsistent, the old one is kept. Comments you may have added by hand to
 <code>boat.cfg</code> are lost when saving from the interface.</p>
@@ -404,8 +409,8 @@ shorter gives a fuller but less reliable polar.</p>
 <h3>The percentile</h3>
 
 <p>Each cell of the table (5° of angle × 2 knots of wind) collects many points. To keep a single
-figure, Polar Doctor takes a <strong>high percentile</strong>, adjustable from P85 to P95, P90 by
-default, weighted by the time each point stands for.</p>
+figure, Polar Doctor takes a <strong>high percentile</strong>, P90 by default, adjustable from P50
+to P95 in the Data tab, weighted by the time each point stands for.</p>
 
 <ul>
 <li>The <em>average</em> would be dragged down by manoeuvres, mishandled gusts or a hesitant
@@ -417,6 +422,19 @@ performance when everything is properly trimmed.</li>
 
 <p>Lowering to P85 gives a cautious polar, useful for shorthanded offshore routing. Raising to
 P95 gives a racing polar, demanding to sail to.</p>
+
+<h3>The typical polar</h3>
+
+<p>P90 describes the boat well trimmed and carefully helmed. Cruising, you often sail slower:
+autopilot, conservative sail plan, crew asleep. A <strong>typical</strong> polar at
+<strong>P65</strong> — the speed exceeded a third of the time, the default of AvNav's Polar
+Recorder — gives routing times closer to reality.</p>
+
+<p>Rather than changing the global setting, give the percentile to a polar in the Boat tab (see
+5.3): a P65 "Cruising" polar with the same criteria as your P90 polar learns with it in live mode,
+and each is saved to its own file. When such a polar is selected, the Data tab percentile
+selector is greyed out: <strong>Update</strong> uses the polar's own percentile, and the import
+message shows it.</p>
 
 <h2>6.4 What is discarded automatically</h2>
 
@@ -540,9 +558,12 @@ downwind is at the bottom (180°), and the concentric circles give boat speed in
 
 <ul>
 <li>One <strong>curve per wind strength</strong>, with its colour, repeated in the legend.</li>
-<li>Curves are smoothed; the computed points are the angles present in the table.</li>
+<li>Curves go through the angles of the table. Between two angles they are smoothed without ever
+exceeding the neighbouring values: no speed is invented. They start at the first measured angle,
+not head to wind.</li>
 <li>Stretches drawn in <strong>red</strong> mark the zones where VMG degrades: pinching further
-upwind, or bearing away further downwind, loses ground even if boat speed rises.</li>
+upwind, or bearing away further downwind, loses ground even if boat speed rises. The limit is
+where the curve touches a line square to the wind: the best VMG, the one in the VMG table.</li>
 <li>The <strong>TWS range</strong> card restricts the display to a band of wind strengths, so the
 diagram is not buried under twenty curves.</li>
 </ul>
@@ -564,7 +585,11 @@ answer "at this angle, in this wind, what should I be doing?".</p>
 <h2>8.2 VMG table</h2>
 
 <p>The <strong>VMG</strong> tab gives, for each wind strength, the best upwind angle and the best
-downwind angle, with the matching boat speed.</p>
+downwind angle, with the matching boat speed. They are computed on the drawn curve, not only at
+the angles of the table. A dash marks a wind strength with no measurement upwind, or downwind.</p>
+
+<p>Near the optimum, VMG changes very little: a degree or two off costs almost nothing. Take the
+angle as a guide, the speed as the target.</p>
 
 <figure>
 <img src="img/vmg-en.png" alt="VMG table">
@@ -712,10 +737,12 @@ charge = Charging
 
 [polars]
 Upwind = mains: Full, R1, R2 ; heads: J1, J3 ; seas: *
-Downwind = mains: Full, R1 ; heads: Code0 ; seas: *</pre>
+Downwind = mains: Full, R1 ; heads: Code0 ; seas: *
+Cruising = mains: * ; heads: * ; seas: * ; pct: 65</pre>
 
 <p>The file is written by the Boat tab but stays editable by hand. An asterisk means
-"everything". Without a <code>[seastates]</code> section, the Douglas scale is used.
+"everything". <code>pct</code> (50 to 95, optional) gives a polar its own percentile; without it,
+the Data tab one applies. Without a <code>[seastates]</code> section, the Douglas scale is used.
 <code>wind_height</code> (and, optionally, <code>wind_shear</code>, the exponent) enables the
 10-metre wind correction.</p>
 
@@ -764,6 +791,8 @@ and a storm jib.</li>
 <li>Set the anemometer height from the very first polar, so that it uses the same wind height as
 the GRIB files.</li>
 <li>Sail on both tacks: that is what lets you check the wind calibration.</li>
+<li>For cruise routing, keep a typical P65 polar next to the P90 one: the first gives realistic
+passage times, the second the target when trimming.</li>
 <li>Update regularly: a dirty hull, a cruising load or a new set of sails all show up in the
 figures.</li>
 </ul>

@@ -33,7 +33,8 @@ sudo make install                      # binary + systemd service (see web/polar
 - `libpolar.h` / `libpolar.c` — core types, constants, globals and prototypes (no UI)
 - `import.c` — NMEA + VDR parsing, smoothing, STW/SOG denoising, engine filter, percentile
   aggregation, polar grid
-- `polar_data.c` — `PolarData` model: .pol load/save, interpolation, VMG optimal angles
+- `polar_data.c` — `PolarData` model: .pol load/save, interpolation, display curve (PCHIP) and VMG
+  optimal angles
 - `boat_config.c` — boat inventory, polar definitions and routing, `boat.cfg` INI, recent boats
 - `web/server.c` — HTTP server, JSON API, embedded UI, live capture, authentication,
   POSIX/Windows portability layer
@@ -109,7 +110,8 @@ accepted for scripts. 401 responses carry no `WWW-Authenticate` (it would open t
    RMC) and a `seed` flag (value taken from the existing .pol on update, weight `SEED_SECONDS`).
    A new cell is published only with ≥ `g_min_cell_seconds` (default 300 s, `/api/mincell`, 1–10 min
    in the Data tab); a seeded cell keeps its value until new data reach that duration, then the
-   percentile is computed over all points. Percentile `g_polar_percentile` (default P90, P85–P95) is
+   percentile is computed over all points. Percentile `g_polar_percentile` (default P90, P50–P95 via
+   `/api/percentile`) or a polar definition's own `pct` (`compute_polar_pct()`, `aggregate_cell_pct()`) is
    **duration-weighted** (each point at the middle of its weight share, linear interpolation): a
    higher existing value yields to worse new data between ~8 and ~19 min of sustained data.
 5. **Output**: `.pol`, semicolon-separated; header `TWA\TWS;0;<tws…>` — the **TWS 0 column is
@@ -127,6 +129,14 @@ accepted for scripts. 401 responses carry no `WWW-Authenticate` (it would open t
    side for sustained points); for cells with ≥ `g_min_cell_seconds` on both tacks, weighted P90
    starboard − port; median, count > 0.5 kn and worst cell returned by `/api/import` and `/api/live`
    (`sides`), shown in the UI (live only when |median| ≥ 0.3 kn).
+8. **Display curve and VMG** (`polar_curve()`, polar_data.c): one curve per TWS shared by the diagram,
+   dynamic mode and VMG table. Knots = present rows with known BSP (between two TWS columns, linear;
+   an empty cell in either column drops the row, except in the TWS 0 sentinel where 0 is real); the
+   0° row is never a knot. Between knots: monotone cubic Hermite of BSP vs TWA (PCHIP, Fritsch-Carlson,
+   scipy's slopes) — never above/below the neighbouring rows. `polar_curve_vmg()` maximises
+   BSP·cos(TWA) on that curve (0.1° scan + golden section); no extrapolation outside the knots.
+   JSON `pts` = `[twa, bsp, slope]`; the page evaluates the same Hermite (`hermAt()`), so the red
+   (degraded VMG) limit is the curve's tangent point and the VMG table matches the drawing.
 
 ### Update mode
 "Update" seeds the grid from the existing polar and adds the new data, then re-aggregates at
@@ -136,10 +146,13 @@ the percentile: the polar can go up or down (no "keep only better" filter since 
 A boat folder holds `boat.cfg` and its `.pol` files. Each polar definition has criteria
 (mainsail / headsail / sea state; empty = any). During live capture every point goes to all
 matching polars (`polar_def_matches`, case-insensitive), each grid seeded from its `.pol`.
+A definition may carry its own percentile (`; pct: 65` in `[polars]`, `PolarDef.pct`, 0 = global):
+a "typical" P65 polar with the same criteria as a P90 one learns alongside it (`def_pct()` in live,
+`selected_own_pct()` for "Mettre à jour", which then locks the Data tab selector).
 
 ### Key Data Structures
 - `polar_grid_t`: `PG_MAX_ANGLES (181) × PG_MAX_SPEEDS (100)` linked lists of `data_point_t`
-- `PolarData`: display/edit model, `MAX_ANGLES (37) × MAX_SPEEDS (16)`
+- `PolarData`: display/edit model, `MAX_ANGLES (37) × MAX_SPEEDS (40)`
 - `nmea_data_t`: sentence-assembly state (latest TWA/TWS/STW/SOG/TWD/heading, `has_mwv_true`)
 - `BoatConfig` / `PolarDef`: inventory and polar definitions
 

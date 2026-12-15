@@ -61,7 +61,7 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
   ou du loch
 - ✅ **Vent ramené à 10 m** (hauteur de l'anémomètre réglable) : polaire à la même hauteur de
   référence que les polaires ORC et les fichiers GRIB, formule d'Expedition
-- ✅ Agrégation par **percentile** (P85–P95, défaut P90) pondéré par la durée, sur des cases de
+- ✅ Agrégation par **percentile** (P50–P95, défaut P90) pondéré par la durée, sur des cases de
   5° × 2 nœuds : on vise la performance *atteignable*, pas la moyenne. Une case n'est publiée
   qu'après **5 minutes de navigation tenue** (réglable de 1 à 10 min) ; à la mise à jour, une
   case existante garde sa valeur tant que les nouvelles mesures n'atteignent pas cette durée
@@ -82,6 +82,8 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
   mots-clés moteur
 - ✅ **Polaires multiples** : chaque polaire a ses critères (voiles × états de mer) en cases à
   cocher ; un critère absent de l'inventaire est signalé
+- ✅ **Polaire typique** : un percentile propre à chaque polaire — par exemple une « Croisière »
+  à P65 (vitesse dépassée un tiers du temps) qui apprend en même temps que la polaire P90
 
 ### Capture live
 - ✅ Sources **UDP**, **TCP**, **VDR qtVlm** (suivi de `vdr.db`) ou passerelle série **Actisense
@@ -96,13 +98,14 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
 - ✅ À l'arrêt, chaque polaire alimentée est **enregistrée**
 
 ### Lire et corriger
-- ✅ **Diagramme** : courbes lissées (Catmull-Rom), une couleur par TWS, **zones VMG** (plage utile
-  / VMG dégradé en rouge), plage de TWS réglable
+- ✅ **Diagramme** : courbes lissées (interpolation monotone PCHIP en fonction de l'angle : aucune
+  vitesse inventée entre deux angles), une couleur par TWS, **zones VMG** (plage utile / VMG
+  dégradé en rouge), plage de TWS réglable
 - ✅ **Mode dynamique** : courbe interpolée pour une TWS quelconque, lecture TWA / AWA / AWS / BS /
   VMG au survol
 - ✅ **Données** : tableau éditable, ajout/suppression de TWA et de TWS ; **creux** (case plus basse
   qu'un vent plus faible, avant le maximum de la ligne) signalés en orange et comblés à la demande
-- ✅ **VMG** : meilleurs angles au près et au portant par TWS
+- ✅ **VMG** : meilleurs angles au près et au portant par TWS, calculés sur la courbe tracée
 - ✅ **Export PDF** par l'impression du navigateur
 - ✅ Français / anglais, thème clair / sombre, **aide intégrée**
 
@@ -249,6 +252,7 @@ charge = Charge
 [polars]
 Pres = mains: GV, 1R, 2R ; heads: J1, J3 ; seas: *
 Portant = mains: GV, 1R ; heads: Code0 ; seas: *
+Croisiere = mains: * ; heads: * ; seas: * ; pct: 65
 ```
 
 - `[mainsail]`, `[headsails]`, `[seastates]` : un terme par ligne. Sans `[seastates]`,
@@ -256,7 +260,8 @@ Portant = mains: GV, 1R ; heads: Code0 ; seas: *
 - `[engine]` : mots-clés cherchés dans le **commentaire VDR** — `moteur` exclut les points,
   `charge` (moteur débrayé) les garde.
 - `[polars]` : `<nom> = mains: … ; heads: … ; seas: …`, `*` = tous. Chaque polaire est le
-  fichier `<nom>.pol` du dossier.
+  fichier `<nom>.pol` du dossier. `pct: 65` (facultatif, 50 à 95) donne à la polaire son propre
+  percentile ; sans lui, c'est celui de l'onglet Données.
 
 En capture live, chaque point alimente **toutes** les polaires dont les critères correspondent à
 l'état courant (grand-voile, voile d'avant, mer), sans distinction de majuscules.

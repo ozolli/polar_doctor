@@ -2,6 +2,32 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
+## [Non publié]
+
+### Ajouté
+- 🧭 **Polaire typique** : chaque polaire du bateau peut avoir son propre percentile (onglet
+  Bateau, `pct: 65` dans la section `[polars]` de `boat.cfg`). Une polaire « Croisière » à P65
+  (la vitesse dépassée un tiers du temps, la valeur retenue par le polarrecorder d'AvNav) aux
+  mêmes critères qu'une polaire P90 apprend en même temps qu'elle en live, chacune à son
+  percentile et ensemencée par son propre fichier. « Mettre à jour » respecte ce percentile ; le
+  sélecteur de l'onglet Données est alors verrouillé. Le réglage global va désormais de P50 à P95.
+
+### Modifié
+- 📐 **Angles VMG calculés sur la courbe tracée** : le diagramme, le tableau VMG et le mode
+  dynamique partagent une seule courbe par force de vent, une interpolation cubique monotone de
+  la vitesse en fonction de l'angle (PCHIP, Fritsch-Carlson). Entre deux angles du tableau, elle
+  ne dépasse jamais les valeurs voisines : aucune vitesse n'est inventée. L'angle optimal n'est
+  plus collé aux angles du tableau (45°, 150°…) par l'interpolation linéaire, et la limite
+  rouge du diagramme tombe exactement sur le point tangent. Sur les polaires de test, l'angle
+  bouge de 0 à 4° pour une VMG qui change de moins de 1 %.
+- La courbe ne descend plus vers zéro entre la ligne 0° et le premier angle mesuré : l'optimum
+  de près n'est plus cherché là où il n'y a pas de mesure.
+- Entre deux forces de vent (mode dynamique), un angle vide dans l'une des deux colonnes n'est
+  plus interpolé vers zéro : il est absent de la courbe.
+
+### Supprimé
+- Fonction `tws_palette_color()`, restée de l'interface GTK (la palette est dans la page).
+
 ## [2.2.0] - 2026-12-15
 
 Revue de l'élaboration des polaires au regard des pratiques publiées (plugins Signal K et AvNav,

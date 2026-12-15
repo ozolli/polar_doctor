@@ -337,6 +337,11 @@ polaire pour le bateau.</div>
 <p>Un critère écrit dans <code>boat.cfg</code> mais absent de l'inventaire est affiché en
 orange : soit vous l'ajoutez à l'inventaire, soit vous le décochez pour le supprimer.</p>
 
+<p>Chaque polaire a enfin un réglage <strong>Percentile</strong> (voir 6.3). Par défaut, elle
+suit celui de l'onglet Données. Une polaire <strong>typique</strong> se crée en lui donnant
+<strong>P65</strong> : avec les mêmes critères qu'une polaire P90, elle apprend en même temps
+qu'elle pendant la capture live, chacune à son percentile.</p>
+
 <p><strong>Enregistrer</strong> réécrit <code>boat.cfg</code>. Le fichier est d'abord relu et
 vérifié : s'il est incohérent, l'ancien est conservé. Les commentaires que vous auriez ajoutés à
 la main dans <code>boat.cfg</code> disparaissent lors d'un enregistrement depuis l'interface.</p>
@@ -421,8 +426,8 @@ conditions. Le réglage <strong>Durée min. par case</strong> de l'onglet Donné
 <h3>Le percentile</h3>
 
 <p>Chaque case du tableau (5° d'angle × 2 nœuds de vent) reçoit de nombreux points. Pour n'en
-garder qu'une valeur, Polar Doctor prend un <strong>percentile haut</strong>, réglable de P85 à
-P95, P90 par défaut, pondéré par la durée que représente chaque point.</p>
+garder qu'une valeur, Polar Doctor prend un <strong>percentile haut</strong>, P90 par défaut,
+réglable de P50 à P95 dans l'onglet Données, pondéré par la durée que représente chaque point.</p>
 
 <ul>
 <li>La <em>moyenne</em> serait tirée vers le bas par les manœuvres, les risées mal négociées ou
@@ -434,6 +439,19 @@ conditions », c'est-à-dire la performance atteignable quand tout est bien rég
 
 <p>Abaisser à P85 donne une polaire plus prudente, utile pour du routage hauturier en équipage
 réduit. Monter à P95 donne une polaire de régate, exigeante à tenir.</p>
+
+<h3>La polaire typique</h3>
+
+<p>Le P90 décrit le bateau bien réglé, barré avec attention. En croisière, on navigue souvent
+moins vite : pilote automatique, voilure prudente, équipage qui dort. Une polaire
+<strong>typique</strong> au <strong>P65</strong> — la vitesse dépassée un tiers du temps, la valeur
+par défaut du Polar Recorder d'AvNav — donne des temps de routage plus proches de la réalité.</p>
+
+<p>Plutôt que de changer le réglage global, donnez le percentile à une polaire dans l'onglet
+Bateau (voir 5.3) : une « Croisière » P65 aux mêmes critères que votre polaire P90 apprend avec
+elle en live, et chacune est enregistrée dans son fichier. Quand une telle polaire est
+sélectionnée, le choix du percentile de l'onglet Données est grisé : <strong>Mettre à
+jour</strong> utilise le percentile de la polaire, et le message d'import l'indique.</p>
 
 <h2>6.4 Ce qui est écarté automatiquement</h2>
 
@@ -561,10 +579,13 @@ bateau en nœuds.</p>
 
 <ul>
 <li>Une <strong>courbe par force de vent</strong>, avec sa couleur, rappelée dans la légende.</li>
-<li>Les courbes sont lissées ; les points calculés sont les angles présents dans le tableau.</li>
+<li>Les courbes passent par les angles du tableau. Entre deux angles, elles sont lissées sans
+jamais dépasser les valeurs voisines : aucune vitesse n'est inventée. Elles commencent au premier
+angle mesuré, pas au lit du vent.</li>
 <li>Les portions tracées en <strong>rouge</strong> signalent les zones où le VMG se dégrade :
 serrer davantage au près, ou abattre davantage au portant, y fait perdre du terrain même si la
-vitesse augmente.</li>
+vitesse augmente. La limite est le point où la courbe touche une droite perpendiculaire au
+vent : le meilleur VMG, celui de la table VMG.</li>
 <li>La carte <strong>Plage TWS</strong> limite l'affichage à une fourchette de vent, pour ne pas
 noyer le diagramme sous vingt courbes.</li>
 </ul>
@@ -586,7 +607,12 @@ façon rapide de répondre à « à cet angle, dans ce vent, que devrais-je fair
 <h2>8.2 Table VMG</h2>
 
 <p>L'onglet <strong>VMG</strong> donne, pour chaque force de vent, le meilleur angle de près et
-le meilleur angle de portant, avec la vitesse correspondante.</p>
+le meilleur angle de portant, avec la vitesse correspondante. Ils sont calculés sur la courbe
+tracée, pas seulement aux angles du tableau. Un tiret indique une force de vent sans mesure au
+près, ou au portant.</p>
+
+<p>Près de l'optimum, le VMG varie très peu : un ou deux degrés d'écart ne coûtent presque
+rien. Prenez l'angle comme un repère, la vitesse comme l'objectif.</p>
 
 <figure>
 <img src="img/vmg-fr.png" alt="Table VMG">
@@ -737,10 +763,12 @@ charge = Charge
 
 [polars]
 Pres = mains: GV, 1R, 2R ; heads: J1, J3 ; seas: *
-Portant = mains: GV, 1R ; heads: Code0 ; seas: *</pre>
+Portant = mains: GV, 1R ; heads: Code0 ; seas: *
+Croisiere = mains: * ; heads: * ; seas: * ; pct: 65</pre>
 
 <p>Le fichier est écrit par l'onglet Bateau, mais reste modifiable à la main. L'astérisque
-signifie « tout ». Sans section <code>[seastates]</code>, l'échelle Douglas est utilisée.
+signifie « tout ». <code>pct</code> (de 50 à 95, facultatif) donne à une polaire son propre
+percentile ; sans lui, c'est celui de l'onglet Données. Sans section <code>[seastates]</code>, l'échelle Douglas est utilisée.
 <code>wind_height</code> (et, facultatif, <code>wind_shear</code>, l'exposant) active la correction
 du vent à 10 mètres.</p>
 
@@ -790,6 +818,8 @@ spi et un tourmentin.</li>
 <li>Réglez la hauteur de l'anémomètre dès la première polaire, pour qu'elle soit à la même hauteur
 de vent que les fichiers GRIB.</li>
 <li>Naviguez sur les deux bords : c'est ce qui permet de vérifier l'étalonnage du vent.</li>
+<li>Pour router une croisière, tenez une polaire typique P65 à côté de la P90 : la première donne
+des temps de passage réalistes, la seconde l'objectif quand on règle.</li>
 <li>Mettez à jour régulièrement : une carène sale, un chargement de croisière ou un jeu de voiles
 neuf, cela se voit dans les chiffres.</li>
 </ul>

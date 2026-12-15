@@ -49,6 +49,8 @@
 
 // Agrégation : percentile de la BSP retenu par cellule (90 = P90 par défaut).
 #define DEFAULT_POLAR_PERCENTILE 90
+#define POLAR_PCT_MIN 50    // bornes acceptées (réglage global et percentile propre à une polaire)
+#define POLAR_PCT_MAX 95
 extern int g_polar_percentile;
 extern int g_min_cell_seconds;   // durée minimale de mesures pour publier une case (défaut MIN_CELL_SECONDS)
 
@@ -83,6 +85,7 @@ typedef struct {
     char mains[BOAT_MAX_ITEMS][BOAT_TERM_LEN]; int n_mains;
     char heads[BOAT_MAX_ITEMS][BOAT_TERM_LEN]; int n_heads;
     char seas[BOAT_MAX_ITEMS][BOAT_TERM_LEN];  int n_seas;
+    int pct;   // percentile propre (« pct: 65 » = polaire typique), 0 = réglage global
 } PolarDef;
 
 typedef struct {
@@ -270,6 +273,7 @@ void add_data_point_w(polar_grid_t *grid, double twa, double tws, double bsp, do
 typedef struct { int cells, big; double median, worst; int worst_twa, worst_tws; } side_report_t;
 void side_compare(polar_grid_t *grid, side_report_t *r);
 double aggregate_cell(data_point_t *head);
+double aggregate_cell_pct(data_point_t *head, int pct);
 int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext *progress);
 bool vdr_has_column(sqlite3 *db, const char *col);
 double vdr_median_step(sqlite3 *db);   // intervalle médian entre lignes (s), 0 si inconnu
@@ -279,6 +283,8 @@ bool is_vdr_file(const char *filename);
 int process_file(const char *filename, polar_grid_t *grid, ProgressContext *progress);
 bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid, ProgressContext *progress);
 void compute_polar(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS], ProgressContext *progress);
+void compute_polar_pct(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS], int pct,
+                       ProgressContext *progress);
 
 // polar_data.c
 typedef struct { int measured, kept, filled, empty; } polar_build_stats_t;
@@ -293,7 +299,14 @@ gboolean load_polar_file(const char *filename, PolarData *data);
 gboolean save_polar_file(const char *filename, PolarData *data);
 double interpolate_polar_bsp(PolarData *data, double twa, double tws);
 double polar_absolute_max(PolarData *data, double *out_tws, double *out_twa);
-void tws_palette_color(int idx, double *r, double *g, double *b);
-void vmg_optimal_angles(PolarData *data, double tws, double *a_up, double *a_dn);
+// Courbe d'une TWS (polar_data.c) : nœuds = rangées connues, interpolation cubique monotone
+// (PCHIP) de la BSP en TWA, pentes m en nœuds/degré. Commune au diagramme, au mode dynamique et
+// au tableau VMG. polar_vmg_t : angle et BSP du meilleur VMG au près (0/0 si la courbe n'y va
+// pas) et au portant (180/0 si la courbe n'y va pas).
+typedef struct { int n; double twa[MAX_ANGLES], bsp[MAX_ANGLES], m[MAX_ANGLES]; } polar_curve_t;
+typedef struct { double a_up, b_up, a_dn, b_dn; } polar_vmg_t;
+void polar_curve(PolarData *data, double tws, polar_curve_t *c);
+double polar_curve_bsp(const polar_curve_t *c, double twa);
+void polar_curve_vmg(const polar_curve_t *c, polar_vmg_t *v);
 
 #endif // LIBPOLAR_H

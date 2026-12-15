@@ -125,6 +125,10 @@ bool boat_config_load(BoatConfig *c, const char *path) {
                 if (strcmp(key, "mains") == 0)      boat_csv_to_list(csv, pd->mains, &pd->n_mains);
                 else if (strcmp(key, "heads") == 0) boat_csv_to_list(csv, pd->heads, &pd->n_heads);
                 else if (strcmp(key, "seas") == 0)  boat_csv_to_list(csv, pd->seas,  &pd->n_seas);
+                else if (strcmp(key, "pct") == 0) {
+                    int v = atoi(csv);
+                    pd->pct = (v >= POLAR_PCT_MIN && v <= POLAR_PCT_MAX) ? v : 0;
+                }
             }
             c->n_polars++;
         }
@@ -150,13 +154,15 @@ bool boat_config_save(const BoatConfig *c, const char *path) {
     fprintf(f, "\n[engine]\nmoteur = %s\ncharge = %s\n", c->kw_moteur, c->kw_charge);
     if (c->n_polars > 0) {
         char b1[256], b2[256], b3[256];
-        fprintf(f, "\n[polars]              ; nom = mains: … ; heads: … ; seas: …  (* = tout)\n");
+        fprintf(f, "\n[polars]              ; nom = mains: … ; heads: … ; seas: … [; pct: 65]  (* = tout)\n");
         for (int i = 0; i < c->n_polars; i++) {
             const PolarDef *pd = &c->polars[i];
-            fprintf(f, "%s = mains: %s ; heads: %s ; seas: %s\n", pd->name,
+            fprintf(f, "%s = mains: %s ; heads: %s ; seas: %s", pd->name,
                     boat_list_to_csv(pd->mains, pd->n_mains, b1, sizeof(b1)),
                     boat_list_to_csv(pd->heads, pd->n_heads, b2, sizeof(b2)),
                     boat_list_to_csv(pd->seas,  pd->n_seas,  b3, sizeof(b3)));
+            if (pd->pct) fprintf(f, " ; pct: %d", pd->pct);
+            fprintf(f, "\n");
         }
     }
     fclose(f);

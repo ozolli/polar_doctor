@@ -419,14 +419,14 @@ static int wpoint_cmp(const void *a, const void *b) {
     return (x > y) - (x < y);
 }
 
-// Percentile g_polar_percentile pondéré par la durée : chaque point occupe une part de
-// l'axe proportionnelle à son poids, placé au milieu de sa part ; interpolation linéaire.
-static double weighted_percentile(wpoint_t *p, int n) {
+// Percentile pct pondéré par la durée : chaque point occupe une part de l'axe
+// proportionnelle à son poids, placé au milieu de sa part ; interpolation linéaire.
+static double weighted_percentile(wpoint_t *p, int n, int pct) {
     double W = 0;
     for (int i = 0; i < n; i++) W += p[i].w;
     if (n == 0 || W <= 0) return 0.0;
     qsort(p, n, sizeof *p, wpoint_cmp);
-    double target = g_polar_percentile / 100.0, cum = 0, prev_x = 0, prev_v = p[0].v;
+    double target = pct / 100.0, cum = 0, prev_x = 0, prev_v = p[0].v;
     for (int i = 0; i < n; i++) {
         double x = (cum + p[i].w / 2) / W;
         if (target <= x) {
@@ -442,7 +442,7 @@ static double weighted_percentile(wpoint_t *p, int n) {
 //  - case nouvelle : au moins g_min_cell_seconds de mesures (5 min par défaut), sinon 0 ;
 //  - case existante (valeur reprise du .pol) : sa valeur tant que les nouvelles mesures
 //    n'atteignent pas g_min_cell_seconds, puis percentile pondéré de l'ensemble.
-double aggregate_cell(data_point_t *head) {
+double aggregate_cell_pct(data_point_t *head, int pct) {
     int n = 0, nseed = 0;
     double w_new = 0;
     for (data_point_t *p = head; p; p = p->next) {
@@ -457,9 +457,13 @@ double aggregate_cell(data_point_t *head) {
     int k = 0;
     for (data_point_t *p = head; p; p = p->next)
         if (mature || p->seed) pts[k++] = (wpoint_t){ p->bsp, p->w };
-    double result = weighted_percentile(pts, k);
+    double result = weighted_percentile(pts, k, pct);
     free(pts);
     return result;
+}
+
+double aggregate_cell(data_point_t *head) {
+    return aggregate_cell_pct(head, g_polar_percentile);
 }
 
 // Comparaison bâbord / tribord (voir libpolar.h). Un écart systématique entre les bords
@@ -484,7 +488,7 @@ void side_compare(polar_grid_t *grid, side_report_t *r) {
                 int k = 0;
                 for (data_point_t *p = grid->points[a][sp]; p; p = p->next)
                     if (!p->seed && (p->side > 0) == sd && p->side) pts[k++] = (wpoint_t){ p->bsp, p->w };
-                p90[sd] = weighted_percentile(pts, k);
+                p90[sd] = weighted_percentile(pts, k, g_polar_percentile);
             }
             free(pts);
             double d = p90[1] - p90[0];
@@ -1097,6 +1101,12 @@ bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid, Pr
 }
 
 void compute_polar(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS], ProgressContext *progress) {
+    compute_polar_pct(grid, result, g_polar_percentile, progress);
+}
+
+// Idem au percentile pct (polaire « typique » P65, percentile propre à une définition de polaire).
+void compute_polar_pct(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS], int pct,
+                       ProgressContext *progress) {
     for (int angle = 0; angle < PG_MAX_ANGLES; angle++) {
         if (progress && angle % 10 == 0) {
             char msg[256];
@@ -1105,7 +1115,7 @@ void compute_polar(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEED
         }
 
         for (int speed = 0; speed < PG_MAX_SPEEDS; speed++) {
-            result[angle][speed] = aggregate_cell(grid->points[angle][speed]);
+            result[angle][speed] = aggregate_cell_pct(grid->points[angle][speed], pct);
         }
     }
 }
