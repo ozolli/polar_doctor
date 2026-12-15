@@ -554,7 +554,7 @@ static const char PAGE[] =
 "$('#btnCfgSave').onclick=async()=>{if(!CFG)return;$('#cfgmsg').textContent='…';\n"
 " const r=await fetch('/api/config',{method:'POST',body:genCfg()});const d=await r.json().catch(()=>({}));\n"
 " if(d.ok){$('#cfgmsg').textContent='✓';await loadCfg();await loadBoat();loadPct();}else $('#cfgmsg').textContent='✗';};\n"
-"document.querySelectorAll('header nav button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;$('#mdiag').style.display=v==='diag'?'':'none';$('#mdata').style.display=v==='data'?'':'none';$('#mvmg').style.display=v==='vmg'?'':'none';$('#mcfg').style.display=v==='cfg'?'':'none';document.querySelectorAll('header nav button').forEach(x=>x.classList.toggle('on',x===b));if(v==='data')renderTable();if(v==='vmg')renderVmg();if(v==='cfg')loadCfg();});\n"
+"document.querySelectorAll('header nav button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;$('#mdiag').style.display=v==='diag'?'':'none';$('#mdata').style.display=v==='data'?'':'none';$('#mvmg').style.display=v==='vmg'?'':'none';$('#mcfg').style.display=v==='cfg'?'':'none';document.querySelectorAll('header nav button').forEach(x=>x.classList.toggle('on',x===b));if(v==='diag')draw();if(v==='data')renderTable();if(v==='vmg')renderVmg();if(v==='cfg')loadCfg();});\n"  /* draw() masqué = canevas 0×0 (import, polaire changée, live depuis un autre onglet) : on redessine au retour */
 "$('#prt').onclick=()=>window.print();\n"
 "const HELP={fr:`\n"
 "<h2>Polar Doctor — Guide</h2>\n"

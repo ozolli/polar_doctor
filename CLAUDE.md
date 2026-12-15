@@ -53,8 +53,9 @@ The UI polls `/api/live` every second (no SSE/WebSocket). Main endpoints: `/api/
 atomic replace (`replace_file()`: `rename` on POSIX, `MoveFileExW` on Windows).
 Paths typed in the UI (import list, Open/New boat folder, VDR live source) go through
 `boat_user_path()`: `~`/`~/` = home of the server's account, surrounding blanks/quotes stripped,
-`file://` URIs decoded. VDR databases are opened read-only (a mistyped `.db` path must not create
-a file).
+`file://` URIs decoded. Imported VDR databases are opened `SQLITE_OPEN_READWRITE` without
+`SQLITE_OPEN_CREATE`: a mistyped `.db` path must not create a file, and a read-only connection to
+a WAL database (qtVlm) would leave `-shm`/`-wal` files behind. Nothing is ever written to them.
 
 Auth: login page + `pd_auth` cookie (HttpOnly, SameSite=Strict, 1 year) = HMAC-SHA256 of
 `user:pass` with a server secret in `~/.config/polar_doctor/web_secret`; HTTP Basic is still

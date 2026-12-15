@@ -13,8 +13,13 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   illisibles et le premier d'entre eux ; si aucun n'a pu être lu, rien n'est écrit (avant :
   fichiers ignorés sans message).
 - **Plus de fichier vide créé par erreur** : importer un `.db` inexistant créait une base vide de
-  0 octet à cet endroit (ouverture SQLite en écriture) ; les VDR sont maintenant ouverts en
-  lecture seule.
+  0 octet à cet endroit ; les VDR sont maintenant ouverts sans création. (Une première version
+  de ce correctif les ouvrait en lecture seule, ce qui laissait des fichiers `.db-shm` et
+  `.db-wal` à côté de chaque VDR importé ; ils disparaissent au prochain import.)
+- 📈 **Diagramme vide après un import** : un import, un changement de polaire ou une mise à jour
+  live fait depuis un autre onglet redessinait le diagramme masqué à la taille 0 ; il restait
+  vide au retour sur l'onglet Diagramme jusqu'au rechargement de la page. Il est maintenant
+  redessiné à chaque retour sur l'onglet.
 
 ## [2.3.0] - 2026-12-15
 

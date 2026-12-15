@@ -896,9 +896,12 @@ int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *
     sqlite3_stmt *stmt;
     int rc;
 
-    // Lecture seule : sqlite3_open (lecture-écriture-création) laissait un fichier vide à la
-    // place d'un chemin mal tapé.
-    rc = sqlite3_open_v2(filename, &db, SQLITE_OPEN_READONLY, NULL);
+    // Sans SQLITE_OPEN_CREATE : sqlite3_open laissait un fichier vide de 0 octet à la place d'un
+    // chemin mal tapé. Pas SQLITE_OPEN_READONLY non plus : les VDR qtVlm sont en mode WAL et une
+    // connexion en lecture seule laisse <base>-shm et <base>-wal derrière elle ; en lecture-écriture
+    // (rien n'est écrit) ils sont supprimés à la fermeture, et un fichier protégé en écriture est
+    // ouvert en lecture seule par SQLite.
+    rc = sqlite3_open_v2(filename, &db, SQLITE_OPEN_READWRITE, NULL);
     if (rc != SQLITE_OK) {
         sqlite3_close(db);
         return -1;
