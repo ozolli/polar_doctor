@@ -12,7 +12,9 @@ static const char *up(const char *in) {
 
 int main(void) {
     const char *home = g_get_home_dir();
-    char *want = g_build_filename(home, "Nav", "log.nmea", NULL);
+    /* Même construction que boat_user_path() : sous Windows le reste du chemin garde ses « / »
+     * (home\Nav/log.nmea), que Windows accepte. */
+    char *want = g_build_filename(home, "Nav/log.nmea", NULL);
 
     /* 1. Dossier personnel : « ~ », « ~/… » ; « ~autre » et un « ~ » au milieu restent tels quels. */
     CHECK(strcmp(up("~/Nav/log.nmea"), want) == 0, "~/ : %s", up("~/Nav/log.nmea"));
@@ -24,7 +26,11 @@ int main(void) {
     CHECK(strcmp(up("  ~/Nav/log.nmea \t"), want) == 0, "blancs : %s", up("  ~/Nav/log.nmea \t"));
     CHECK(strcmp(up("'/data/Mon VDR.db'"), "/data/Mon VDR.db") == 0, "guillemets simples : %s", up("'/data/Mon VDR.db'"));
     CHECK(strcmp(up("\"~/Nav/log.nmea\""), want) == 0, "guillemets doubles : %s", up("\"~/Nav/log.nmea\""));
+#ifdef G_OS_WIN32
+    CHECK(strcmp(up("file:///C:/data/Mon%20VDR.db"), "C:\\data\\Mon VDR.db") == 0, "URI : %s", up("file:///C:/data/Mon%20VDR.db"));
+#else
     CHECK(strcmp(up("file:///data/Mon%20VDR.db"), "/data/Mon VDR.db") == 0, "URI : %s", up("file:///data/Mon%20VDR.db"));
+#endif
     CHECK(strcmp(up("'/data/x.db"), "'/data/x.db") == 0, "guillemet non fermé : %s", up("'/data/x.db"));
 
     /* 3. Vide ou trop long : refusé. */
