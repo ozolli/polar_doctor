@@ -1,104 +1,5 @@
 #include "libpolar.h"
 
-void load_polar_from_memory(PolarData *data, polar_grid_t *grid) {
-    // Convertir les données en mémoire vers la grille polar_generator
-    for (int angle_idx = 0; angle_idx < data->num_angles; angle_idx++) {
-        if (!data->twa_present[angle_idx]) continue;
-
-        int angle = data->twa_values[angle_idx];
-        for (int speed_idx = 0; speed_idx < data->num_speeds; speed_idx++) {
-            int speed = data->tws_values[speed_idx];
-            double bsp = data->polar_data[angle_idx][speed_idx];
-
-            if (bsp > 0.1) {
-                // Ajouter plusieurs points pour avoir suffisamment de données
-                for (int j = 0; j < 5; j++) {
-                    add_data_point(grid, angle, speed, bsp);
-                }
-            }
-        }
-    }
-}
-
-// Interpolation bilinéaire pour obtenir une valeur BSP depuis la grille
-double interpolate_bsp(double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS], double twa, double tws) {
-    // Trouver les buckets encadrants pour TWA
-    int twa_low = ((int)(twa / PG_ANGLE_STEP)) * PG_ANGLE_STEP;
-    int twa_high = twa_low + PG_ANGLE_STEP;
-
-    // Trouver les buckets encadrants pour TWS
-    int tws_low = ((int)(tws / PG_SPEED_STEP)) * PG_SPEED_STEP;
-    int tws_high = tws_low + PG_SPEED_STEP;
-
-    // Vérifier les limites
-    if (twa_low < 0) twa_low = 0;
-    if (twa_high >= PG_MAX_ANGLES) twa_high = PG_MAX_ANGLES - 1;
-    if (tws_low < 0) tws_low = 0;
-    if (tws_high >= PG_MAX_SPEEDS) tws_high = PG_MAX_SPEEDS - 1;
-
-    // Récupérer les 4 valeurs des coins
-    double v00 = polar[twa_low][tws_low];   // Coin bas-gauche
-    double v10 = polar[twa_high][tws_low];  // Coin haut-gauche
-    double v01 = polar[twa_low][tws_high];  // Coin bas-droite
-    double v11 = polar[twa_high][tws_high]; // Coin haut-droite
-
-    // Si on est exactement sur un bucket, retourner directement
-    if (twa_low == twa_high && tws_low == tws_high) {
-        return v00;
-    }
-
-    // Calculer les coefficients d'interpolation (entre 0 et 1)
-    double t_twa = 0.0, t_tws = 0.0;
-
-    if (twa_high > twa_low) {
-        t_twa = (twa - twa_low) / (double)(twa_high - twa_low);
-    }
-
-    if (tws_high > tws_low) {
-        t_tws = (tws - tws_low) / (double)(tws_high - tws_low);
-    }
-
-    // Interpolation bilinéaire
-    // D'abord interpoler selon TWS (horizontal)
-    double v0 = v00 * (1.0 - t_tws) + v01 * t_tws;  // Interpolation à TWA_low
-    double v1 = v10 * (1.0 - t_tws) + v11 * t_tws;  // Interpolation à TWA_high
-
-    // Puis interpoler selon TWA (vertical)
-    double result = v0 * (1.0 - t_twa) + v1 * t_twa;
-
-    return result;
-}
-
-// Mettre à jour une polaire existante depuis la grille (conserve la structure TWS/TWA)
-void update_polar_from_grid(PolarData *data, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS]) {
-    // Parcourir les angles et vitesses existants dans la polaire
-    for (int angle_idx = 0; angle_idx < data->num_angles; angle_idx++) {
-        if (!data->twa_present[angle_idx]) continue;
-
-        int twa = data->twa_values[angle_idx];
-
-        for (int speed_idx = 0; speed_idx < data->num_speeds; speed_idx++) {
-            int tws = data->tws_values[speed_idx];
-
-            // Utiliser l'interpolation bilinéaire pour obtenir la valeur BSP
-            double new_bsp = interpolate_bsp(polar, (double)twa, (double)tws);
-
-            if (new_bsp > 0.0) {
-                double old_bsp = data->polar_data[angle_idx][speed_idx];
-
-                // Ne mettre à jour que si la nouvelle valeur est >= 95% de l'ancienne
-                // (ou si l'ancienne valeur est 0)
-                if (old_bsp == 0.0 || new_bsp >= old_bsp * 0.95) {
-                    data->polar_data[angle_idx][speed_idx] = new_bsp;
-                    snprintf(data->polar_data_str[angle_idx][speed_idx], 16, "%.2f", new_bsp);
-                }
-            }
-        }
-    }
-
-    data->modified = TRUE;
-}
-
 // Charger une polaire depuis la grille polar_generator directement en mémoire
 // ---- Polaire à écrire ------------------------------------------------------------------
 enum { CK_UNKNOWN = 0, CK_FIXED, CK_DATA, CK_KEPT, CK_FILLED };
@@ -256,30 +157,6 @@ void build_output_polar(PolarData *out, polar_grid_t *grid, double polar[PG_MAX_
 
 void load_polar_from_grid(PolarData *data, polar_grid_t *grid, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS]) {
     build_output_polar(data, grid, polar, NULL, NULL);
-}
-
-// Convertir l'index de la combo box vers l'index réel dans tws_values[]
-// (nécessaire car TWS 0 est exclu des combo boxes)
-int combo_index_to_tws_index(PolarData *data, int combo_idx) {
-    int count = 0;
-    for (int i = 0; i < data->num_speeds; i++) {
-        if (data->tws_values[i] == 0) continue;  // Sauter TWS 0
-        if (count == combo_idx) return i;
-        count++;
-    }
-    return data->num_speeds - 1;  // Par défaut, retourner le dernier
-}
-
-// Index par défaut pour le combo TWS "to" : ~7e vitesse ou la dernière disponible.
-// Basé sur le nombre réel d'entrées du combo (TWS 0 exclu) pour éviter un index hors limites.
-int tws_default_to_index(PolarData *data) {
-    int combo_count = 0;
-    for (int i = 0; i < data->num_speeds; i++) {
-        if (data->tws_values[i] != 0) combo_count++;
-    }
-    if (combo_count <= 0) return 0;
-    int last_idx = combo_count - 1;
-    return last_idx > 6 ? 6 : last_idx;
 }
 
 // Initialiser les données de la polaire
@@ -454,18 +331,6 @@ double interpolate_polar_bsp(PolarData *data, double twa, double tws) {
     double v_lo = v_ll * (1.0 - f_tws) + v_lr * f_tws;  // à r_lo
     double v_hi = v_hl * (1.0 - f_tws) + v_hr * f_tws;  // à r_hi
     return v_lo * (1.0 - f_twa) + v_hi * f_twa;
-}
-
-// BSP maximale sur la courbe d'une TWS donnée + le TWA où elle culmine (parmi les rangées présentes)
-double dynamic_curve_max(PolarData *data, double tws, double *out_twa) {
-    double best = 0.0, best_twa = 0.0;
-    for (int i = 0; i < data->num_angles; i++) {
-        if (!data->twa_present[i]) continue;
-        double bsp = interpolate_polar_bsp(data, data->twa_values[i], tws);
-        if (bsp > best) { best = bsp; best_twa = data->twa_values[i]; }
-    }
-    if (out_twa) *out_twa = best_twa;
-    return best;
 }
 
 // BSP maximale sur toute la polaire + la TWS et le TWA correspondants

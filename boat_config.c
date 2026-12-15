@@ -6,20 +6,7 @@ static const char *const SEA_STATES_FR[] = {
     "Calme", "Ridée", "Belle", "Peu agitée", "Agitée",
     "Forte", "Très forte", "Grosse", "Très grosse", "Énorme"
 };
-static const char *const SEA_STATES_EN[] = {
-    "Calm", "Rippled", "Smooth", "Slight", "Moderate",
-    "Rough", "Very rough", "High", "Very high", "Phenomenal"
-};
 #define SEA_STATES_N ((int)(sizeof(SEA_STATES_FR) / sizeof(SEA_STATES_FR[0])))
-
-// Libellé d'affichage d'un état de mer : FR stocké en interne (= ce qu'on cherche
-// dans les commentaires) -> EN si langue anglaise et terme reconnu du Douglas.
-const char *sea_state_label(const char *fr, Language lang) {
-    if (lang != LANG_EN || !fr) return fr;
-    for (int i = 0; i < SEA_STATES_N; i++)
-        if (g_ascii_strcasecmp(fr, SEA_STATES_FR[i]) == 0) return SEA_STATES_EN[i];
-    return fr;
-}
 
 void boat_config_init(BoatConfig *c) {
     memset(c, 0, sizeof(*c));

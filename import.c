@@ -82,7 +82,6 @@ void init_polar_grid(polar_grid_t *grid) {
     memset(grid, 0, sizeof(polar_grid_t));
     grid->angle_min = 180;
     grid->speed_min = 100;
-    grid->cache_valid = false;
 }
 
 void free_polar_grid(polar_grid_t *grid) {
@@ -499,19 +498,6 @@ void side_compare(polar_grid_t *grid, side_report_t *r) {
         r->median = (nd % 2) ? diffs[nd / 2] : (diffs[nd / 2 - 1] + diffs[nd / 2]) / 2;
     }
 }
-
-double get_polar_value(polar_grid_t *grid, int angle, int speed) {
-    if (angle < 0 || angle >= PG_MAX_ANGLES || speed < 0 || speed >= PG_MAX_SPEEDS) {
-        return 0.0;
-    }
-
-    if (grid->cache_valid) {
-        return grid->cached_polar[angle][speed];
-    }
-
-    return aggregate_cell(grid->points[angle][speed]);
-}
-
 
 /* ------------------------------------------------------------ NMEA 2000 --- */
 /* Lecture native du NMEA 2000 au format texte YDRAW (Yacht Devices RAW) : une
@@ -1120,50 +1106,8 @@ void compute_polar(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEED
 
         for (int speed = 0; speed < PG_MAX_SPEEDS; speed++) {
             result[angle][speed] = aggregate_cell(grid->points[angle][speed]);
-            grid->cached_polar[angle][speed] = result[angle][speed];
         }
     }
-    grid->cache_valid = true;
-}
-
-bool save_polar_to_file_pg(const char *filename, polar_grid_t *grid,
-                            double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS], ProgressContext *progress) {
-    FILE *f = fopen(filename, "w");
-    if (!f) return false;
-
-    if (progress) {
-        prog(progress, "Sauvegarde de la polaire...");
-    }
-
-    int real_angle_min = 180, real_angle_max = 0;
-    int real_speed_min = 100, real_speed_max = 0;
-
-    for (int angle = 0; angle < PG_MAX_ANGLES; angle += PG_ANGLE_STEP) {
-        for (int speed = 0; speed < PG_MAX_SPEEDS; speed += PG_SPEED_STEP) {
-            if (polar[angle][speed] > 0) {
-                if (angle < real_angle_min) real_angle_min = angle;
-                if (angle > real_angle_max) real_angle_max = angle;
-                if (speed < real_speed_min) real_speed_min = speed;
-                if (speed > real_speed_max) real_speed_max = speed;
-            }
-        }
-    }
-
-    fprintf(f, "TWA\\TWS");
-    for (int speed = real_speed_min; speed <= real_speed_max; speed += PG_SPEED_STEP)
-        fprintf(f, "\t%d", speed);
-    fprintf(f, "\n");
-
-    for (int angle = real_angle_min; angle <= real_angle_max; angle += PG_ANGLE_STEP) {
-        fprintf(f, "%d", angle);
-        for (int speed = real_speed_min; speed <= real_speed_max; speed += PG_SPEED_STEP) {
-            fprintf(f, "\t%.2f", polar[angle][speed]);
-        }
-        fprintf(f, "\n");
-    }
-    fclose(f);
-
-    return true;
 }
 
 //==============================================================================

@@ -187,8 +187,6 @@ typedef struct data_point {
 
 typedef struct {
     data_point_t *points[PG_MAX_ANGLES][PG_MAX_SPEEDS];
-    double cached_polar[PG_MAX_ANGLES][PG_MAX_SPEEDS];
-    bool cache_valid;
     int angle_min, angle_max, speed_min, speed_max, point_count;
 } polar_grid_t;
 
@@ -225,11 +223,6 @@ typedef struct {
     gboolean modified;
 } PolarData;
 
-typedef enum {
-    LANG_FR,
-    LANG_EN
-} Language;
-
 // ---- Prototypes cœur ----
 
 // boat_config.c
@@ -238,7 +231,6 @@ char *boat_str_trim(char *s);
 void boat_list_add(char list[][BOAT_TERM_LEN], int *n, const char *term);
 bool boat_config_load(BoatConfig *c, const char *path);
 bool boat_config_save(const BoatConfig *c, const char *path);
-const char *sea_state_label(const char *fr, Language lang);
 bool boat_find_config(const char *folder, char *out, size_t outsz);
 int boat_recent_load(char list[][BOAT_PATH_LEN], int max);
 void boat_recent_add(const char *boat_folder);
@@ -278,7 +270,6 @@ void add_data_point_w(polar_grid_t *grid, double twa, double tws, double bsp, do
 typedef struct { int cells, big; double median, worst; int worst_twa, worst_tws; } side_report_t;
 void side_compare(polar_grid_t *grid, side_report_t *r);
 double aggregate_cell(data_point_t *head);
-double get_polar_value(polar_grid_t *grid, int angle, int speed);
 int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext *progress);
 bool vdr_has_column(sqlite3 *db, const char *col);
 double vdr_median_step(sqlite3 *db);   // intervalle médian entre lignes (s), 0 si inconnu
@@ -290,9 +281,6 @@ bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid, Pr
 void compute_polar(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS], ProgressContext *progress);
 
 // polar_data.c
-void load_polar_from_memory(PolarData *data, polar_grid_t *grid);
-double interpolate_bsp(double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS], double twa, double tws);
-void update_polar_from_grid(PolarData *data, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS]);
 typedef struct { int measured, kept, filled, empty; } polar_build_stats_t;
 // Polaire à écrire depuis la grille agrégée. orig = polaire existante (mise à jour) ou NULL :
 // sa grille (colonnes impaires, colonne de tempête à zéro…) et ses valeurs sont conservées là où
@@ -300,13 +288,10 @@ typedef struct { int measured, kept, filled, empty; } polar_build_stats_t;
 void build_output_polar(PolarData *out, polar_grid_t *grid, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS],
                         const PolarData *orig, polar_build_stats_t *stats);
 void load_polar_from_grid(PolarData *data, polar_grid_t *grid, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS]);
-int combo_index_to_tws_index(PolarData *data, int combo_idx);
-int tws_default_to_index(PolarData *data);
 void init_polar_data(PolarData *data);
 gboolean load_polar_file(const char *filename, PolarData *data);
 gboolean save_polar_file(const char *filename, PolarData *data);
 double interpolate_polar_bsp(PolarData *data, double twa, double tws);
-double dynamic_curve_max(PolarData *data, double tws, double *out_twa);
 double polar_absolute_max(PolarData *data, double *out_tws, double *out_twa);
 void tws_palette_color(int idx, double *r, double *g, double *b);
 void vmg_optimal_angles(PolarData *data, double tws, double *a_up, double *a_dn);
