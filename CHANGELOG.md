@@ -2,6 +2,21 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
+## [Non publié]
+
+### Ajouté
+- 📤 **Import depuis l'appareil qui affiche la page** : bouton « Choisir des fichiers… » (fenêtre
+  de sélection du poste client, local ou distant, sélection multiple) et glisser-déposer sur le
+  cadre Import ; liste et taille totale, ✕ pour vider. Envoi au moment de Créer / Mettre à jour,
+  avec progression, puis lecture comme un chemin local ; les chemins tapés restent possibles et
+  se combinent dans un même import. Serveur : `POST /api/upload`, écrit au fil de l'eau (jamais
+  entier en mémoire) dans un dossier temporaire privé, après contrôle d'accès sur les en-têtes ;
+  1 Gio par fichier ; fichiers effacés après lecture, ceux jamais importés au bout d'une heure ou
+  à l'arrêt du serveur (SIGTERM/SIGINT).
+
+### Corrigé
+- 🌐 Message d'import en anglais : « 2 fich. » devient « 2 files ».
+
 ## [2.5.0] - 2026-12-15
 
 ### Ajouté

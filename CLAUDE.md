@@ -49,7 +49,10 @@ capture socket and a ~1 s tick (VDR tail). Requests are handled sequentially
 The UI polls `/api/live` every second (no SSE/WebSocket). Main endpoints: `/api/polar`,
 `/api/curve`, `/api/boat`, `/api/boats`, `/api/open`, `/api/newboat`, `/api/select`,
 `/api/config` (GET JSON / POST INI), `/api/save` (POST .pol text), `/api/import`,
-`/api/percentile`, `/api/live*`, `/api/compare?i=N` (polar N of the boat evaluated at the current
+`/api/percentile`, `/api/live*`, `/api/upload?name=` (POST from the browser's file picker: `serve_upload()` is
+dispatched in `handle_client()` *before* the 128 KB body read, checks auth on the headers alone,
+then streams the raw body to a private `g_dir_make_tmp` folder, 1 GiB max; import lines
+`upload:<id>`; files deleted once read, unclaimed ones after 1 h or on SIGTERM/SIGINT), `/api/compare?i=N` (polar N of the boat evaluated at the current
 polar's TWS columns: dashed overlay + per-cell `grid`; `/api/curve?tws=X&i=N` for dynamic mode;
 never drawn beyond its highest TWS). POSTs are validated by reloading a `.tmp` file before an
 atomic replace (`replace_file()`: `rename` on POSIX, `MoveFileExW` on Windows).

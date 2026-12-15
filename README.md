@@ -52,7 +52,8 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
 
 ### Construire une polaire
 - ✅ Import de logs **NMEA0183** et **NMEA2000 YDRAW** (.nmea, .log, .txt) et de bases **VDR SQLite**
-  (.db) de qtVlm
+  (.db) de qtVlm, **choisis sur l'appareil qui affiche la page** (fenêtre de sélection ou
+  glisser-déposer, envoyés puis effacés du serveur) ou donnés par leur chemin sur le serveur
 - ✅ **Créer** une polaire neuve, ou **Mettre à jour** une polaire existante : sa grille et ses
   valeurs sont conservées là où il n'y a pas de nouvelles mesures, les cases mesurées peuvent
   monter **ou** baisser (utile pour ramener une polaire théorique VPP à la réalité du bateau) ;
@@ -161,8 +162,9 @@ polar_doctor_web [dossier-bateau | fichier.pol] [--port N] [--bind ADDR] [--conf
 
 ## 🔐 Accès et sécurité
 
-L'interface **écrit** des fichiers (polaires, `boat.cfg`), crée des dossiers et lit des fichiers
-du serveur. Donc :
+L'interface **écrit** des fichiers (polaires, `boat.cfg`), crée des dossiers, lit des fichiers
+du serveur et en reçoit (import depuis le navigateur : dossier temporaire privé, 1 Gio par
+fichier, effacés après lecture ; rien n'est écrit avant contrôle d'accès). Donc :
 - en local (`127.0.0.1`, le défaut), pas de mot de passe ;
 - sur le réseau (`--bind 0.0.0.0`), **mot de passe obligatoire** : le serveur refuse de démarrer
   sans lui (sauf `--allow-anonymous`) ;

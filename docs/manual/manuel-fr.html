@@ -353,11 +353,25 @@ la main dans <code>boat.cfg</code> disparaissent lors d'un enregistrement depuis
 
 <h1>6. Construire une polaire depuis des fichiers</h1>
 
-<p>Onglet <strong>Données</strong>, cadre <strong>Import fichiers</strong>. Indiquez les fichiers
-à lire, <strong>un chemin par ligne</strong>. Ce sont des chemins <em>sur le serveur</em>, pas
-sur l'appareil qui affiche l'interface : il n'y a pas d'envoi de fichier.</p>
+<p>Onglet <strong>Données</strong>, cadre <strong>Import fichiers</strong>. Les fichiers à lire
+peuvent venir de deux endroits, et se combiner dans un même import :</p>
 
-<p><code>~/</code> désigne le dossier personnel du compte qui fait tourner le serveur, par exemple
+<ul>
+<li><strong>De l'appareil qui affiche la page</strong> : <strong>Choisir des fichiers…</strong>
+ouvre la fenêtre de sélection de cet appareil (ordinateur, tablette, téléphone, à bord ou à
+distance) ; plusieurs fichiers peuvent être choisis à la fois, ou glissés-déposés sur le cadre.
+La liste et la taille totale s'affichent, <strong>✕</strong> la vide. Les fichiers sont envoyés
+au serveur au moment de <strong>Créer</strong> ou <strong>Mettre à jour</strong>, avec la
+progression de l'envoi, puis effacés du serveur une fois lus. Limite : 1 Gio par fichier.</li>
+<li><strong>Du serveur</strong> : un chemin par ligne dans la zone de texte, sans envoi. C'est le
+plus rapide pour les gros journaux déjà présents sur l'ordinateur de bord.</li>
+</ul>
+
+<p>Une base VDR de qtVlm en cours d'enregistrement garde ses dernières minutes dans un fichier
+<code>-wal</code> à côté du <code>.db</code> : envoyée seule pendant que qtVlm tourne, elle peut
+ne pas les contenir. Fermez qtVlm avant, ou lisez-la par son chemin sur le serveur.</p>
+
+<p>Dans les chemins tapés, <code>~/</code> désigne le dossier personnel du compte qui fait tourner le serveur, par exemple
 <code>~/.qtVlm/vdrs/vdr.db</code>. Un chemin copié depuis un gestionnaire de fichiers convient
 aussi, même entre guillemets ou sous la forme <code>file:///…</code>. Un fichier absent ou
 illisible est signalé dans le message d'import ; si aucun n'a pu être lu, rien n'est écrit. La

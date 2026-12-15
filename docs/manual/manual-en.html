@@ -339,11 +339,25 @@ if it is inconsistent, the old one is kept. Comments you may have added by hand 
 
 <h1>6. Building a polar from files</h1>
 
-<p><strong>Data</strong> tab, <strong>Import files</strong> box. List the files to read,
-<strong>one path per line</strong>. These are paths <em>on the server</em>, not on the device
-showing the interface: nothing is uploaded.</p>
+<p><strong>Data</strong> tab, <strong>Import files</strong> box. Files can come from two places,
+and both can be combined in one import:</p>
 
-<p><code>~/</code> stands for the home folder of the account running the server, for instance
+<ul>
+<li><strong>From the device showing the page</strong>: <strong>Choose files…</strong> opens that
+device's file picker (computer, tablet, phone, on board or remote); several files can be chosen
+at once, or dragged and dropped onto the box. The list and total size are shown,
+<strong>✕</strong> clears it. The files are uploaded to the server when you click
+<strong>Create</strong> or <strong>Update</strong>, with upload progress, then deleted from the
+server once read. Limit: 1 GiB per file.</li>
+<li><strong>From the server</strong>: one path per line in the text box, no upload. This is the
+fastest for large logs already on the on-board computer.</li>
+</ul>
+
+<p>A qtVlm VDR database being recorded keeps its last minutes in a <code>-wal</code> file next to
+the <code>.db</code>: uploaded alone while qtVlm runs, it may not contain them. Close qtVlm first,
+or read it through its path on the server.</p>
+
+<p>In typed paths, <code>~/</code> stands for the home folder of the account running the server, for instance
 <code>~/.qtVlm/vdrs/vdr.db</code>. A path copied from a file manager works too, even in quotes or
 as a <code>file:///…</code> URI. A missing or unreadable file is reported in the import message;
 if none could be read, nothing is written. The same applies to a boat folder (Open, New) and to a
