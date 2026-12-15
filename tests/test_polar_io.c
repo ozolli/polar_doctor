@@ -54,7 +54,7 @@ int main(void) {
         CHECK(pd.num_speeds == 36 && pd.num_speeds <= MAX_SPEEDS, "colonnes : %d (36 attendues)", pd.num_speeds);
         CHECK(pd.tws_values[0] == 0 && pd.tws_values[1] == 2 && pd.tws_values[35] == 70,
               "en-tête : %d, %d … %d", pd.tws_values[0], pd.tws_values[1], pd.tws_values[35]);
-        CHECK(pd.num_angles == 31, "rangées : %d (31 attendues, 30° à 180°)", pd.num_angles);
+        CHECK(pd.num_angles == 32 && pd.twa_values[0] == 0, "rangées : %d (32 attendues : 0°, puis 30° à 180°)", pd.num_angles);
 
         char *p = g_build_filename(g_get_tmp_dir(), "pd_wide.pol", NULL);
         CHECK(save_polar_file(p, &pd), "écriture %s", p);
@@ -89,8 +89,8 @@ int main(void) {
         load_polar_from_grid(&pd, &g, res);
         CHECK(pd.num_speeds == 3 && pd.tws_values[1] == 8 && pd.tws_values[2] == 12,
               "colonnes : %d (0, 8, 12 attendues)", pd.num_speeds);
-        CHECK(pd.num_angles == 2 && pd.twa_values[0] == 60 && pd.twa_values[1] == 90,
-              "rangées : %d (60, 90 attendues)", pd.num_angles);
+        CHECK(pd.num_angles == 3 && pd.twa_values[0] == 0 && pd.twa_values[1] == 60 && pd.twa_values[2] == 90,
+              "rangées : %d (0, 60, 90 attendues)", pd.num_angles);
         free_polar_grid(&g);
     }
 
@@ -137,6 +137,53 @@ int main(void) {
         for (int k = 1; k <= 10; k++) add_data_point_w(&g, 90, 12, k, 30.0, false);
         CHECK(APPROX(aggregate_cell(g.points[90][12]), 9.5, 1e-9), "P90 pondéré : %.2f (9,50 attendu)",
               aggregate_cell(g.points[90][12]));
+        free_polar_grid(&g);
+    }
+
+    /* 9. Mise à jour sur la grille d'origine : colonnes impaires (25 kn), angle hors grille de
+     *    5° (52°) et colonne de tempête à zéro (60 kn) conservés tels quels ; seule la case
+     *    qui a reçu 5 min de nouvelles mesures change. (Avant : 25 -> 26, 52 -> 50, 60 perdue.) */
+    {
+        char *p = write_tmp("pd_orig.pol",
+            "TWA\\TWS;0;10;25;60\n0;0.00;0.00;0.00;0.00\n52;0.00;5.00;7.50;0.00\n90;0.00;7.00;9.50;0.00\n");
+        static polar_grid_t g; init_polar_grid(&g);
+        load_existing_polar_for_update(p, &g, NULL);
+        fill(&g, 90, 10, 9.0);                       /* 5 min meilleures à 90°/10 kn */
+        static double res[PG_MAX_ANGLES][PG_MAX_SPEEDS];
+        compute_polar(&g, res, NULL);
+        static PolarData orig, out;
+        init_polar_data(&orig);
+        load_polar_file(p, &orig);
+        polar_build_stats_t st;
+        build_output_polar(&out, &g, res, &orig, &st);
+        CHECK(out.num_speeds == 4 && out.tws_values[2] == 25 && out.tws_values[3] == 60, "colonnes 0/10/25/60 conservées");
+        CHECK(out.num_angles == 3 && out.twa_values[1] == 52, "lignes 0/52/90 conservées");
+        int r52 = 1, r90 = 2, c10 = 1, c25 = 2, c60 = 3;
+        CHECK(APPROX(out.polar_data[r52][c25], 7.5, 1e-9) && APPROX(out.polar_data[r90][c25], 9.5, 1e-9),
+              "valeurs d'origine modifiées : %.2f / %.2f", out.polar_data[r52][c25], out.polar_data[r90][c25]);
+        CHECK(out.polar_data[r90][c60] == 0.0 && out.polar_data[r52][c60] == 0.0, "colonne de tempête perdue");
+        CHECK(APPROX(out.polar_data[r90][c10], 9.0, 1e-9), "case mise à jour : %.2f (9,00 attendu)", out.polar_data[r90][c10]);
+        CHECK(st.measured == 1 && st.kept == 5, "bilan : %d mesurées / %d reprises", st.measured, st.kept);
+        free_polar_grid(&g); g_unlink(p); g_free(p);
+    }
+
+    /* 10. Création : trou intérieur interpolé, trou extérieur laissé à 0, ligne 0° à zéro. */
+    {
+        static polar_grid_t g; init_polar_grid(&g);
+        fill(&g, 90, 8, 6.0); fill(&g, 90, 12, 8.0);   /* 90° : 8 et 12 kn, pas 10 */
+        fill(&g, 60, 10, 6.5);                          /* la colonne 10 kn existe par 60° */
+        fill(&g, 120, 14, 9.0);                         /* 120°/14 kn : colonne 14 */
+        static double res[PG_MAX_ANGLES][PG_MAX_SPEEDS];
+        compute_polar(&g, res, NULL);
+        static PolarData out;
+        polar_build_stats_t st;
+        build_output_polar(&out, &g, res, NULL, &st);
+        int c8 = col_of(&out, 8), c10 = col_of(&out, 10), c14 = col_of(&out, 14), r90 = 2, r60 = 1;
+        CHECK(out.twa_values[0] == 0 && out.polar_data[0][c10] == 0.0, "ligne 0° absente ou non nulle");
+        CHECK(APPROX(out.polar_data[r90][c10], 7.0, 1e-9), "90°/10 kn interpolé : %.2f (7,00 attendu)", out.polar_data[r90][c10]);
+        CHECK(out.polar_data[r60][c14] == 0.0 && out.polar_data[r60][c8] == 0.0,
+              "60° hors des mesures (8 et 14 kn) : %.2f / %.2f, 0 attendu", out.polar_data[r60][c8], out.polar_data[r60][c14]);
+        CHECK(st.filled >= 1 && st.empty >= 2, "bilan : %d interpolées, %d vides", st.filled, st.empty);
         free_polar_grid(&g);
     }
 

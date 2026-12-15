@@ -365,8 +365,8 @@ static const char PAGE[] =
 "const _fetch=window.fetch;window.fetch=async(...a)=>{const r=await _fetch(...a);if(r.status===401)location.href='/';return r;};\n"  /* session expirée -> connexion */
 "let lang=localStorage.getItem('lang')||((navigator.language||'fr').toLowerCase().startsWith('fr')?'fr':'en');\n"
 "let theme=localStorage.getItem('theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');\n"
-"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case'},\n"
-"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell'}};\n"
+"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case',cellsum:'cases : %m mesurées, %k reprises, %f interpolées, %e vides'},\n"
+"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell',cellsum:'cells: %m measured, %k kept, %f interpolated, %e empty'}};\n"
 "const T=k=>(L[lang]&&L[lang][k]!=null)?L[lang][k]:k;\n"
 "function i18n(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=T(e.dataset.i18n));document.documentElement.lang=lang;}\n"
 "const $=s=>document.querySelector(s);\n"
@@ -480,7 +480,7 @@ static const char PAGE[] =
 "$('#btnSave').onclick=async()=>{const r=await fetch('/api/save',{method:'POST',body:buildPol()});const d=await r.json().catch(()=>({}));if(d.ok){await load();renderTable();$('#dmsg').textContent='✓';}else $('#dmsg').textContent='✗';};\n"
 "async function doImport(upd){const paths=$('#imppaths').value.trim();if(!paths)return;$('#impmsg').textContent='…';\n"
 " const r=await fetch('/api/import?mode='+(upd?'update':'create'),{method:'POST',body:paths});const d=await r.json().catch(()=>({}));\n"
-" if(d.ok){$('#impmsg').textContent='✓ '+d.files+' fich., '+d.points+' pts → '+(d.saved.split('/').pop());await loadBoat();await load();renderTable();}else $('#impmsg').textContent='✗';}\n"
+" if(d.ok){$('#impmsg').textContent='✓ '+d.files+' fich., '+d.points+' pts → '+(d.saved.split('/').pop())+' · '+T('cellsum').replace('%m',d.measured).replace('%k',d.kept).replace('%f',d.filled).replace('%e',d.empty);await loadBoat();await load();renderTable();}else $('#impmsg').textContent='✗';}\n"
 "$('#btnCreate').onclick=()=>doImport(false);$('#btnUpdate').onclick=()=>doImport(true);\n"
 "$('#pctsel').innerHTML=[85,86,87,88,89,90,91,92,93,94,95].map(p=>'<option value='+p+'>P'+p+'</option>').join('');\n"
 "fetch('/api/percentile').then(r=>r.json()).then(d=>{$('#pctsel').value=d.p;}).catch(()=>{});\n"
@@ -1360,8 +1360,11 @@ static void live_save(void)
         for (int k = 0; k < g_ng; k++) {
             if (g_gadd[k] <= 0) continue;
             compute_polar(&g_grids[k], res, NULL);
-            load_polar_from_grid(&lp, &g_grids[k], res);
             char path[700]; snprintf(path, sizeof path, "%s/%s.pol", g_boat_dir, g_boat_config.polars[k].name);
+            static PolarData orig;
+            init_polar_data(&orig);
+            bool has_orig = load_polar_file(path, &orig);
+            build_output_polar(&lp, &g_grids[k], res, has_orig ? &orig : NULL, NULL);
             if (save_polar_file(path, &lp)) {
                 size_t l = strlen(names);
                 snprintf(names + l, sizeof names - l, "%s%s.pol", l ? ", " : "", g_boat_config.polars[k].name);
@@ -1492,7 +1495,11 @@ static void serve_import(int fd, char *body, int update)
     static double res[PG_MAX_ANGLES][PG_MAX_SPEEDS];
     static PolarData lp;
     compute_polar(&g, res, NULL);
-    load_polar_from_grid(&lp, &g, res);
+    static PolarData orig;
+    init_polar_data(&orig);
+    bool has_orig = update && g_npol > 0 && g_cur >= 0 && g_cur < g_npol && load_polar_file(g_pol_paths[g_cur], &orig);
+    polar_build_stats_t st;
+    build_output_polar(&lp, &g, res, has_orig ? &orig : NULL, &st);
 
     char path[700];
     if (update && g_npol > 0 && g_cur >= 0 && g_cur < g_npol) {
@@ -1516,8 +1523,9 @@ static void serve_import(int fd, char *body, int update)
     free_polar_grid(&g);
 
     char e[700], out[900]; json_escape(ok ? path : "", e, sizeof e);
-    snprintf(out, sizeof out, "{\"ok\":%s,\"files\":%d,\"points\":%d,\"saved\":\"%s\"}",
-             ok ? "true" : "false", files, total, e);
+    snprintf(out, sizeof out, "{\"ok\":%s,\"files\":%d,\"points\":%d,\"saved\":\"%s\","
+             "\"measured\":%d,\"kept\":%d,\"filled\":%d,\"empty\":%d}",
+             ok ? "true" : "false", files, total, e, st.measured, st.kept, st.filled, st.empty);
     send_text(fd, ok ? 200 : 400, ok ? "OK" : "Bad Request", "application/json", out);
 }
 

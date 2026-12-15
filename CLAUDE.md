@@ -106,7 +106,12 @@ accepted for scripts. 401 responses carry no `WWW-Authenticate` (it would open t
    **duration-weighted** (each point at the middle of its weight share, linear interpolation): a
    higher existing value yields to worse new data between ~8 and ~19 min of sustained data.
 5. **Output**: `.pol`, semicolon-separated; header `TWA\TWS;0;<tws…>` — the **TWS 0 column is
-   a sentinel**, always present and never displayed.
+   a sentinel**, always present and never displayed. Built by `build_output_polar()`: row 0° always
+   written at zero; with `orig` (update: import "Mettre à jour", live stop with routing) the existing
+   polar's grid and values are kept exactly where no bucket has `g_min_cell_seconds` of new data
+   (odd columns, 52° rows, zero storm column survive), new buckets outside its grid add rows/cols;
+   interior holes are interpolated (TWS first, then TWA, never from the 0° row), exterior ones stay 0.
+   `load_polar_from_grid()` = create mode (no orig).
 
 ### Update mode
 "Update" seeds the grid from the existing polar and adds the new data, then re-aggregates at

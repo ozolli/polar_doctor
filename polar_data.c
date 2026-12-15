@@ -100,44 +100,162 @@ void update_polar_from_grid(PolarData *data, double polar[PG_MAX_ANGLES][PG_MAX_
 }
 
 // Charger une polaire depuis la grille polar_generator directement en mémoire
-void load_polar_from_grid(PolarData *data, polar_grid_t *grid, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS]) {
-    (void)grid;
-    init_polar_data(data);
+// ---- Polaire à écrire ------------------------------------------------------------------
+enum { CK_UNKNOWN = 0, CK_FIXED, CK_DATA, CK_KEPT, CK_FILLED };
 
-    // Colonnes TWS et rangées TWA qui portent au moins une valeur. Une rangée ou une
-    // colonne entièrement vide n'est pas écrite : elle vaudrait 0 partout, ce que les
-    // logiciels de routage lisent comme « bateau arrêté » (ils interpolent sinon entre
-    // les voisines). Le seau TWS 0 (vent < 1 kn) n'est pas une mesure : la colonne 0 est
-    // toujours la sentinelle à zéro exigée par le format .pol.
-    int cols[MAX_SPEEDS], ncols = 0;
-    for (int speed = PG_SPEED_STEP; speed < PG_MAX_SPEEDS && ncols < MAX_SPEEDS - 1; speed += PG_SPEED_STEP)
-        for (int angle = 0; angle < PG_MAX_ANGLES; angle += PG_ANGLE_STEP)
-            if (polar[angle][speed] > 0) { cols[ncols++] = speed; break; }
+// Mesures nouvelles (hors valeurs reprises) suffisantes pour publier la case.
+static bool bucket_new(polar_grid_t *g, int a, int s) {
+    if (!g || a < 0 || a >= PG_MAX_ANGLES || s < 0 || s >= PG_MAX_SPEEDS) return false;
+    double w = 0;
+    for (data_point_t *p = g->points[a][s]; p; p = p->next) if (!p->seed) w += p->w;
+    return w >= g_min_cell_seconds;
+}
 
-    data->num_speeds = 0;
-    data->tws_values[data->num_speeds++] = 0;
-    for (int c = 0; c < ncols; c++) data->tws_values[data->num_speeds++] = cols[c];
+static void insert_sorted(int *v, int *n, int cap, int x) {
+    for (int i = 0; i < *n; i++) if (v[i] == x) return;
+    if (*n >= cap) return;
+    int i = *n;
+    while (i > 0 && v[i - 1] > x) { v[i] = v[i - 1]; i--; }
+    v[i] = x;
+    (*n)++;
+}
 
-    data->num_angles = 0;
-    for (int angle = 0; angle < PG_MAX_ANGLES && data->num_angles < MAX_ANGLES; angle += PG_ANGLE_STEP) {
-        int any = 0;
-        for (int c = 0; c < ncols && !any; c++) any = polar[angle][cols[c]] > 0;
-        if (!any) continue;
+static int find_index(const int *v, const int *present, int n, int x) {
+    for (int i = 0; i < n; i++) if ((!present || present[i]) && v[i] == x) return i;
+    return -1;
+}
 
-        int r = data->num_angles++;
-        data->twa_values[r] = angle;
-        data->twa_present[r] = 1;
-        data->polar_data[r][0] = 0.0;
-        snprintf(data->polar_data_str[r][0], sizeof data->polar_data_str[r][0], "0.00");
-        for (int c = 0; c < ncols; c++) {
-            double bsp = polar[angle][cols[c]];
-            data->polar_data[r][c + 1] = bsp;
-            snprintf(data->polar_data_str[r][c + 1], sizeof data->polar_data_str[r][c + 1], "%.2f", bsp);
-        }
+static bool near_value(const int *v, const int *present, int n, int x, int dist) {
+    for (int i = 0; i < n; i++) if ((!present || present[i]) && abs(v[i] - x) < dist) return true;
+    return false;
+}
+
+// Bilinéaire entre les seaux publiés qui encadrent (twa, tws) ; false si aucun.
+static bool bucket_bilinear(double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS], int twa, int tws, double *out) {
+    int a0 = twa / PG_ANGLE_STEP * PG_ANGLE_STEP, s0 = tws / PG_SPEED_STEP * PG_SPEED_STEP;
+    int a1 = (twa % PG_ANGLE_STEP) ? a0 + PG_ANGLE_STEP : a0, s1 = (tws % PG_SPEED_STEP) ? s0 + PG_SPEED_STEP : s0;
+    if (a1 >= PG_MAX_ANGLES) a1 = a0;
+    if (s1 >= PG_MAX_SPEEDS) s1 = s0;
+    double fa = (a1 > a0) ? (double)(twa - a0) / (a1 - a0) : 0, fs = (s1 > s0) ? (double)(tws - s0) / (s1 - s0) : 0;
+    int A[4] = { a0, a0, a1, a1 }, S[4] = { s0, s1, s0, s1 };
+    double W[4] = { (1 - fa) * (1 - fs), (1 - fa) * fs, fa * (1 - fs), fa * fs }, sum = 0, wsum = 0;
+    for (int k = 0; k < 4; k++)
+        if (W[k] > 0 && polar[A[k]][S[k]] > 0) { sum += W[k] * polar[A[k]][S[k]]; wsum += W[k]; }
+    if (wsum <= 0) return false;
+    *out = sum / wsum;
+    return true;
+}
+
+void build_output_polar(PolarData *out, polar_grid_t *grid, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS],
+                        const PolarData *orig, polar_build_stats_t *stats) {
+    if (orig && (orig->num_angles < 1 || orig->num_speeds < 2)) orig = NULL;
+    init_polar_data(out);
+
+    // Grille de sortie : colonne sentinelle 0 et ligne 0° toujours ; la grille de la polaire
+    // existante telle quelle ; plus les seaux de nouvelles mesures qu'elle ne couvre pas.
+    int cols[MAX_SPEEDS], nc = 0, rows[MAX_ANGLES], nr = 0;
+    insert_sorted(cols, &nc, MAX_SPEEDS, 0);
+    insert_sorted(rows, &nr, MAX_ANGLES, 0);
+    if (orig) {
+        for (int j = 0; j < orig->num_speeds; j++) insert_sorted(cols, &nc, MAX_SPEEDS, orig->tws_values[j]);
+        for (int i = 0; i < orig->num_angles; i++)
+            if (orig->twa_present[i]) insert_sorted(rows, &nr, MAX_ANGLES, orig->twa_values[i]);
+    }
+    for (int sp = PG_SPEED_STEP; sp < PG_MAX_SPEEDS; sp += PG_SPEED_STEP) {
+        bool has = false;
+        for (int a = 0; a < PG_MAX_ANGLES && !has; a += PG_ANGLE_STEP)
+            has = polar[a][sp] > 0 && (!orig || bucket_new(grid, a, sp));
+        if (has && !(orig && near_value(orig->tws_values, NULL, orig->num_speeds, sp, PG_SPEED_STEP)))
+            insert_sorted(cols, &nc, MAX_SPEEDS, sp);
+    }
+    for (int a = PG_ANGLE_STEP; a < PG_MAX_ANGLES; a += PG_ANGLE_STEP) {
+        bool has = false;
+        for (int sp = PG_SPEED_STEP; sp < PG_MAX_SPEEDS && !has; sp += PG_SPEED_STEP)
+            has = polar[a][sp] > 0 && (!orig || bucket_new(grid, a, sp));
+        if (has && !(orig && near_value(orig->twa_values, orig->twa_present, orig->num_angles, a, PG_ANGLE_STEP)))
+            insert_sorted(rows, &nr, MAX_ANGLES, a);
     }
 
-    data->modified = TRUE;
-    data->filename[0] = '\0';  // Pas encore sauvegardé
+    static unsigned char kind[MAX_ANGLES][MAX_SPEEDS];
+    static double v[MAX_ANGLES][MAX_SPEEDS];
+    for (int i = 0; i < nr; i++) for (int j = 0; j < nc; j++) {
+        int r = rows[i], c = cols[j];
+        double x = 0;
+        kind[i][j] = CK_UNKNOWN;
+        if (r == 0 || c == 0) { kind[i][j] = CK_FIXED; v[i][j] = 0; continue; }
+        int a0 = r / PG_ANGLE_STEP * PG_ANGLE_STEP, s0 = c / PG_SPEED_STEP * PG_SPEED_STEP;
+        int a1 = (r % PG_ANGLE_STEP) ? a0 + PG_ANGLE_STEP : a0, s1 = (c % PG_SPEED_STEP) ? s0 + PG_SPEED_STEP : s0;
+        bool newd = !orig || bucket_new(grid, a0, s0) || bucket_new(grid, a0, s1)
+                          || bucket_new(grid, a1, s0) || bucket_new(grid, a1, s1);
+        int oi = orig ? find_index(orig->twa_values, orig->twa_present, orig->num_angles, r) : -1;
+        int oj = orig ? find_index(orig->tws_values, NULL, orig->num_speeds, c) : -1;
+        if (oi >= 0 && oj >= 0 && !newd) {               // pas de nouvelle mesure : valeur existante exacte
+            x = orig->polar_data[oi][oj]; kind[i][j] = CK_KEPT;
+        } else if (newd && bucket_bilinear(polar, r, c, &x)) {
+            kind[i][j] = CK_DATA;
+        } else if (oi >= 0 && oj >= 0) {
+            x = orig->polar_data[oi][oj]; kind[i][j] = CK_KEPT;
+        } else if (orig && r >= orig->twa_values[0] && c <= orig->tws_values[orig->num_speeds - 1]) {
+            // ligne ou colonne ajoutée : valeur lue dans la polaire existante, si elle la couvre
+            int last = orig->num_angles - 1;
+            while (last > 0 && !orig->twa_present[last]) last--;
+            if (r <= orig->twa_values[last]) { x = interpolate_polar_bsp((PolarData *)orig, r, c); kind[i][j] = CK_KEPT; }
+        }
+        v[i][j] = x;
+    }
+
+    // Trous intérieurs : interpolation entre deux cases connues, d'abord le long du vent (même
+    // angle), puis le long de l'angle (même vent), sans s'appuyer sur la ligne 0°. Au-delà de
+    // la dernière case connue, rien n'est inventé : la case reste à 0.
+    #define KNOWN(i, j) (kind[i][j] == CK_DATA || kind[i][j] == CK_KEPT || kind[i][j] == CK_FILLED)
+    for (int i = 1; i < nr; i++) for (int j = 1; j < nc; j++) {
+        if (kind[i][j] != CK_UNKNOWN) continue;
+        int jl = j - 1, jr = j + 1;
+        while (jl >= 1 && !KNOWN(i, jl)) jl--;
+        while (jr < nc && !KNOWN(i, jr)) jr++;
+        if (jl >= 1 && jr < nc) {
+            double f = (double)(cols[j] - cols[jl]) / (cols[jr] - cols[jl]);
+            v[i][j] = v[i][jl] + (v[i][jr] - v[i][jl]) * f; kind[i][j] = CK_FILLED;
+        }
+    }
+    for (int j = 1; j < nc; j++) for (int i = 1; i < nr; i++) {
+        if (kind[i][j] != CK_UNKNOWN) continue;
+        int il = i - 1, ih = i + 1;
+        while (il >= 1 && !KNOWN(il, j)) il--;
+        while (ih < nr && !KNOWN(ih, j)) ih++;
+        if (il >= 1 && ih < nr) {
+            double f = (double)(rows[i] - rows[il]) / (rows[ih] - rows[il]);
+            v[i][j] = v[il][j] + (v[ih][j] - v[il][j]) * f; kind[i][j] = CK_FILLED;
+        }
+    }
+    #undef KNOWN
+
+    polar_build_stats_t st = { 0, 0, 0, 0 };
+    out->num_speeds = nc;
+    for (int j = 0; j < nc; j++) out->tws_values[j] = cols[j];
+    out->num_angles = nr;
+    for (int i = 0; i < nr; i++) {
+        out->twa_values[i] = rows[i];
+        out->twa_present[i] = 1;
+        for (int j = 0; j < nc; j++) {
+            out->polar_data[i][j] = v[i][j];
+            snprintf(out->polar_data_str[i][j], sizeof out->polar_data_str[i][j], "%.2f", v[i][j]);
+            if (i == 0 || j == 0) continue;
+            switch (kind[i][j]) {
+            case CK_DATA: st.measured++; break;
+            case CK_KEPT: st.kept++; break;
+            case CK_FILLED: st.filled++; break;
+            default: st.empty++; break;
+            }
+        }
+    }
+    if (stats) *stats = st;
+    out->modified = TRUE;
+    out->filename[0] = '\0';
+}
+
+void load_polar_from_grid(PolarData *data, polar_grid_t *grid, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS]) {
+    build_output_polar(data, grid, polar, NULL, NULL);
 }
 
 // Convertir l'index de la combo box vers l'index réel dans tws_values[]

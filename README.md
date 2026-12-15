@@ -53,9 +53,10 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
 ### Construire une polaire
 - ✅ Import de logs **NMEA0183** et **NMEA2000 YDRAW** (.nmea, .log, .txt) et de bases **VDR SQLite**
   (.db) de qtVlm
-- ✅ **Créer** une polaire neuve, ou **Mettre à jour** une polaire existante : l'existant et les
-  nouvelles données sont ré-agrégés, la polaire peut monter **ou** baisser (utile pour ramener
-  une polaire théorique VPP à la réalité du bateau)
+- ✅ **Créer** une polaire neuve, ou **Mettre à jour** une polaire existante : sa grille et ses
+  valeurs sont conservées là où il n'y a pas de nouvelles mesures, les cases mesurées peuvent
+  monter **ou** baisser (utile pour ramener une polaire théorique VPP à la réalité du bateau)
+- ✅ Polaire écrite **sans faux zéros** : ligne 0° à zéro, trous intérieurs interpolés
 - ✅ Agrégation par **percentile** (P85–P95, défaut P90) pondéré par la durée, sur des cases de
   5° × 2 nœuds : on vise la performance *atteignable*, pas la moyenne. Une case n'est publiée
   qu'après **5 minutes de navigation tenue** (réglable de 1 à 10 min) ; à la mise à jour, une

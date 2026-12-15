@@ -5,6 +5,18 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 ## [Non publié]
 
 ### Modifié
+- 🗺️ **Mise à jour sur la grille d'origine.** « Mettre à jour » et l'arrêt d'une capture live
+  repartent de la polaire existante telle quelle : ses colonnes (25, 35 nœuds…), ses angles
+  (52°…), sa colonne de tempête à zéro et ses valeurs sont conservés partout où il n'y a pas
+  5 minutes de nouvelles mesures ; seules les cases nouvellement mesurées changent, et des
+  colonnes ou lignes sont ajoutées là où la grille n'en avait pas. Avant, tout était recalé
+  sur la grille de 2 nœuds × 5° (25 → 26 nœuds, 52° → 50°) et les zéros voulus étaient perdus.
+- 🕳️ **Cases vides** : un trou entre deux cases connues est interpolé (le long du vent, puis
+  de l'angle) au lieu d'être écrit `0.00`, que les logiciels de routage lisent comme « bateau
+  arrêté ». Au-delà de la dernière case connue, rien n'est inventé. Le message d'import donne le
+  bilan : cases mesurées, reprises, interpolées, vides.
+- ⛔ **Ligne 0° toujours écrite, à zéro** (vent debout), pour que le routage ne prolonge pas
+  la vitesse du premier angle mesuré dans le lit du vent.
 - 📏 **Durée minimale par case : 5 minutes de navigation tenue** (au lieu de 3 points, qui
   pouvaient représenter 3 secondes). Réglable de 1 à 10 minutes dans l'onglet Données, à côté
   du percentile. Le percentile est désormais **pondéré par la durée** que représente chaque

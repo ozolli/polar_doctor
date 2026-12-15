@@ -274,6 +274,12 @@ void compute_polar(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEED
 void load_polar_from_memory(PolarData *data, polar_grid_t *grid);
 double interpolate_bsp(double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS], double twa, double tws);
 void update_polar_from_grid(PolarData *data, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS]);
+typedef struct { int measured, kept, filled, empty; } polar_build_stats_t;
+// Polaire à écrire depuis la grille agrégée. orig = polaire existante (mise à jour) ou NULL :
+// sa grille (colonnes impaires, colonne de tempête à zéro…) et ses valeurs sont conservées là où
+// il n'y a pas de nouvelles mesures. Ligne 0° toujours à zéro ; trous intérieurs interpolés.
+void build_output_polar(PolarData *out, polar_grid_t *grid, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS],
+                        const PolarData *orig, polar_build_stats_t *stats);
 void load_polar_from_grid(PolarData *data, polar_grid_t *grid, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS]);
 int combo_index_to_tws_index(PolarData *data, int combo_idx);
 int tws_default_to_index(PolarData *data);
