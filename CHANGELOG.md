@@ -5,6 +5,14 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 ## [Non publié]
 
 ### Modifié
+- 📏 **Durée minimale par case : 5 minutes de navigation tenue** (au lieu de 3 points, qui
+  pouvaient représenter 3 secondes). Réglable de 1 à 10 minutes dans l'onglet Données, à côté
+  du percentile. Le percentile est désormais **pondéré par la durée** que représente chaque
+  point (10 s pour un point tenu, une minute pour un VDR à une ligne par minute).
+- 🔁 **Mise à jour d'une polaire** : une case existante garde sa valeur tant que les nouvelles
+  mesures n'atteignent pas la durée minimale ; ensuite, si elles sont meilleures elle monte, si
+  elles sont moins bonnes elle descend progressivement entre ~8 et ~19 minutes de mesures (avant :
+  la valeur existante comptait pour 5 points et était oubliée en moins d'une minute de NMEA).
 - 📉 **Vitesse tenue plutôt que pointes de vitesse.** Chaque point de la polaire est
   désormais la **moyenne de la dernière minute**, un toutes les 10 s, en capture live comme
   à l'import (VDR horodatés, fichiers YDRAW, logs NMEA avec `RMC`). Une mesure instantanée

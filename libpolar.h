@@ -50,6 +50,7 @@
 // Agrégation : percentile de la BSP retenu par cellule (90 = P90 par défaut).
 #define DEFAULT_POLAR_PERCENTILE 90
 extern int g_polar_percentile;
+extern int g_min_cell_seconds;   // durée minimale de mesures pour publier une case (défaut MIN_CELL_SECONDS)
 
 // Lissage glissant à l'import NMEA (moyenne mobile sur N points complets).
 #define NMEA_SMOOTH_WINDOW 10
@@ -158,8 +159,19 @@ void nmea_smoother_push(nmea_smoother_t *s, double twa, double tws, double bsp,
 
 typedef struct data_point {
     double bsp;
+    float w;          // durée de navigation représentée (s) : 10 s pour un point tenu
+    bool seed;        // valeur reprise de la polaire existante (mise à jour)
     struct data_point *next;
 } data_point_t;
+
+// Durée minimale de mesures pour publier une case, et poids d'une valeur de la polaire
+// existante. Une case nouvelle exige MIN_CELL_SECONDS ; une case existante garde sa valeur
+// tant que les nouvelles mesures n'atteignent pas MIN_CELL_SECONDS, puis le percentile est
+// pondéré par la durée : une valeur existante plus haute que les nouvelles mesures cède
+// progressivement entre ~4 et ~9 × SEED_SECONDS de mesures tenues (8 à 19 min).
+#define MIN_CELL_SECONDS 300.0
+#define SEED_SECONDS     120.0
+#define RAW_POINT_SECONDS 1.0   // log NMEA sans heure : un point ≈ une mesure du loch
 
 typedef struct {
     data_point_t *points[PG_MAX_ANGLES][PG_MAX_SPEEDS];
@@ -244,7 +256,8 @@ typedef struct { uint8_t buf[512]; size_t n; int state, prev; } actisense_rx_t;
 void actisense_rx_reset(actisense_rx_t *r);
 bool actisense_rx_byte(actisense_rx_t *r, uint8_t c, int *pgn, const uint8_t **data, int *len);
 size_t actisense_startup_frame(uint8_t *out, size_t cap);
-void add_data_point(polar_grid_t *grid, double twa, double tws, double bsp);
+void add_data_point(polar_grid_t *grid, double twa, double tws, double bsp);   // poids RAW_POINT_SECONDS
+void add_data_point_w(polar_grid_t *grid, double twa, double tws, double bsp, double seconds, bool seed);
 double aggregate_cell(data_point_t *head);
 double get_polar_value(polar_grid_t *grid, int angle, int speed);
 int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext *progress);

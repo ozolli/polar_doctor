@@ -6,6 +6,7 @@
 #include "libpolar.h"
 
 int g_polar_percentile = DEFAULT_POLAR_PERCENTILE;
+int g_min_cell_seconds = (int)MIN_CELL_SECONDS;
 BoatConfig g_boat_config;
 char g_boat_config_path[BOAT_PATH_LEN] = "";
 polar_router_t *g_polar_router = NULL;

@@ -2,6 +2,7 @@
  * (import.c, polar_data.c). Lancer : make test */
 #include "libpolar.h"
 static int fails = 0;
+#define APPROX(a, b, e) (fabs((a) - (b)) < (e))
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("ÉCHEC l.%d : ", __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 
 static char *write_tmp(const char *name, const char *text) {
@@ -12,9 +13,9 @@ static char *write_tmp(const char *name, const char *text) {
     return path;
 }
 
-/* Grille où chaque case (angle, vent) listée reçoit 3 points à la vitesse donnée. */
+/* Case (angle, vent) remplie de 5 minutes de points tenus (30 x 10 s) à la vitesse donnée. */
 static void fill(polar_grid_t *g, int twa, int tws, double bsp) {
-    for (int k = 0; k < 3; k++) add_data_point(g, twa, tws, bsp);
+    for (int k = 0; k < 30; k++) add_data_point_w(g, twa, tws, bsp, SUSTAIN_STEP, false);
 }
 
 static int col_of(PolarData *p, int tws) {
@@ -24,7 +25,7 @@ static int col_of(PolarData *p, int tws) {
 
 int main(void) {
     /* 1. Ensemencement : le format écrit par Polar Doctor (';'), les tabulations et le
-     *    CRLF donnent le même nombre de points (4 cases x 5 copies). */
+     *    CRLF donnent le même résultat (4 cases, une valeur reprise chacune). */
     const char *variants[][2] = {
         { "pd_seed_semicolon.pol", "TWA\\TWS;0;6;10\n45;0.00;5.00;6.00\n90;0.00;6.50;7.50\n" },
         { "pd_seed_tab.pol",       "TWA\\TWS\t0\t6\t10\n45\t0.00\t5.00\t6.00\n90\t0.00\t6.50\t7.50\n" },
@@ -34,7 +35,7 @@ int main(void) {
         static polar_grid_t g; init_polar_grid(&g);
         char *p = write_tmp(variants[v][0], variants[v][1]);
         CHECK(load_existing_polar_for_update(p, &g, NULL), "%s : lecture", variants[v][0]);
-        CHECK(g.point_count == 20, "%s : %d points ensemencés (20 attendus)", variants[v][0], g.point_count);
+        CHECK(g.point_count == 4, "%s : %d points ensemencés (4 attendus)", variants[v][0], g.point_count);
         CHECK(aggregate_cell(g.points[90][10]) > 7.49 && aggregate_cell(g.points[90][10]) < 7.51,
               "%s : case 90°/10 kn = %.2f", variants[v][0], aggregate_cell(g.points[90][10]));
         free_polar_grid(&g); g_unlink(p); g_free(p);
@@ -90,6 +91,52 @@ int main(void) {
               "colonnes : %d (0, 8, 12 attendues)", pd.num_speeds);
         CHECK(pd.num_angles == 2 && pd.twa_values[0] == 60 && pd.twa_values[1] == 90,
               "rangées : %d (60, 90 attendues)", pd.num_angles);
+        free_polar_grid(&g);
+    }
+
+    /* 5. Durée minimale : une case nouvelle n'est publiée qu'à 5 minutes de mesures. */
+    {
+        static polar_grid_t g; init_polar_grid(&g);
+        for (int k = 0; k < 29; k++) add_data_point_w(&g, 90, 12, 7.0, SUSTAIN_STEP, false);
+        CHECK(aggregate_cell(g.points[90][12]) == 0.0, "case de 290 s publiée");
+        add_data_point_w(&g, 90, 12, 7.0, SUSTAIN_STEP, false);
+        CHECK(APPROX(aggregate_cell(g.points[90][12]), 7.0, 1e-9), "case de 300 s non publiée");
+        free_polar_grid(&g);
+    }
+
+    /* 6. Case existante (8 kn) et nouvelles mesures moins bonnes (6 kn) : inchangée avant
+     *    5 min, puis cède progressivement, et disparaît vers 19 min (P90 pondéré). */
+    {
+        double got[4]; int mins[4] = { 3, 7, 10, 20 };
+        for (int m = 0; m < 4; m++) {
+            static polar_grid_t g; init_polar_grid(&g);
+            add_data_point_w(&g, 90, 12, 8.0, SEED_SECONDS, true);
+            for (int k = 0; k < mins[m] * 6; k++) add_data_point_w(&g, 90, 12, 6.0, SUSTAIN_STEP, false);
+            got[m] = aggregate_cell(g.points[90][12]);
+            free_polar_grid(&g);
+        }
+        CHECK(APPROX(got[0], 8.0, 1e-9), "3 min : %.2f (8,00 attendu, mesures trop courtes)", got[0]);
+        CHECK(APPROX(got[1], 8.0, 1e-9), "7 min : %.2f (8,00 attendu, valeur existante encore dominante)", got[1]);
+        CHECK(got[2] > 6.0 && got[2] < 8.0, "10 min : %.2f (entre 6 et 8 attendu)", got[2]);
+        CHECK(APPROX(got[3], 6.0, 1e-9), "20 min : %.2f (6,00 attendu)", got[3]);
+    }
+
+    /* 7. Case existante (8 kn) et nouvelles mesures meilleures (9 kn) : monte dès 5 min. */
+    {
+        static polar_grid_t g; init_polar_grid(&g);
+        add_data_point_w(&g, 90, 12, 8.0, SEED_SECONDS, true);
+        for (int k = 0; k < 30; k++) add_data_point_w(&g, 90, 12, 9.0, SUSTAIN_STEP, false);
+        CHECK(APPROX(aggregate_cell(g.points[90][12]), 9.0, 1e-9), "5 min meilleures : %.2f (9,00 attendu)",
+              aggregate_cell(g.points[90][12]));
+        free_polar_grid(&g);
+    }
+
+    /* 8. Percentile pondéré, poids égaux : 1..10 kn -> P90 = 9,5 (milieu entre 9 et 10). */
+    {
+        static polar_grid_t g; init_polar_grid(&g);
+        for (int k = 1; k <= 10; k++) add_data_point_w(&g, 90, 12, k, 30.0, false);
+        CHECK(APPROX(aggregate_cell(g.points[90][12]), 9.5, 1e-9), "P90 pondéré : %.2f (9,50 attendu)",
+              aggregate_cell(g.points[90][12]));
         free_polar_grid(&g);
     }
 

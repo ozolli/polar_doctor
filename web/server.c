@@ -350,7 +350,7 @@ static const char PAGE[] =
 "<div style='margin:.2em 0 .8em;padding:.5em;border:1px solid var(--border);border-radius:6px'>\n"
 "<b data-i18n='import'>Import fichiers</b><br>\n"
 "<textarea id='imppaths' rows='2' placeholder='/chemin/nav.nmea (un par ligne)' style='width:100%;background:var(--inbg);color:var(--fg);border:1px solid var(--border);border-radius:4px'></textarea>\n"
-"<button class='hbtn' id='btnCreate' data-i18n='create1'>Créer</button> <button class='hbtn' id='btnUpdate' data-i18n='update1'>Mettre à jour</button> <label class=sl data-i18n-title='pcthint' style='margin-left:.6em'>Percentile <select id='pctsel'></select></label> <span id='impmsg' style='font-size:.85em;color:var(--muted)'></span></div>\n"
+"<button class='hbtn' id='btnCreate' data-i18n='create1'>Créer</button> <button class='hbtn' id='btnUpdate' data-i18n='update1'>Mettre à jour</button> <label class=sl style='margin-left:.6em'>Percentile <select id='pctsel'></select></label> <label class=sl style='margin-left:.6em'><span data-i18n='mincell'>Durée min. par case</span> <select id='minsel'></select></label> <span id='impmsg' style='font-size:.85em;color:var(--muted)'></span></div>\n"
 "<div id='dtable' style='overflow:auto'></div></div>\n"
 "<div id='mvmg' style='display:none;padding:1em'><div id='vmgtable' style='overflow:auto'></div></div>\n"
 "<div id='mcfg' style='display:none;padding:1em;max-width:900px'>\n"
@@ -365,8 +365,8 @@ static const char PAGE[] =
 "const _fetch=window.fetch;window.fetch=async(...a)=>{const r=await _fetch(...a);if(r.status===401)location.href='/';return r;};\n"  /* session expirée -> connexion */
 "let lang=localStorage.getItem('lang')||((navigator.language||'fr').toLowerCase().startsWith('fr')?'fr':'en');\n"
 "let theme=localStorage.getItem('theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');\n"
-"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue'},\n"
-"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute'}};\n"
+"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case'},\n"
+"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell'}};\n"
 "const T=k=>(L[lang]&&L[lang][k]!=null)?L[lang][k]:k;\n"
 "function i18n(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=T(e.dataset.i18n));document.documentElement.lang=lang;}\n"
 "const $=s=>document.querySelector(s);\n"
@@ -485,6 +485,9 @@ static const char PAGE[] =
 "$('#pctsel').innerHTML=[85,86,87,88,89,90,91,92,93,94,95].map(p=>'<option value='+p+'>P'+p+'</option>').join('');\n"
 "fetch('/api/percentile').then(r=>r.json()).then(d=>{$('#pctsel').value=d.p;}).catch(()=>{});\n"
 "$('#pctsel').onchange=e=>fetch('/api/percentile?p='+e.target.value);\n"
+"$('#minsel').innerHTML=[1,2,5,10].map(m=>'<option value='+(m*60)+'>'+m+' min</option>').join('');\n"
+"fetch('/api/mincell').then(r=>r.json()).then(d=>{$('#minsel').value=d.s;}).catch(()=>{});\n"
+"$('#minsel').onchange=e=>fetch('/api/mincell?s='+e.target.value);\n"
 "let CFG=null;\n"
 "const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\"/g,'&quot;');\n"
 "async function loadCfg(){try{CFG=await fetch('/api/config').then(r=>r.json());}catch(e){CFG=null;}renderCfg();}\n"
@@ -555,7 +558,8 @@ static const char PAGE[] =
 "<p>Le nuage gris montre les points bruts, le point rouge la mesure courante, et la courbe se construit sous vos yeux. À l'<b>arrêt</b>, chaque polaire alimentée est enregistrée.</p>\n"
 "<h3>Comment c'est calculé</h3>\n"
 "<ul>\n"
-"<li>les points sont groupés par cases de 5° (TWA) et 2 nœuds (TWS), minimum 3 points par case</li>\n"
+"<li>chaque point est la <b>moyenne de la dernière minute</b> (un toutes les 10 s) : vagues et surfs ne gonflent pas la polaire ; la minute qui suit un virement, un empannage ou un trou de données n’est pas comptée</li>\n"
+"<li>les points sont groupés par cases de 5° (TWA) et 2 nœuds (TWS) ; une case n’est publiée qu’après <b>5 minutes de navigation tenue</b> (réglable de 1 à 10 min dans l’onglet <b>Données</b>). Une case déjà présente dans la polaire garde sa valeur tant que les nouvelles mesures n’atteignent pas cette durée</li>\n"
 "<li>on retient un <b>percentile élevé</b> (P90 par défaut, réglable de P85 à P95 dans l’onglet <b>Données</b>) : la performance <i>atteignable</i>, pas la moyenne</li>\n"
 "<li>le STW est lissé puis débruité par comparaison au SOG (les sauts du loch sont rejetés)</li>\n"
 "<li>les points sous moteur sont exclus</li>\n"
@@ -606,7 +610,8 @@ static const char PAGE[] =
 "<p>The grey cloud shows raw points, the red dot the current measurement, and the curve builds up as you sail. On <b>Stop</b>, every polar that received data is saved.</p>\n"
 "<h3>How it is computed</h3>\n"
 "<ul>\n"
-"<li>points are grouped into 5° (TWA) and 2 kn (TWS) buckets, minimum 3 points per bucket</li>\n"
+"<li>each point is the <b>average of the last minute</b> (one every 10 s): waves and surfing do not inflate the polar; the minute after a tack, a gybe or a data gap is not counted</li>\n"
+"<li>points are grouped into 5° (TWA) and 2 kn (TWS) buckets; a bucket is published only after <b>5 minutes of steady sailing</b> (adjustable from 1 to 10 min in the <b>Data</b> tab). A bucket already in the polar keeps its value until the new measurements reach that duration</li>\n"
 "<li>a <b>high percentile</b> is kept (P90 by default, adjustable P85–P95 in the <b>Data</b> tab): <i>achievable</i> performance, not the average</li>\n"
 "<li>STW is smoothed then denoised against SOG (log spikes are rejected)</li>\n"
 "<li>points under engine are excluded</li>\n"
@@ -1140,7 +1145,7 @@ static void live_reset(void)
 /* Range un point tenu (moyenne de la minute) : routage multi-polaires si actif (toutes
  * les polaires dont les critères matchent l'état courant), sinon grille unique. Le nuage
  * et le compteur reflètent la polaire AFFICHÉE (g_disp). Ignoré si moteur embrayé. */
-static void live_add(double twa, double tws, double bsp)
+static void live_add(double twa, double tws, double bsp, double secs)
 {
     if (g_live_moteur) return;
     if (twa < 0 || twa > 180 || tws < 0 || tws > 70 || bsp < 0 || bsp > 50) return;  /* = filtre add_data_point */
@@ -1148,11 +1153,11 @@ static void live_add(double twa, double tws, double bsp)
     if (g_routing) {
         for (int k = 0; k < g_ng; k++)
             if (polar_def_matches(&g_boat_config.polars[k], g_cur_main, g_cur_head, g_cur_sea)) {
-                add_data_point(&g_grids[k], twa, tws, bsp); g_gadd[k]++;
+                add_data_point_w(&g_grids[k], twa, tws, bsp, secs, false); g_gadd[k]++;
                 if (k == g_disp) disp_hit = 1;
             }
     } else {
-        add_data_point(&g_grids[0], twa, tws, bsp); g_gadd[0]++; disp_hit = 1;
+        add_data_point_w(&g_grids[0], twa, tws, bsp, secs, false); g_gadd[0]++; disp_hit = 1;
     }
     if (!disp_hit) return;
     g_lpt[g_lpt_head][0] = (float)twa; g_lpt[g_lpt_head][1] = (float)bsp;
@@ -1167,9 +1172,9 @@ static void live_sample(double t, int side, double twa, double tws, double stw, 
     if (twa < 0 || twa > 180 || tws < 0 || tws > 70 || stw < 0 || stw > 50) return;
     g_cur_twa = twa; g_cur_bsp = stw; g_cur_tws = tws;
     if (g_live_moteur) { sustain_reset(&g_lsus); return; }   /* minute moteur : ne compte pas */
-    if (!sustained) { live_add(twa, tws, stw); return; }     /* VDR à une ligne par minute */
+    if (!sustained) { live_add(twa, tws, stw, g_vdr_step > 0 ? fmin(g_vdr_step, 120.0) : SUSTAIN_STEP); return; }  /* VDR à une ligne par minute */
     double out[3];
-    if (sustain_push(&g_lsus, t, side, twa, tws, stw, out)) live_add(out[0], out[1], out[2]);
+    if (sustain_push(&g_lsus, t, side, twa, tws, stw, out)) live_add(out[0], out[1], out[2], SUSTAIN_STEP);
 }
 
 /* Un point TWA+TWS+STW complet dans g_lnmea : même pipeline que process_nmea_file (lissé). */
@@ -1371,7 +1376,7 @@ static void live_save(void)
         char dir[512] = ".";
         if (g_npol > 0) {
             int i = (g_cur >= 0 && g_cur < g_npol) ? g_cur : 0;
-            snprintf(dir, sizeof dir, "%s", g_pol_paths[i]);
+            g_strlcpy(dir, g_pol_paths[i], sizeof dir);
             char *sl = last_sep(dir); if (sl) *sl = 0; else snprintf(dir, sizeof dir, ".");
         }
         time_t t = time(NULL); struct tm tmv; local_tm(t, &tmv);
@@ -1744,6 +1749,12 @@ static void handle_client(int fd)
         serve_boat(fd);
     else if (strcmp(path, "/api/boats") == 0)
         serve_boats(fd);
+    else if (strncmp(path, "/api/mincell", 12) == 0) {      /* ?s=60..1800 : durée min. par case, sinon lit */
+        const char *q = strstr(path, "s=");
+        if (q) { int v = atoi(q + 2); if (v >= 60 && v <= 1800) g_min_cell_seconds = v; }
+        char o[32]; snprintf(o, sizeof o, "{\"s\":%d}", g_min_cell_seconds);
+        send_text(fd, 200, "OK", "application/json", o);
+    }
     else if (strncmp(path, "/api/percentile", 15) == 0) {   /* ?p=85..95 : règle, sinon lit */
         const char *q = strstr(path, "p=");
         if (q) { int p = atoi(q + 2); if (p >= 85 && p <= 95) g_polar_percentile = p; }

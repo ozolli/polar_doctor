@@ -97,8 +97,14 @@ accepted for scripts. 401 responses carry no `WWW-Authenticate` (it would open t
    - Engine filter (VDR): `RPM > 0` excluded, except while the comment holds the charge
      keyword (engine in neutral); live capture uses the Engine button instead.
 3. **Grid bucketing**: TWA 5° buckets, TWS 2 kn buckets; raw points kept in linked lists.
-4. **Aggregation** (`aggregate_cell()`): minimum 3 points per cell; keeps percentile
-   `g_polar_percentile` (default P90, P85–P95) to target achievable rather than average speed.
+4. **Aggregation** (`aggregate_cell()`): each `data_point_t` carries the sailing time it
+   represents (`w`: 10 s per sustained point, row interval for 1-row/min VDRs, 1 s for NMEA without
+   RMC) and a `seed` flag (value taken from the existing .pol on update, weight `SEED_SECONDS`).
+   A new cell is published only with ≥ `g_min_cell_seconds` (default 300 s, `/api/mincell`, 1–10 min
+   in the Data tab); a seeded cell keeps its value until new data reach that duration, then the
+   percentile is computed over all points. Percentile `g_polar_percentile` (default P90, P85–P95) is
+   **duration-weighted** (each point at the middle of its weight share, linear interpolation): a
+   higher existing value yields to worse new data between ~8 and ~19 min of sustained data.
 5. **Output**: `.pol`, semicolon-separated; header `TWA\TWS;0;<tws…>` — the **TWS 0 column is
    a sentinel**, always present and never displayed.
 

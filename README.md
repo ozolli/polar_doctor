@@ -56,8 +56,10 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
 - ✅ **Créer** une polaire neuve, ou **Mettre à jour** une polaire existante : l'existant et les
   nouvelles données sont ré-agrégés, la polaire peut monter **ou** baisser (utile pour ramener
   une polaire théorique VPP à la réalité du bateau)
-- ✅ Agrégation par **percentile** (P85–P95, défaut P90) sur des cases de 5° × 2 nœuds, minimum
-  3 points par case : on vise la performance *atteignable*, pas la moyenne
+- ✅ Agrégation par **percentile** (P85–P95, défaut P90) pondéré par la durée, sur des cases de
+  5° × 2 nœuds : on vise la performance *atteignable*, pas la moyenne. Une case n'est publiée
+  qu'après **5 minutes de navigation tenue** (réglable de 1 à 10 min) ; à la mise à jour, une
+  case existante garde sa valeur tant que les nouvelles mesures n'atteignent pas cette durée
 - ✅ **Vitesse tenue** : chaque point est la moyenne de la dernière minute, un toutes les 10 s
   (live, VDR, YDRAW, NMEA avec `RMC`) — les vagues et les surfs ne gonflent pas la polaire ; la
   minute qui suit un virement, un empannage ou un changement de voilure n'est pas comptée

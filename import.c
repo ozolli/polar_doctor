@@ -349,7 +349,11 @@ bool parse_nmea_sentence(const char *sentence, nmea_data_t *data) {
 }
 
 void add_data_point(polar_grid_t *grid, double twa, double tws, double bsp) {
-    if (twa < 0 || twa > 180 || tws < 0 || tws > 70 || bsp < 0 || bsp > 50) return;
+    add_data_point_w(grid, twa, tws, bsp, RAW_POINT_SECONDS, false);
+}
+
+void add_data_point_w(polar_grid_t *grid, double twa, double tws, double bsp, double seconds, bool seed) {
+    if (twa < 0 || twa > 180 || tws < 0 || tws > 70 || bsp < 0 || bsp > 50 || !(seconds > 0)) return;
 
     int angle_bucket = round_to_bucket(twa, PG_ANGLE_STEP);
     int speed_bucket = round_to_bucket(tws, PG_SPEED_STEP);
@@ -359,6 +363,8 @@ void add_data_point(polar_grid_t *grid, double twa, double tws, double bsp) {
     if (!point) return;
 
     point->bsp = bsp;
+    point->w = (float)seconds;
+    point->seed = seed;
     point->next = grid->points[angle_bucket][speed_bucket];
     grid->points[angle_bucket][speed_bucket] = point;
 
@@ -373,31 +379,52 @@ void add_data_point(polar_grid_t *grid, double twa, double tws, double bsp) {
 // Garde-fou anti-bruit : minimum 3 points, sinon 0. Le percentile élevé ignore
 // naturellement le bas de distribution (faseyement, virements, ralentissements)
 // sans qu'on ait à le rogner explicitement.
+typedef struct { double v, w; } wpoint_t;
+static int wpoint_cmp(const void *a, const void *b) {
+    double x = ((const wpoint_t *)a)->v, y = ((const wpoint_t *)b)->v;
+    return (x > y) - (x < y);
+}
+
+// Percentile g_polar_percentile pondéré par la durée : chaque point occupe une part de
+// l'axe proportionnelle à son poids, placé au milieu de sa part ; interpolation linéaire.
+static double weighted_percentile(wpoint_t *p, int n) {
+    double W = 0;
+    for (int i = 0; i < n; i++) W += p[i].w;
+    if (n == 0 || W <= 0) return 0.0;
+    qsort(p, n, sizeof *p, wpoint_cmp);
+    double target = g_polar_percentile / 100.0, cum = 0, prev_x = 0, prev_v = p[0].v;
+    for (int i = 0; i < n; i++) {
+        double x = (cum + p[i].w / 2) / W;
+        if (target <= x) {
+            if (i == 0) return p[0].v;
+            return prev_v + (p[i].v - prev_v) * (target - prev_x) / (x - prev_x);
+        }
+        cum += p[i].w; prev_x = x; prev_v = p[i].v;
+    }
+    return p[n - 1].v;
+}
+
+// Valeur publiée d'une case (0 = non publiée) :
+//  - case nouvelle : au moins g_min_cell_seconds de mesures (5 min par défaut), sinon 0 ;
+//  - case existante (valeur reprise du .pol) : sa valeur tant que les nouvelles mesures
+//    n'atteignent pas g_min_cell_seconds, puis percentile pondéré de l'ensemble.
 double aggregate_cell(data_point_t *head) {
-    int count = 0;
-    for (data_point_t *tmp = head; tmp; tmp = tmp->next) count++;
-    if (count < 3) return 0.0;
+    int n = 0, nseed = 0;
+    double w_new = 0;
+    for (data_point_t *p = head; p; p = p->next) {
+        n++;
+        if (p->seed) nseed++; else w_new += p->w;
+    }
+    bool mature = w_new >= g_min_cell_seconds;
+    if (!mature && nseed == 0) return 0.0;
 
-    double *speeds = malloc(count * sizeof(double));
-    if (!speeds) return 0.0;
-
-    int i = 0;
-    for (data_point_t *tmp = head; tmp; tmp = tmp->next) speeds[i++] = tmp->bsp;
-
-    for (int a = 0; a < count - 1; a++)
-        for (int b = a + 1; b < count; b++)
-            if (speeds[a] > speeds[b]) {
-                double tmp = speeds[a]; speeds[a] = speeds[b]; speeds[b] = tmp;
-            }
-
-    // Percentile par interpolation linéaire entre les deux échantillons encadrants
-    double pos = (g_polar_percentile / 100.0) * (count - 1);
-    int lo = (int)pos;
-    double frac = pos - lo;
-    double result = (lo + 1 < count) ? speeds[lo] * (1.0 - frac) + speeds[lo + 1] * frac
-                                     : speeds[lo];
-
-    free(speeds);
+    wpoint_t *pts = malloc((size_t)n * sizeof *pts);
+    if (!pts) return 0.0;
+    int k = 0;
+    for (data_point_t *p = head; p; p = p->next)
+        if (mature || p->seed) pts[k++] = (wpoint_t){ p->bsp, p->w };
+    double result = weighted_percentile(pts, k);
+    free(pts);
     return result;
 }
 
@@ -687,7 +714,9 @@ int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext 
                 continue;
 
             double twa = current_data.twa, tws = current_data.tws, bsp = current_data.bsp;
+            double secs = RAW_POINT_SECONDS;
             if (nmea_clock_fresh(&current_data)) {
+                secs = SUSTAIN_STEP;
                 // Fichier horodaté (RMC, YDRAW) : vitesse tenue sur la minute (sustain_push).
                 double out[3];
                 if (!sustain_push(&sus, current_data.clock, current_data.side, twa, tws, bsp, out))
@@ -704,12 +733,12 @@ int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext 
                 // va que dans les polaires sans contrainte (critères « tout »).
                 for (int k = 0; k < g_polar_router->n; k++)
                     if (polar_def_matches(&g_polar_router->defs[k], "", "", ""))
-                        add_data_point(&g_polar_router->grids[k], twa, tws, bsp);
+                        add_data_point_w(&g_polar_router->grids[k], twa, tws, bsp, secs, false);
                 data_count++;
                 continue;
             }
 
-            add_data_point(grid, twa, tws, bsp);
+            add_data_point_w(grid, twa, tws, bsp, secs, false);
             data_count++;
         }
     }
@@ -832,7 +861,10 @@ int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *
     static sustain_t sus;   // vitesse tenue sur la minute (colonne TIME), ~50 Ko : hors pile
     sustain_reset(&sus);
     // Moyenne sur la minute seulement si la cadence le permet (10 s : oui ; 60 s : non).
-    bool sustained = has_time && vdr_median_step(db) <= SUSTAIN_GAP;
+    double step = has_time ? vdr_median_step(db) : 0.0;
+    bool sustained = has_time && step <= SUSTAIN_GAP;
+    // Durée représentée par un point : 10 s s'il est tenu, sinon l'intervalle entre lignes.
+    double secs = sustained ? SUSTAIN_STEP : (step > 0 ? fmin(step, 120.0) : SUSTAIN_STEP);
 
     while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
         double twa_raw = sqlite3_column_double(stmt, 0);
@@ -917,12 +949,12 @@ int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *
             // Routage : ranger le point dans chaque polaire dont les critères matchent.
             for (int k = 0; k < g_polar_router->n; k++)
                 if (polar_def_matches(&g_polar_router->defs[k], cur_main, cur_head, cur_sea))
-                    add_data_point(&g_polar_router->grids[k], twa, tws, stw);
+                    add_data_point_w(&g_polar_router->grids[k], twa, tws, stw, secs, false);
             data_count++;
             continue;
         }
 
-        add_data_point(grid, twa, tws, stw);
+        add_data_point_w(grid, twa, tws, stw, secs, false);
         data_count++;
     }
 
@@ -980,11 +1012,8 @@ bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid, Pr
         int angle = atoi(token);
         for (int i = 0; i < num_speeds && (token = strtok_r(NULL, sep, &save)) != NULL; i++) {
             double bsp = atof(token);
-            if (bsp > 0.1 && speeds[i] > 0) {
-                for (int j = 0; j < 5; j++) {
-                    add_data_point(grid, angle, speeds[i], bsp);
-                }
-            }
+            if (bsp > 0.1 && speeds[i] > 0)
+                add_data_point_w(grid, angle, speeds[i], bsp, SEED_SECONDS, true);
         }
     }
 
