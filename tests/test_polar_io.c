@@ -15,7 +15,7 @@ static char *write_tmp(const char *name, const char *text) {
 
 /* Case (angle, vent) remplie de 5 minutes de points tenus (30 x 10 s) à la vitesse donnée. */
 static void fill(polar_grid_t *g, int twa, int tws, double bsp) {
-    for (int k = 0; k < 30; k++) add_data_point_w(g, twa, tws, bsp, SUSTAIN_STEP, false);
+    for (int k = 0; k < 30; k++) add_data_point_w(g, twa, tws, bsp, SUSTAIN_STEP, false, 0);
 }
 
 static int col_of(PolarData *p, int tws) {
@@ -97,9 +97,9 @@ int main(void) {
     /* 5. Durée minimale : une case nouvelle n'est publiée qu'à 5 minutes de mesures. */
     {
         static polar_grid_t g; init_polar_grid(&g);
-        for (int k = 0; k < 29; k++) add_data_point_w(&g, 90, 12, 7.0, SUSTAIN_STEP, false);
+        for (int k = 0; k < 29; k++) add_data_point_w(&g, 90, 12, 7.0, SUSTAIN_STEP, false, 0);
         CHECK(aggregate_cell(g.points[90][12]) == 0.0, "case de 290 s publiée");
-        add_data_point_w(&g, 90, 12, 7.0, SUSTAIN_STEP, false);
+        add_data_point_w(&g, 90, 12, 7.0, SUSTAIN_STEP, false, 0);
         CHECK(APPROX(aggregate_cell(g.points[90][12]), 7.0, 1e-9), "case de 300 s non publiée");
         free_polar_grid(&g);
     }
@@ -110,8 +110,8 @@ int main(void) {
         double got[4]; int mins[4] = { 3, 7, 10, 20 };
         for (int m = 0; m < 4; m++) {
             static polar_grid_t g; init_polar_grid(&g);
-            add_data_point_w(&g, 90, 12, 8.0, SEED_SECONDS, true);
-            for (int k = 0; k < mins[m] * 6; k++) add_data_point_w(&g, 90, 12, 6.0, SUSTAIN_STEP, false);
+            add_data_point_w(&g, 90, 12, 8.0, SEED_SECONDS, true, 0);
+            for (int k = 0; k < mins[m] * 6; k++) add_data_point_w(&g, 90, 12, 6.0, SUSTAIN_STEP, false, 0);
             got[m] = aggregate_cell(g.points[90][12]);
             free_polar_grid(&g);
         }
@@ -124,8 +124,8 @@ int main(void) {
     /* 7. Case existante (8 kn) et nouvelles mesures meilleures (9 kn) : monte dès 5 min. */
     {
         static polar_grid_t g; init_polar_grid(&g);
-        add_data_point_w(&g, 90, 12, 8.0, SEED_SECONDS, true);
-        for (int k = 0; k < 30; k++) add_data_point_w(&g, 90, 12, 9.0, SUSTAIN_STEP, false);
+        add_data_point_w(&g, 90, 12, 8.0, SEED_SECONDS, true, 0);
+        for (int k = 0; k < 30; k++) add_data_point_w(&g, 90, 12, 9.0, SUSTAIN_STEP, false, 0);
         CHECK(APPROX(aggregate_cell(g.points[90][12]), 9.0, 1e-9), "5 min meilleures : %.2f (9,00 attendu)",
               aggregate_cell(g.points[90][12]));
         free_polar_grid(&g);
@@ -134,7 +134,7 @@ int main(void) {
     /* 8. Percentile pondéré, poids égaux : 1..10 kn -> P90 = 9,5 (milieu entre 9 et 10). */
     {
         static polar_grid_t g; init_polar_grid(&g);
-        for (int k = 1; k <= 10; k++) add_data_point_w(&g, 90, 12, k, 30.0, false);
+        for (int k = 1; k <= 10; k++) add_data_point_w(&g, 90, 12, k, 30.0, false, 0);
         CHECK(APPROX(aggregate_cell(g.points[90][12]), 9.5, 1e-9), "P90 pondéré : %.2f (9,50 attendu)",
               aggregate_cell(g.points[90][12]));
         free_polar_grid(&g);
@@ -184,6 +184,20 @@ int main(void) {
         CHECK(out.polar_data[r60][c14] == 0.0 && out.polar_data[r60][c8] == 0.0,
               "60° hors des mesures (8 et 14 kn) : %.2f / %.2f, 0 attendu", out.polar_data[r60][c8], out.polar_data[r60][c14]);
         CHECK(st.filled >= 1 && st.empty >= 2, "bilan : %d interpolées, %d vides", st.filled, st.empty);
+        free_polar_grid(&g);
+    }
+
+    /* 11. Bâbord / tribord : 5 min de chaque bord dans la même case, tribord 0,6 kn plus rapide. */
+    {
+        static polar_grid_t g; init_polar_grid(&g);
+        for (int k = 0; k < 30; k++) add_data_point_w(&g, 90, 12, 7.0, SUSTAIN_STEP, false, -1);
+        for (int k = 0; k < 30; k++) add_data_point_w(&g, 90, 12, 7.6, SUSTAIN_STEP, false, 1);
+        for (int k = 0; k < 20; k++) add_data_point_w(&g, 60, 12, 6.0, SUSTAIN_STEP, false, -1);  /* un seul bord */
+        for (int k = 0; k < 40; k++) add_data_point_w(&g, 60, 12, 6.0, SUSTAIN_STEP, false, 1);
+        side_report_t r;
+        side_compare(&g, &r);
+        CHECK(r.cells == 1 && r.big == 1 && APPROX(r.median, 0.6, 1e-9) && r.worst_twa == 90 && r.worst_tws == 12,
+              "bords : %d cases, médiane %+.2f, pire %d°/%d", r.cells, r.median, r.worst_twa, r.worst_tws);
         free_polar_grid(&g);
     }
 

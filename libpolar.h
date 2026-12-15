@@ -161,6 +161,7 @@ typedef struct data_point {
     double bsp;
     float w;          // durée de navigation représentée (s) : 10 s pour un point tenu
     bool seed;        // valeur reprise de la polaire existante (mise à jour)
+    signed char side; // bord : +1 tribord, -1 bâbord, 0 inconnu (comparaison des bords)
     struct data_point *next;
 } data_point_t;
 
@@ -257,7 +258,11 @@ void actisense_rx_reset(actisense_rx_t *r);
 bool actisense_rx_byte(actisense_rx_t *r, uint8_t c, int *pgn, const uint8_t **data, int *len);
 size_t actisense_startup_frame(uint8_t *out, size_t cap);
 void add_data_point(polar_grid_t *grid, double twa, double tws, double bsp);   // poids RAW_POINT_SECONDS
-void add_data_point_w(polar_grid_t *grid, double twa, double tws, double bsp, double seconds, bool seed);
+void add_data_point_w(polar_grid_t *grid, double twa, double tws, double bsp, double seconds, bool seed, int side);
+// Comparaison bâbord / tribord : P90 de chaque bord, case par case, là où chaque bord a au
+// moins g_min_cell_seconds de mesures. diff = tribord − bâbord (nœuds).
+typedef struct { int cells, big; double median, worst; int worst_twa, worst_tws; } side_report_t;
+void side_compare(polar_grid_t *grid, side_report_t *r);
 double aggregate_cell(data_point_t *head);
 double get_polar_value(polar_grid_t *grid, int angle, int speed);
 int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext *progress);

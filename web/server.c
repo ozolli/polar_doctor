@@ -365,8 +365,8 @@ static const char PAGE[] =
 "const _fetch=window.fetch;window.fetch=async(...a)=>{const r=await _fetch(...a);if(r.status===401)location.href='/';return r;};\n"  /* session expirée -> connexion */
 "let lang=localStorage.getItem('lang')||((navigator.language||'fr').toLowerCase().startsWith('fr')?'fr':'en');\n"
 "let theme=localStorage.getItem('theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');\n"
-"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case',cellsum:'cases : %m mesurées, %k reprises, %f interpolées, %e vides'},\n"
-"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell',cellsum:'cells: %m measured, %k kept, %f interpolated, %e empty'}};\n"
+"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case',cellsum:'cases : %m mesurées, %k reprises, %f interpolées, %e vides',sides:'tribord − bâbord : %m nœud en médiane sur %n cases comparables (%b à plus de 0,5 nœud ; pire : %w)'},\n"
+"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell',cellsum:'cells: %m measured, %k kept, %f interpolated, %e empty',sides:'starboard − port: %m kn median over %n comparable cells (%b above 0.5 kn; worst: %w)'}};\n"
 "const T=k=>(L[lang]&&L[lang][k]!=null)?L[lang][k]:k;\n"
 "function i18n(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=T(e.dataset.i18n));document.documentElement.lang=lang;}\n"
 "const $=s=>document.querySelector(s);\n"
@@ -450,6 +450,7 @@ static const char PAGE[] =
 "async function pollLive(){try{LIVE=await fetch('/api/live').then(r=>r.json());}catch(e){LIVE=null;}\n"
 " if(LIVE&&LIVE.on){let t='● live · '+LIVE.count+' pts'+(LIVE.cur?(' · TWA '+Math.round(LIVE.cur[0])+'° · BS '+LIVE.cur[1].toFixed(2)):'');\n"
 "  if(!LIVE.count)t+=' · '+T('firstmin');\n"
+"  if(LIVE.sides&&LIVE.sides.cells&&Math.abs(LIVE.sides.median)>=0.3)t+=' · ⚠ '+sidesText(LIVE.sides);\n"
 "  if(LIVE.routing&&!LIVE.dmatch)t+=' · ⚠ '+T('nomatch')+(LIVE.nmatch?(' '+T('nmatch1').replace('%n',LIVE.nmatch)):'');\n"
 "  $('#lvinfo').textContent=t;}\n"
 " else $('#lvinfo').textContent=(LIVE&&LIVE.err)?('⚠ '+LIVE.err):(LIVE&&LIVE.saved)?('✓ '+LIVE.saved.split('/').pop()):'';\n"
@@ -478,9 +479,11 @@ static const char PAGE[] =
 "$('#btnAddTws').onclick=()=>{const v=parseInt(prompt('TWS (kn)'),10);if(isNaN(v)||v<=0||P.tws.includes(v))return;let i=0;while(i<P.tws.length&&P.tws[i]<v)i++;P.tws.splice(i,0,v);P.bsp.forEach(r=>r.splice(i,0,0));renderTable();};\n"
 "function buildPol(){let s='TWA\\\\TWS;0;'+P.tws.join(';')+'\\n';P.twa.forEach((a,ai)=>{s+=a+';0.00';P.tws.forEach((t,k)=>{s+=';'+((P.bsp[ai]&&P.bsp[ai][k]!=null)?+P.bsp[ai][k]:0).toFixed(2);});s+='\\n';});return s;}\n"
 "$('#btnSave').onclick=async()=>{const r=await fetch('/api/save',{method:'POST',body:buildPol()});const d=await r.json().catch(()=>({}));if(d.ok){await load();renderTable();$('#dmsg').textContent='✓';}else $('#dmsg').textContent='✗';};\n"
+"function sidesText(x){if(!x||!x.cells)return '';const f=v=>(v>0?'+':'')+v.toFixed(2).replace('.',lang==='fr'?',':'.');\n"
+" return T('sides').replace('%n',x.cells).replace('%m',f(x.median)).replace('%b',x.big).replace('%w',x.worst[0]+'°/'+x.worst[1]+' '+T('kn')+' '+f(x.worst[2]));}\n"
 "async function doImport(upd){const paths=$('#imppaths').value.trim();if(!paths)return;$('#impmsg').textContent='…';\n"
 " const r=await fetch('/api/import?mode='+(upd?'update':'create'),{method:'POST',body:paths});const d=await r.json().catch(()=>({}));\n"
-" if(d.ok){$('#impmsg').textContent='✓ '+d.files+' fich., '+d.points+' pts → '+(d.saved.split('/').pop())+' · '+T('cellsum').replace('%m',d.measured).replace('%k',d.kept).replace('%f',d.filled).replace('%e',d.empty);await loadBoat();await load();renderTable();}else $('#impmsg').textContent='✗';}\n"
+" if(d.ok){$('#impmsg').textContent='✓ '+d.files+' fich., '+d.points+' pts → '+(d.saved.split('/').pop())+' · '+T('cellsum').replace('%m',d.measured).replace('%k',d.kept).replace('%f',d.filled).replace('%e',d.empty)+(d.sides&&d.sides.cells?' · '+sidesText(d.sides):'');await loadBoat();await load();renderTable();}else $('#impmsg').textContent='✗';}\n"
 "$('#btnCreate').onclick=()=>doImport(false);$('#btnUpdate').onclick=()=>doImport(true);\n"
 "$('#pctsel').innerHTML=[85,86,87,88,89,90,91,92,93,94,95].map(p=>'<option value='+p+'>P'+p+'</option>').join('');\n"
 "fetch('/api/percentile').then(r=>r.json()).then(d=>{$('#pctsel').value=d.p;}).catch(()=>{});\n"
@@ -554,7 +557,7 @@ static const char PAGE[] =
 "</ul>\n"
 "<h3>Capture live</h3>\n"
 "<p>Carte <b>Live</b> : choisissez la source — <b>UDP</b> (port d'écoute), <b>TCP</b> (hôte:port) ou <b>VDR qtVlm</b> (chemin du .db) ou <b>Actisense NGX-1</b> (port série : <code>/dev/ttyUSB0</code>, <code>COM3</code>, <code>@230400</code> pour changer de débit ; passerelle en mode Transfer) — puis <b>Démarrer</b>. En UDP/TCP, le format est reconnu tout seul : <b>NMEA 0183</b> ou <b>NMEA 2000</b> au format texte YDRAW (n2k-mux port 2700, passerelles Yacht Devices).</p>\n"
-"<p>Réglez en direct l'état du bateau (grand-voile, voile d'avant, état de mer) : chaque point est routé vers <b>toutes</b> les polaires dont les critères correspondent. Si l'état ne correspond à <b>aucune</b> polaire, rien n'est enregistré — le compteur reste à 0 et la carte Live l'indique. Le compteur et le nuage ne montrent que la polaire <b>affichée</b>. Chaque point est la <b>moyenne de la dernière minute</b>, un toutes les 10 s : les vagues et les surfs ne gonflent pas la polaire. La minute qui suit un virement, un empannage, un changement de voilure ou un trou de données n'est pas comptée. Le bouton <b>Moteur</b> suspend l'enregistrement quand l'hélice est embrayée.</p>\n"
+"<p>Réglez en direct l'état du bateau (grand-voile, voile d'avant, état de mer) : chaque point est routé vers <b>toutes</b> les polaires dont les critères correspondent. Si l'état ne correspond à <b>aucune</b> polaire, rien n'est enregistré — le compteur reste à 0 et la carte Live l'indique. Le compteur et le nuage ne montrent que la polaire <b>affichée</b>. Chaque point est la <b>moyenne de la dernière minute</b>, un toutes les 10 s : les vagues et les surfs ne gonflent pas la polaire. La minute qui suit un virement, un empannage, un changement de voilure ou un trou de données n'est pas comptée. Quand une case a 5 minutes de mesures <b>de chaque bord</b>, la carte compare tribord et bâbord : un écart systématique trahit souvent un défaut d'étalonnage de l'angle du vent (upwash) ou un loch décentré, mais peut aussi venir d'un courant ou d'une mer différents d'un bord à l'autre. Le bouton <b>Moteur</b> suspend l'enregistrement quand l'hélice est embrayée.</p>\n"
 "<p>Le nuage gris montre les points bruts, le point rouge la mesure courante, et la courbe se construit sous vos yeux. À l'<b>arrêt</b>, chaque polaire alimentée est enregistrée.</p>\n"
 "<h3>Comment c'est calculé</h3>\n"
 "<ul>\n"
@@ -606,7 +609,7 @@ static const char PAGE[] =
 "</ul>\n"
 "<h3>Live capture</h3>\n"
 "<p><b>Live</b> card: choose the source — <b>UDP</b> (listening port), <b>TCP</b> (host:port) or <b>qtVlm VDR</b> (path to the .db) or <b>Actisense NGX-1</b> (serial port: <code>/dev/ttyUSB0</code>, <code>COM3</code>, <code>@230400</code> to change the baud rate; gateway in Transfer mode) — then <b>Start</b>. Over UDP/TCP the format is detected automatically: <b>NMEA 0183</b> or <b>NMEA 2000</b> as YDRAW text (n2k-mux port 2700, Yacht Devices gateways).</p>\n"
-"<p>Set the boat state live (mainsail, headsail, sea state): every point is routed to <b>all</b> the polars whose criteria match. If the state matches <b>no</b> polar, nothing is recorded — the counter stays at 0 and the Live card says so. Counter and scatter only show the <b>displayed</b> polar. Each point is the <b>average of the last minute</b>, one every 10 s, so waves and surfing do not inflate the polar. The minute after a tack, a gybe, a sail change or a data gap is not counted. The <b>Engine</b> button suspends recording while the propeller is engaged.</p>\n"
+"<p>Set the boat state live (mainsail, headsail, sea state): every point is routed to <b>all</b> the polars whose criteria match. If the state matches <b>no</b> polar, nothing is recorded — the counter stays at 0 and the Live card says so. Counter and scatter only show the <b>displayed</b> polar. Each point is the <b>average of the last minute</b>, one every 10 s, so waves and surfing do not inflate the polar. The minute after a tack, a gybe, a sail change or a data gap is not counted. When a cell has 5 minutes of data <b>on each tack</b>, the card compares starboard and port: a systematic difference often betrays a wind-angle calibration error (upwash) or an off-centre log, but may also come from different current or sea state on each tack. The <b>Engine</b> button suspends recording while the propeller is engaged.</p>\n"
 "<p>The grey cloud shows raw points, the red dot the current measurement, and the curve builds up as you sail. On <b>Stop</b>, every polar that received data is saved.</p>\n"
 "<h3>How it is computed</h3>\n"
 "<ul>\n"
@@ -1145,7 +1148,7 @@ static void live_reset(void)
 /* Range un point tenu (moyenne de la minute) : routage multi-polaires si actif (toutes
  * les polaires dont les critères matchent l'état courant), sinon grille unique. Le nuage
  * et le compteur reflètent la polaire AFFICHÉE (g_disp). Ignoré si moteur embrayé. */
-static void live_add(double twa, double tws, double bsp, double secs)
+static void live_add(double twa, double tws, double bsp, double secs, int side)
 {
     if (g_live_moteur) return;
     if (twa < 0 || twa > 180 || tws < 0 || tws > 70 || bsp < 0 || bsp > 50) return;  /* = filtre add_data_point */
@@ -1153,11 +1156,11 @@ static void live_add(double twa, double tws, double bsp, double secs)
     if (g_routing) {
         for (int k = 0; k < g_ng; k++)
             if (polar_def_matches(&g_boat_config.polars[k], g_cur_main, g_cur_head, g_cur_sea)) {
-                add_data_point_w(&g_grids[k], twa, tws, bsp, secs, false); g_gadd[k]++;
+                add_data_point_w(&g_grids[k], twa, tws, bsp, secs, false, side); g_gadd[k]++;
                 if (k == g_disp) disp_hit = 1;
             }
     } else {
-        add_data_point_w(&g_grids[0], twa, tws, bsp, secs, false); g_gadd[0]++; disp_hit = 1;
+        add_data_point_w(&g_grids[0], twa, tws, bsp, secs, false, side); g_gadd[0]++; disp_hit = 1;
     }
     if (!disp_hit) return;
     g_lpt[g_lpt_head][0] = (float)twa; g_lpt[g_lpt_head][1] = (float)bsp;
@@ -1172,9 +1175,9 @@ static void live_sample(double t, int side, double twa, double tws, double stw, 
     if (twa < 0 || twa > 180 || tws < 0 || tws > 70 || stw < 0 || stw > 50) return;
     g_cur_twa = twa; g_cur_bsp = stw; g_cur_tws = tws;
     if (g_live_moteur) { sustain_reset(&g_lsus); return; }   /* minute moteur : ne compte pas */
-    if (!sustained) { live_add(twa, tws, stw, g_vdr_step > 0 ? fmin(g_vdr_step, 120.0) : SUSTAIN_STEP); return; }  /* VDR à une ligne par minute */
+    if (!sustained) { live_add(twa, tws, stw, g_vdr_step > 0 ? fmin(g_vdr_step, 120.0) : SUSTAIN_STEP, side); return; }  /* VDR à une ligne par minute */
     double out[3];
-    if (sustain_push(&g_lsus, t, side, twa, tws, stw, out)) live_add(out[0], out[1], out[2], SUSTAIN_STEP);
+    if (sustain_push(&g_lsus, t, side, twa, tws, stw, out)) live_add(out[0], out[1], out[2], SUSTAIN_STEP, g_lsus.side);
 }
 
 /* Un point TWA+TWS+STW complet dans g_lnmea : même pipeline que process_nmea_file (lissé). */
@@ -1409,6 +1412,10 @@ static void serve_live(int fd)
                 }
         APP("\"routing\":%s,\"nmatch\":%d,\"dmatch\":%s,",
             g_routing ? "true" : "false", nmatch, dmatch ? "true" : "false");
+        side_report_t sr;
+        side_compare(&g_grids[g_disp], &sr);
+        APP("\"sides\":{\"cells\":%d,\"big\":%d,\"median\":%.2f,\"worst\":[%d,%d,%.2f]},",
+            sr.cells, sr.big, sr.median, sr.worst_twa, sr.worst_tws, sr.worst);
     }
     {   /* VDR qtVlm proposé par défaut, seulement s'il existe : ~/.qtVlm/vdrs/vdr.db
          * (Linux), ou le dossier vdrs de l'installation qtVlm sous Windows
@@ -1500,6 +1507,8 @@ static void serve_import(int fd, char *body, int update)
     bool has_orig = update && g_npol > 0 && g_cur >= 0 && g_cur < g_npol && load_polar_file(g_pol_paths[g_cur], &orig);
     polar_build_stats_t st;
     build_output_polar(&lp, &g, res, has_orig ? &orig : NULL, &st);
+    side_report_t sides;
+    side_compare(&g, &sides);
 
     char path[700];
     if (update && g_npol > 0 && g_cur >= 0 && g_cur < g_npol) {
@@ -1524,8 +1533,10 @@ static void serve_import(int fd, char *body, int update)
 
     char e[700], out[900]; json_escape(ok ? path : "", e, sizeof e);
     snprintf(out, sizeof out, "{\"ok\":%s,\"files\":%d,\"points\":%d,\"saved\":\"%s\","
-             "\"measured\":%d,\"kept\":%d,\"filled\":%d,\"empty\":%d}",
-             ok ? "true" : "false", files, total, e, st.measured, st.kept, st.filled, st.empty);
+             "\"measured\":%d,\"kept\":%d,\"filled\":%d,\"empty\":%d,"
+             "\"sides\":{\"cells\":%d,\"big\":%d,\"median\":%.2f,\"worst\":[%d,%d,%.2f]}}",
+             ok ? "true" : "false", files, total, e, st.measured, st.kept, st.filled, st.empty,
+             sides.cells, sides.big, sides.median, sides.worst_twa, sides.worst_tws, sides.worst);
     send_text(fd, ok ? 200 : 400, ok ? "OK" : "Bad Request", "application/json", out);
 }
 

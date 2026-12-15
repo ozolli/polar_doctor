@@ -349,10 +349,10 @@ bool parse_nmea_sentence(const char *sentence, nmea_data_t *data) {
 }
 
 void add_data_point(polar_grid_t *grid, double twa, double tws, double bsp) {
-    add_data_point_w(grid, twa, tws, bsp, RAW_POINT_SECONDS, false);
+    add_data_point_w(grid, twa, tws, bsp, RAW_POINT_SECONDS, false, 0);
 }
 
-void add_data_point_w(polar_grid_t *grid, double twa, double tws, double bsp, double seconds, bool seed) {
+void add_data_point_w(polar_grid_t *grid, double twa, double tws, double bsp, double seconds, bool seed, int side) {
     if (twa < 0 || twa > 180 || tws < 0 || tws > 70 || bsp < 0 || bsp > 50 || !(seconds > 0)) return;
 
     int angle_bucket = round_to_bucket(twa, PG_ANGLE_STEP);
@@ -365,6 +365,7 @@ void add_data_point_w(polar_grid_t *grid, double twa, double tws, double bsp, do
     point->bsp = bsp;
     point->w = (float)seconds;
     point->seed = seed;
+    point->side = (signed char)(side > 0 ? 1 : side < 0 ? -1 : 0);
     point->next = grid->points[angle_bucket][speed_bucket];
     grid->points[angle_bucket][speed_bucket] = point;
 
@@ -426,6 +427,43 @@ double aggregate_cell(data_point_t *head) {
     double result = weighted_percentile(pts, k);
     free(pts);
     return result;
+}
+
+// Comparaison bâbord / tribord (voir libpolar.h). Un écart systématique entre les bords
+// trahit souvent un défaut d'étalonnage de l'angle du vent (upwash) ou un loch décentré.
+void side_compare(polar_grid_t *grid, side_report_t *r) {
+    static double diffs[PG_MAX_ANGLES * PG_MAX_SPEEDS / (PG_ANGLE_STEP * PG_SPEED_STEP) + 64];
+    int nd = 0;
+    *r = (side_report_t){ 0, 0, 0.0, 0.0, 0, 0 };
+    for (int a = 0; a < PG_MAX_ANGLES; a += PG_ANGLE_STEP)
+        for (int sp = 0; sp < PG_MAX_SPEEDS; sp += PG_SPEED_STEP) {
+            int n = 0;
+            double w[2] = { 0, 0 };
+            for (data_point_t *p = grid->points[a][sp]; p; p = p->next) {
+                n++;
+                if (!p->seed && p->side) w[p->side > 0] += p->w;
+            }
+            if (w[0] < g_min_cell_seconds || w[1] < g_min_cell_seconds) continue;
+            wpoint_t *pts = malloc((size_t)n * sizeof *pts);
+            if (!pts) continue;
+            double p90[2];
+            for (int sd = 0; sd < 2; sd++) {
+                int k = 0;
+                for (data_point_t *p = grid->points[a][sp]; p; p = p->next)
+                    if (!p->seed && (p->side > 0) == sd && p->side) pts[k++] = (wpoint_t){ p->bsp, p->w };
+                p90[sd] = weighted_percentile(pts, k);
+            }
+            free(pts);
+            double d = p90[1] - p90[0];
+            if (nd < (int)(sizeof diffs / sizeof diffs[0])) diffs[nd++] = d;
+            if (fabs(d) > 0.5) r->big++;
+            if (fabs(d) > fabs(r->worst)) { r->worst = d; r->worst_twa = a; r->worst_tws = sp; }
+        }
+    r->cells = nd;
+    if (nd) {
+        for (int x = 1; x < nd; x++) { double v = diffs[x]; int y = x - 1; while (y >= 0 && diffs[y] > v) { diffs[y + 1] = diffs[y]; y--; } diffs[y + 1] = v; }
+        r->median = (nd % 2) ? diffs[nd / 2] : (diffs[nd / 2 - 1] + diffs[nd / 2]) / 2;
+    }
 }
 
 double get_polar_value(polar_grid_t *grid, int angle, int speed) {
@@ -715,6 +753,7 @@ int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext 
 
             double twa = current_data.twa, tws = current_data.tws, bsp = current_data.bsp;
             double secs = RAW_POINT_SECONDS;
+            int side = current_data.side;
             if (nmea_clock_fresh(&current_data)) {
                 secs = SUSTAIN_STEP;
                 // Fichier horodaté (RMC, YDRAW) : vitesse tenue sur la minute (sustain_push).
@@ -722,6 +761,7 @@ int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext 
                 if (!sustain_push(&sus, current_data.clock, current_data.side, twa, tws, bsp, out))
                     continue;
                 twa = out[0]; tws = out[1]; bsp = out[2];
+                side = sus.side;                       // bord de la minute moyennée
             } else if (NMEA_SMOOTH_WINDOW > 1) {
                 // Sans horloge : lissage sur les NMEA_SMOOTH_WINDOW derniers points.
                 nmea_smoother_push(&smoother, current_data.twa, current_data.tws,
@@ -733,12 +773,12 @@ int process_nmea_file(const char *filename, polar_grid_t *grid, ProgressContext 
                 // va que dans les polaires sans contrainte (critères « tout »).
                 for (int k = 0; k < g_polar_router->n; k++)
                     if (polar_def_matches(&g_polar_router->defs[k], "", "", ""))
-                        add_data_point_w(&g_polar_router->grids[k], twa, tws, bsp, secs, false);
+                        add_data_point_w(&g_polar_router->grids[k], twa, tws, bsp, secs, false, side);
                 data_count++;
                 continue;
             }
 
-            add_data_point_w(grid, twa, tws, bsp, secs, false);
+            add_data_point_w(grid, twa, tws, bsp, secs, false, side);
             data_count++;
         }
     }
@@ -943,18 +983,19 @@ int process_vdr_file(const char *filename, polar_grid_t *grid, ProgressContext *
             double out[3];
             if (!sustain_push(&sus, (double)t, side, twa, tws, stw, out)) continue;
             twa = out[0]; tws = out[1]; stw = out[2];
+            side = sus.side;
         }
 
         if (g_polar_router) {
             // Routage : ranger le point dans chaque polaire dont les critères matchent.
             for (int k = 0; k < g_polar_router->n; k++)
                 if (polar_def_matches(&g_polar_router->defs[k], cur_main, cur_head, cur_sea))
-                    add_data_point_w(&g_polar_router->grids[k], twa, tws, stw, secs, false);
+                    add_data_point_w(&g_polar_router->grids[k], twa, tws, stw, secs, false, side);
             data_count++;
             continue;
         }
 
-        add_data_point_w(grid, twa, tws, stw, secs, false);
+        add_data_point_w(grid, twa, tws, stw, secs, false, side);
         data_count++;
     }
 
@@ -1013,7 +1054,7 @@ bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid, Pr
         for (int i = 0; i < num_speeds && (token = strtok_r(NULL, sep, &save)) != NULL; i++) {
             double bsp = atof(token);
             if (bsp > 0.1 && speeds[i] > 0)
-                add_data_point_w(grid, angle, speeds[i], bsp, SEED_SECONDS, true);
+                add_data_point_w(grid, angle, speeds[i], bsp, SEED_SECONDS, true, 0);
         }
     }
 

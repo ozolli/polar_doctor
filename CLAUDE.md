@@ -112,6 +112,10 @@ accepted for scripts. 401 responses carry no `WWW-Authenticate` (it would open t
    (odd columns, 52° rows, zero storm column survive), new buckets outside its grid add rows/cols;
    interior holes are interpolated (TWS first, then TWA, never from the 0° row), exterior ones stay 0.
    `load_polar_from_grid()` = create mode (no orig).
+6. **Port/starboard check** (`side_compare()`): each point keeps its tack (`data_point_t.side`, window
+   side for sustained points); for cells with ≥ `g_min_cell_seconds` on both tacks, weighted P90
+   starboard − port; median, count > 0.5 kn and worst cell returned by `/api/import` and `/api/live`
+   (`sides`), shown in the UI (live only when |median| ≥ 0.3 kn).
 
 ### Update mode
 "Update" seeds the grid from the existing polar and adds the new data, then re-aggregates at

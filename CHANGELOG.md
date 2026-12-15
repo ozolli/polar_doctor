@@ -4,6 +4,13 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 
 ## [Non publié]
 
+### Ajouté
+- ⚖️ **Comparaison bâbord / tribord** : chaque point garde son bord ; pour chaque case qui a
+  la durée minimale de mesures **des deux bords**, le P90 tribord est comparé au P90 bâbord.
+  Le bilan (écart médian, cases à plus de 0,5 nœud, pire case) s'affiche après un import, et
+  dans la carte Live quand l'écart médian dépasse 0,3 nœud. Un écart systématique trahit souvent
+  un défaut d'étalonnage de l'angle du vent (upwash) ou un loch décentré.
+
 ### Modifié
 - 🗺️ **Mise à jour sur la grille d'origine.** « Mettre à jour » et l'arrêt d'une capture live
   repartent de la polaire existante telle quelle : ses colonnes (25, 35 nœuds…), ses angles
