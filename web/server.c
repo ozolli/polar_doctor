@@ -22,6 +22,7 @@
 #  include <ws2tcpip.h>
 #endif
 #include "libpolar.h"
+#include "icons.h"                     /* généré par web/icons/make_icons.py */
 
 #include <errno.h>
 #include <unistd.h>
@@ -272,6 +273,7 @@ static const char PAGE[] =
 "<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'>\n"
 "<meta name='viewport' content='width=device-width,initial-scale=1'>\n"
 "<title>Polar Doctor</title>\n"
+"<link rel='icon' href='/favicon.ico' sizes='32x32'><link rel='icon' href='/favicon.svg' type='image/svg+xml'><link rel='apple-touch-icon' href='/apple-touch-icon.png'><link rel='manifest' href='/manifest.webmanifest'><meta name='theme-color' content='#0b3a8c'>\n"
 "<style>\n"
 ":root{--bg:#0f1216;--fg:#d8dee5;--panel:#161b22;--border:#2a313a;--muted:#8b949e;--accent:#58a6ff;--btn:#21262d;--active:#1f6feb;--inbg:#0b0e12}\n"
 "body.light{--bg:#fff;--fg:#1b2430;--panel:#f3f5f8;--border:#cfd8e3;--muted:#5b6675;--accent:#0b62d6;--btn:#e6ebf2;--active:#1f6feb;--inbg:#fff}\n"
@@ -761,6 +763,7 @@ static const char LOGIN[] =
 "<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'>\n"
 "<meta name='viewport' content='width=device-width,initial-scale=1'>\n"
 "<title>Polar Doctor</title>\n"
+"<link rel='icon' href='/favicon.ico' sizes='32x32'><link rel='icon' href='/favicon.svg' type='image/svg+xml'><link rel='apple-touch-icon' href='/apple-touch-icon.png'><link rel='manifest' href='/manifest.webmanifest'><meta name='theme-color' content='#0b3a8c'>\n"
 "<style>\n"
 ":root{--bg:#0f1216;--fg:#d8dee5;--panel:#161b22;--border:#2a313a;--muted:#8b949e;--accent:#58a6ff;--inbg:#0b0e12;--active:#1f6feb}\n"
 "body.light{--bg:#fff;--fg:#1b2430;--panel:#f3f5f8;--border:#cfd8e3;--muted:#5b6675;--accent:#0b62d6;--inbg:#fff}\n"
@@ -834,6 +837,39 @@ static void send_resp(int fd, int code, const char *status, const char *ctype,
         code, status, ctype, len);
     if (h > 0) sock_write(fd, hdr, (size_t)h);
     if (body && len) sock_write(fd, body, len);
+}
+
+/* Icônes et manifeste : publics (page de connexion, écran d'accueil), mis en cache une semaine. */
+static int serve_static(int fd, const char *path)
+{
+    static const char MANIFEST[] =
+        "{\"name\":\"Polar Doctor\",\"short_name\":\"Polar Doctor\",\"start_url\":\"/\",\"display\":\"standalone\","
+        "\"background_color\":\"#0f1216\",\"theme_color\":\"#0b3a8c\",\"icons\":["
+        "{\"src\":\"/icon-192.png\",\"sizes\":\"192x192\",\"type\":\"image/png\"},"
+        "{\"src\":\"/icon-512.png\",\"sizes\":\"512x512\",\"type\":\"image/png\"},"
+        "{\"src\":\"/icon-maskable.png\",\"sizes\":\"512x512\",\"type\":\"image/png\",\"purpose\":\"maskable\"}]}";
+    static const struct { const char *path, *ctype, *data; size_t len; } F[] = {
+        { "/favicon.ico", "image/x-icon", ICON_FAVICON_ICO, sizeof ICON_FAVICON_ICO - 1 },
+        { "/favicon.svg", "image/svg+xml", ICON_FAVICON_SVG, sizeof ICON_FAVICON_SVG - 1 },
+        { "/apple-touch-icon.png", "image/png", ICON_APPLE_PNG, sizeof ICON_APPLE_PNG - 1 },
+        { "/apple-touch-icon-precomposed.png", "image/png", ICON_APPLE_PNG, sizeof ICON_APPLE_PNG - 1 },
+        { "/icon-192.png", "image/png", ICON_192_PNG, sizeof ICON_192_PNG - 1 },
+        { "/icon-512.png", "image/png", ICON_512_PNG, sizeof ICON_512_PNG - 1 },
+        { "/icon-maskable.png", "image/png", ICON_MASKABLE_PNG, sizeof ICON_MASKABLE_PNG - 1 },
+        { "/manifest.webmanifest", "application/manifest+json", MANIFEST, sizeof MANIFEST - 1 },
+    };
+    size_t pl = strcspn(path, "?");
+    for (size_t i = 0; i < G_N_ELEMENTS(F); i++) {
+        if (strlen(F[i].path) != pl || strncmp(path, F[i].path, pl) != 0) continue;
+        char hdr[256];
+        int h = snprintf(hdr, sizeof hdr,
+            "HTTP/1.1 200 OK\r\nContent-Type: %s\r\nContent-Length: %zu\r\n"
+            "Cache-Control: public, max-age=604800\r\nConnection: close\r\n\r\n", F[i].ctype, F[i].len);
+        if (h > 0) sock_write(fd, hdr, (size_t)h);
+        sock_write(fd, F[i].data, F[i].len);
+        return 1;
+    }
+    return 0;
 }
 
 static void send_text(int fd, int code, const char *status, const char *ctype, const char *body)
@@ -2129,6 +2165,7 @@ static void handle_client(int fd)
         return;
     }
     if (strcmp(method, "POST") == 0 && strcmp(path, "/login") == 0) { handle_login(fd, body ? body : ""); return; }
+    if (strcmp(method, "GET") == 0 && serve_static(fd, path)) return;
     if (!authed(req)) {
         if (strcmp(method, "GET") == 0 && is_page)
             send_resp(fd, 200, "OK", "text/html; charset=utf-8", LOGIN, sizeof LOGIN - 1);

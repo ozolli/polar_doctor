@@ -14,6 +14,12 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   1 Gio par fichier ; fichiers effacés après lecture, ceux jamais importés au bout d'une heure ou
   à l'arrêt du serveur (SIGTERM/SIGINT).
 
+- 🖼️ **Icône** : une voile au pôle de sa demi-polaire, sur fond bleu (remplace l'icône GTK).
+  Onglet du navigateur (`favicon.svg`, `favicon.ico`), raccourci d'écran d'accueil sur tablette et
+  téléphone (`apple-touch-icon.png`, manifeste web : ouverture plein écran), exécutable Windows.
+  Servis sans authentification (page de connexion comprise). Sources et générateur dans
+  `web/icons/` (`make_icons.py`).
+
 ### Corrigé
 - 🌐 Message d'import en anglais : « 2 fich. » devient « 2 files ».
 

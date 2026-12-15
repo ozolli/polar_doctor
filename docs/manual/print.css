@@ -8,7 +8,8 @@
 html, body { margin: 0; }
 
 .cover { page: cover; height: 280mm; overflow: hidden; page-break-after: always; text-align: center; }
-.cover .band { background: #0a58ca; padding: 46mm 0 20mm; }
+.cover .band { background: #0a58ca; padding: 26mm 0 20mm; }
+.cover .clogo { width: 32mm; height: 32mm; display: block; margin: 0 auto 8mm; }
 .cover .ctitle { font-size: 40pt; font-weight: bold; color: #ffffff; letter-spacing: .5pt; }
 .cover .csub { font-size: 15pt; color: #cfe0fb; padding-top: 5mm; }
 .cover .ctag { font-size: 12pt; color: #33475b; padding-top: 30mm; line-height: 1.7; }

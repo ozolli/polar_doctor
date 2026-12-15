@@ -1,0 +1,2 @@
+// Icône de polar_doctor_web.exe (Windows, MSYS2) : windres -I web web/polar_doctor.rc
+1 ICON "icons/polar_doctor.ico"

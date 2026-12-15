@@ -35,7 +35,7 @@ for tag, sid, text in toc:
     rows.append('<div class="toc%s"><a href="#%s">%s</a></div>' % (tag[1], sid, text))
 
 cover = """<div class="cover">
-  <div class="band"><div class="ctitle">%(title)s</div>
+  <div class="band"><img class="clogo" src="../../web/icons/icon.svg" alt=""><div class="ctitle">%(title)s</div>
   <div class="csub">%(sub)s</div></div>
   <div class="ctag">%(tag)s</div>
   <div class="cmeta">%(meta)s<br>https://github.com/ozolli/polar_doctor<br>MIT</div>

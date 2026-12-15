@@ -11,6 +11,9 @@ CC      = gcc
 TARGET  = polar_doctor_web
 SRC     = web/server.c polar_data.c import.c boat_config.c libpolar.c
 HDR     = libpolar.h
+# web/icons.h : généré par web/icons/make_icons.py, versionné
+ICONS   = web/icons.h
+RES     =
 CFLAGS ?= -O2
 CFLAGS += -std=gnu11 -D_GNU_SOURCE -Wall -I. $(shell pkg-config --cflags glib-2.0 sqlite3)
 LDLIBS  = $(shell pkg-config --libs glib-2.0 sqlite3) -lm
@@ -19,15 +22,20 @@ PREFIX ?= /usr/local
 ifeq ($(OS),Windows_NT)
     TARGET  = polar_doctor_web.exe
     LDLIBS += -lws2_32 -lbcrypt
+    # icône de l'exécutable (web/polar_doctor.rc)
+    RES     = web/polar_doctor_res.o
 endif
 
 .PHONY: all web test install install-web uninstall uninstall-web clean help
 
 all: $(TARGET)
 
-$(TARGET): $(SRC) $(HDR)
-	$(CC) $(CFLAGS) -o $@ $(SRC) $(LDLIBS)
+$(TARGET): $(SRC) $(HDR) $(ICONS) $(RES)
+	$(CC) $(CFLAGS) -o $@ $(SRC) $(RES) $(LDLIBS)
 	@echo "✓ $(TARGET) : ./$(TARGET) [dossier-bateau|fichier.pol] --port 8081"
+
+web/polar_doctor_res.o: web/polar_doctor.rc web/icons/polar_doctor.ico
+	windres -I web $< -O coff -o $@
 
 web: all   # ancien nom de cible, conservé
 
@@ -71,7 +79,7 @@ uninstall-web:
 	@echo "(/etc/default/polar_doctor_web conservé : il contient le mot de passe)"
 
 clean:
-	rm -f polar_doctor_web polar_doctor_web.exe polar_doctor tests/run_*
+	rm -f polar_doctor_web polar_doctor_web.exe polar_doctor tests/run_* web/polar_doctor_res.o
 	rm -rf dist/
 
 help:

@@ -39,6 +39,10 @@ sudo make install                      # binary + systemd service (see web/polar
 - `web/server.c` — HTTP server, JSON API, embedded UI, live capture, authentication,
   POSIX/Windows portability layer
 - `web/polar_doctor_web.service`, `web/polar_doctor_web.default` — systemd unit and settings
+- `web/icons/` — app icon (sail at the pole of its half polar): `make_icons.py` writes the SVGs,
+  PNGs, `favicon.ico`, `polar_doctor.ico` (Windows exe, `web/polar_doctor.rc` + windres in the
+  Makefile) and the generated `web/icons.h` (embedded, served without auth with the web manifest
+  by `serve_static()`); all outputs are committed, regenerate only when the design changes
 
 ## Architecture
 

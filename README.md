@@ -114,6 +114,8 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
 - ✅ **VMG** : meilleurs angles au près et au portant par TWS, calculés sur la courbe tracée
 - ✅ **Export PDF** par l'impression du navigateur
 - ✅ Français / anglais, thème clair / sombre, **aide intégrée**
+- ✅ **Icône** dans l'onglet du navigateur ; sur tablette ou téléphone, « Ajouter à l'écran
+  d'accueil » crée un raccourci qui s'ouvre en plein écran, sans barre d'adresse
 
 ## 📦 Installation
 
@@ -355,6 +357,8 @@ boat_config.c             bateau : inventaire, polaires, boat.cfg (INI), bateaux
 web/server.c              serveur HTTP (mono-processus, boucle poll()), API JSON, interface
                           embarquée (HTML/JS/Canvas), capture live, authentification
 web/polar_doctor_web.*    service systemd et réglages (/etc/default)
+web/icons/                icône (SVG source, PNG, .ico) ; make_icons.py régénère tout, y compris
+                          web/icons.h (icônes embarquées) — Firefox, Pillow et numpy requis
 ```
 
 Aucune dépendance graphique : **glib** et **sqlite3** seulement.
