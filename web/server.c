@@ -287,6 +287,7 @@ static const char PAGE[] =
 ".card h3{margin:.2em 0 .5em;font-size:.9em;color:var(--accent)}\n"
 "label{display:block;font-size:.85em;margin:.3em 0}\n"
 "select{width:100%;background:var(--inbg);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:.2em}\n"
+".dlt{font-size:.72em;line-height:1.1;text-align:right;padding-right:.35em;color:var(--muted)}.dlt.up{color:#2da44e}.dlt.dn{color:#e5534b}\n"
 ".lg{font-size:.85em}.lg div{display:flex;align-items:center;gap:.5em;margin:.15em 0}\n"
 ".sw{width:14px;height:14px;border-radius:3px;flex:0 0 auto}\n"
 "small{color:var(--muted)}\n"
@@ -319,6 +320,7 @@ static const char PAGE[] =
 "<div class='card'><h3 data-i18n='boat'>Bateau</h3>\n"
 "<div id='bname' style='font-size:.9em;margin-bottom:.3em'></div>\n"
 "<select id='polsel'></select>\n"
+"<label id='cmpbox' style='margin-top:.4em;display:none'><span data-i18n='cmpwith'>Comparer avec</span> <select id='cmpsel'></select></label>\n"
 "<label style='margin-top:.4em'><span data-i18n='recent'>Récents</span> <select id='recsel'></select></label>\n"
 "<input id='bfolder' data-i18n-ph='phfolder' placeholder='~/chemin/dossier' style='width:100%;margin-top:.3em;background:var(--inbg);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:.15em .3em'>\n"
 "<div style='margin-top:.3em;display:flex;gap:.3em;align-items:center'>"
@@ -350,7 +352,7 @@ static const char PAGE[] =
 "<button class='hbtn' id='btnAddTwa' data-i18n='addtwa'>+ TWA</button> "
 "<button class='hbtn' id='btnAddTws' data-i18n='addtws'>+ TWS</button> "
 "<button class='hbtn' id='btnFair' data-i18n='fair1'>Combler les creux</button> <span id='dipmsg' style='font-size:.85em;color:#d98a00'></span> "
-"<span id='dmsg' style='font-size:.85em;color:var(--muted)'></span></div>\n"
+"<span id='dmsg' style='font-size:.85em;color:var(--muted)'></span> <span id='cmpnote' style='font-size:.85em;color:var(--muted)'></span></div>\n"
 "<div style='margin:.2em 0 .8em;padding:.5em;border:1px solid var(--border);border-radius:6px'>\n"
 "<b data-i18n='import'>Import fichiers</b><br>\n"
 "<textarea id='imppaths' rows='2' data-i18n-ph='phpaths' placeholder='~/chemin/nav.nmea (un par ligne)' style='width:100%;background:var(--inbg);color:var(--fg);border:1px solid var(--border);border-radius:4px'></textarea>\n"
@@ -369,8 +371,8 @@ static const char PAGE[] =
 "const _fetch=window.fetch;window.fetch=async(...a)=>{const r=await _fetch(...a);if(r.status===401)location.href='/';return r;};\n"  /* session expirée -> connexion */
 "let lang=localStorage.getItem('lang')||((navigator.language||'fr').toLowerCase().startsWith('fr')?'fr':'en');\n"
 "let theme=localStorage.getItem('theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');\n"
-"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case',fair1:'Combler les creux',dips:'%n creux (en orange)',fairdone:'%n creux comblés — vérifiez puis Enregistrer',engauto:'moteur détecté (%r tr/min) : points ignorés',anemo:'Anémomètre',windh:'Hauteur au-dessus de l’eau',windexp:'exposant',windhint:'0 = pas de correction. Sinon, le vent mesuré est ramené à 10 m, la hauteur de référence des polaires ORC et des fichiers GRIB : V10 = V × (10 / h)^a, la formule d’Expedition. L’exposant a vaut 0,11 par défaut (mesuré sur mer, NOAA) ; Expedition indique 0,11 à 0,14. À laisser à 0 si vos instruments donnent déjà le vent à 10 m, ou si la polaire a été apprise sans correction.',cellsum:'cases : %m mesurées, %k reprises, %f interpolées, %e vides',sides:'tribord − bâbord : %m nœud en médiane sur %n cases comparables (%b à plus de 0,5 nœud ; pire : %w)',typical:'typique',unread:'%n fichier(s) illisible(s) ou absent(s)',phfolder:'~/chemin/dossier',phname:'Nom',phpaths:'~/chemin/nav.nmea (un par ligne)',nomatch:'aucune polaire du bateau ne correspond aux voiles/mer des fichiers',pctown:'Percentile propre à cette polaire (onglet Bateau)',pctglobal:'celui de l’onglet Données',pcthint:'Percentile : P90 = la vitesse atteignable, bien réglé ; P65 = polaire typique, la vitesse dépassée un tiers du temps, plus proche d’une croisière ordinaire pour un routage. Deux polaires aux mêmes critères apprennent ensemble en live, chacune à son percentile.'},\n"
-"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell',fair1:'Fill dips',dips:'%n dips (orange)',fairdone:'%n dips filled — check, then Save',engauto:'engine detected (%r rpm): points ignored',anemo:'Anemometer',windh:'Height above water',windexp:'exponent',windhint:'0 = no correction. Otherwise measured wind is brought down to 10 m, the reference height of ORC polars and GRIB files: V10 = V × (10 / h)^a, the Expedition formula. The exponent a defaults to 0.11 (measured over the sea, NOAA); Expedition gives 0.11 to 0.14. Leave at 0 if your instruments already output 10 m wind, or if the polar was learned without correction.',cellsum:'cells: %m measured, %k kept, %f interpolated, %e empty',sides:'starboard − port: %m kn median over %n comparable cells (%b above 0.5 kn; worst: %w)',typical:'typical',unread:'%n unreadable or missing file(s)',phfolder:'~/path/folder',phname:'Name',phpaths:'~/path/nav.nmea (one per line)',nomatch:'no boat polar matches the sails/sea of these files',pctown:'This polar’s own percentile (Boat tab)',pctglobal:'the Data tab one',pcthint:'Percentile: P90 = achievable speed, well trimmed; P65 = typical polar, the speed exceeded a third of the time, closer to everyday cruising for routing. Two polars with the same criteria learn together in live mode, each at its own percentile.'}};\n"
+"const L={fr:{boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case',fair1:'Combler les creux',dips:'%n creux (en orange)',fairdone:'%n creux comblés — vérifiez puis Enregistrer',engauto:'moteur détecté (%r tr/min) : points ignorés',anemo:'Anémomètre',windh:'Hauteur au-dessus de l’eau',windexp:'exposant',windhint:'0 = pas de correction. Sinon, le vent mesuré est ramené à 10 m, la hauteur de référence des polaires ORC et des fichiers GRIB : V10 = V × (10 / h)^a, la formule d’Expedition. L’exposant a vaut 0,11 par défaut (mesuré sur mer, NOAA) ; Expedition indique 0,11 à 0,14. À laisser à 0 si vos instruments donnent déjà le vent à 10 m, ou si la polaire a été apprise sans correction.',cellsum:'cases : %m mesurées, %k reprises, %f interpolées, %e vides',sides:'tribord − bâbord : %m nœud en médiane sur %n cases comparables (%b à plus de 0,5 nœud ; pire : %w)',typical:'typique',unread:'%n fichier(s) illisible(s) ou absent(s)',phfolder:'~/chemin/dossier',phname:'Nom',phpaths:'~/chemin/nav.nmea (un par ligne)',cmpwith:'Comparer avec',cmpleg:'trait plein : %a · tirets : %b',cmpnote:'Sous les cases : écart avec %b à partir de 0,05 nœud (vert : %a plus rapide, rouge : plus lent).',nomatch:'aucune polaire du bateau ne correspond aux voiles/mer des fichiers',pctown:'Percentile propre à cette polaire (onglet Bateau)',pctglobal:'celui de l’onglet Données',pcthint:'Percentile : P90 = la vitesse atteignable, bien réglé ; P65 = polaire typique, la vitesse dépassée un tiers du temps, plus proche d’une croisière ordinaire pour un routage. Deux polaires aux mêmes critères apprennent ensemble en live, chacune à son percentile.'},\n"
+"en:{boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell',fair1:'Fill dips',dips:'%n dips (orange)',fairdone:'%n dips filled — check, then Save',engauto:'engine detected (%r rpm): points ignored',anemo:'Anemometer',windh:'Height above water',windexp:'exponent',windhint:'0 = no correction. Otherwise measured wind is brought down to 10 m, the reference height of ORC polars and GRIB files: V10 = V × (10 / h)^a, the Expedition formula. The exponent a defaults to 0.11 (measured over the sea, NOAA); Expedition gives 0.11 to 0.14. Leave at 0 if your instruments already output 10 m wind, or if the polar was learned without correction.',cellsum:'cells: %m measured, %k kept, %f interpolated, %e empty',sides:'starboard − port: %m kn median over %n comparable cells (%b above 0.5 kn; worst: %w)',typical:'typical',unread:'%n unreadable or missing file(s)',phfolder:'~/path/folder',phname:'Name',phpaths:'~/path/nav.nmea (one per line)',cmpwith:'Compare with',cmpleg:'solid: %a · dashed: %b',cmpnote:'Under the cells: difference with %b from 0.05 knot (green: %a faster, red: slower).',nomatch:'no boat polar matches the sails/sea of these files',pctown:'This polar’s own percentile (Boat tab)',pctglobal:'the Data tab one',pcthint:'Percentile: P90 = achievable speed, well trimmed; P65 = typical polar, the speed exceeded a third of the time, closer to everyday cruising for routing. Two polars with the same criteria learn together in live mode, each at its own percentile.'}};\n"
 "const T=k=>(L[lang]&&L[lang][k]!=null)?L[lang][k]:k;\n"
 "function i18n(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=T(e.dataset.i18n));document.querySelectorAll('[data-i18n-ph]').forEach(e=>e.placeholder=T(e.dataset.i18nPh));document.documentElement.lang=lang;}\n"
 "const $=s=>document.querySelector(s);\n"
@@ -390,6 +392,20 @@ static const char PAGE[] =
 "function opt(sel,arr,val){sel.innerHTML=arr.map((v,i)=>'<option value='+i+(i===val?' selected':'')+'>'+v+' '+T('kn')+'</option>').join('');}\n"
 "function shownIdx(){let a=+$('#from').value,b=+$('#to').value;if(a>b){const t=a;a=b;b=t;}const r=[];for(let i=a;i<=b;i++)r.push(i);return r;}\n"
 "let DYN=null,CUR=null,LIVE=null,liveTimer=null,G={cx:0,cy:0,R:0,top:1};\n"
+"let BOATP=[],BOATCUR=-1,CMPN='',CMP=null,CMPD=null;\n"  /* comparaison : polaire du bateau superposée en tirets */
+"function cmpCurve(t){return CMP&&CMP.curves.find(c=>c.tws===t);}\n"
+"function cmpVal(a,t){if(!CMP)return 0;const i=CMP.twa.indexOf(a),k=CMP.tws.indexOf(t);return i>=0&&k>=0?CMP.grid[i][k]:0;}\n"
+"function drawPlain(x,c,px,color){const P=c.pts;x.strokeStyle=color;x.beginPath();let f=1;\n"
+" for(let k=0;k<P.length-1;k++){const a0=P[k][0],a1=P[k+1][0],N=Math.max(2,Math.ceil(a1-a0));for(let i=(k?1:0);i<=N;i++){const a=a0+(a1-a0)*i/N,q=px(a,hermAt(P,k,a));f?x.moveTo(q[0],q[1]):x.lineTo(q[0],q[1]);f=0;}}\n"
+" x.stroke();}\n"
+"function fillCmp(){const o=BOATP.map((p,i)=>i===BOATCUR?'':'<option value=\"'+esc(p)+'\"'+(p===CMPN?' selected':'')+'>'+esc(p)+'</option>').join('');\n"
+" if(CMPN&&(BOATP.indexOf(CMPN)<0||BOATP.indexOf(CMPN)===BOATCUR))CMPN='';\n"
+" $('#cmpsel').innerHTML='<option value=\"\">—</option>'+o;$('#cmpsel').value=CMPN;$('#cmpbox').style.display=BOATP.length>1?'':'none';}\n"
+"async function loadCmp(){CMP=null;CMPD=null;const i=BOATP.indexOf(CMPN);\n"
+" if(CMPN&&i>=0&&i!==BOATCUR){try{const d=await fetch('/api/compare?i='+i).then(r=>r.json());if(d.ok)CMP=d;}catch(e){}}\n"
+" if(CMP&&$('#dyn').checked)await loadDynCmp();}\n"
+"async function loadDynCmp(){CMPD=null;const i=BOATP.indexOf(CMPN),v=parseFloat($('#dtws').value)||0;\n"
+" if(CMP&&i>=0){try{CMPD=await fetch('/api/curve?tws='+v+'&i='+i).then(r=>r.json());}catch(e){}}}\n"
 "function curveAt(c,twa){const P=c.pts;if(!P||!P.length)return 0;if(twa<=P[0][0])return P[0][1];if(twa>=P[P.length-1][0])return P[P.length-1][1];\n"  /* BSP de la courbe tracée sous l'angle twa */
 " for(let k=0;k<P.length-1;k++)if(twa<=P[k+1][0])return hermAt(P,k,twa);return 0;}\n"
 "function draw(){const c=$('#cv'),x=c.getContext('2d');const W=c.width=c.clientWidth,H=c.height=c.clientHeight;\n"
@@ -401,7 +417,8 @@ static const char PAGE[] =
 " if(dyn)items=[{c:DYN,color:'rgb(0,204,0)',tws:DYN.tws}];\n"
 " else if(liveOn)items=LIVE.curves.map((c,i)=>({c:c,color:col(i),tws:LIVE.tws[i]}));\n"
 " else items=shownIdx().map(s=>({c:P.curves[s],color:col(s),tws:P.tws[s]})).filter(o=>o.c);\n"
-" let mx=0;for(const it of items)for(const q of it.c.pts)mx=Math.max(mx,q[1]);\n"
+" const cmps=liveOn?[]:dyn?(CMPD&&CMPD.pts&&CMPD.pts.length>1?[{c:CMPD,color:mu}]:[]):items.map(it=>({c:cmpCurve(it.tws),color:it.color})).filter(o=>o.c&&o.c.pts.length>1);\n"
+" let mx=0;for(const it of items.concat(cmps))for(const q of it.c.pts)mx=Math.max(mx,q[1]);\n"
 " if(LIVE&&LIVE.pts){for(const q of LIVE.pts)mx=Math.max(mx,q[1]);if(LIVE.cur)mx=Math.max(mx,LIVE.cur[1]);}if(mx<=0)mx=1;\n"
 " const ring=2;const top=Math.max(ring,Math.ceil(mx/ring)*ring);\n"  /* cercles tous les 2 nœuds */
 " const cx=W*0.14,cy=H*0.5,R=Math.min(H*0.46,W*0.82);G={cx:cx,cy:cy,R:R,top:top};\n"
@@ -409,18 +426,20 @@ static const char PAGE[] =
 " x.strokeStyle=bd;x.fillStyle=mu;x.font='12px system-ui';x.textAlign='left';\n"
 " for(let r=ring;r<=top+0.001;r+=ring){x.beginPath();for(let t=0;t<=180;t+=2){const p=px(t,r);t===0?x.moveTo(p[0],p[1]):x.lineTo(p[0],p[1]);}x.stroke();const lp=px(0,r);x.fillText(r,lp[0]+3,lp[1]+3);}\n"
 " for(let t=0;t<=180;t+=15){x.beginPath();x.moveTo(cx,cy);const p=px(t,top);x.lineTo(p[0],p[1]);x.stroke();const lp=px(t,top*1.06);x.fillText(t+'°',lp[0]-6,lp[1]);}\n"
+" x.lineWidth=1.6;x.setLineDash([7,5]);cmps.forEach(o=>drawPlain(x,o.c,px,o.color));x.setLineDash([]);\n"
 " x.lineWidth=2;items.forEach(it=>{if(it.c.pts.length<2)return;drawCurve(x,it.c,px,it.color);});x.lineWidth=1;\n"
 " if(LIVE&&LIVE.pts){x.fillStyle='rgba(140,140,140,.55)';for(const q of LIVE.pts){const p=px(q[0],q[1]);x.beginPath();x.arc(p[0],p[1],2,0,7);x.fill();}\n"
 "  if(LIVE.cur&&LIVE.cur[1]>0){const p=px(LIVE.cur[0],LIVE.cur[1]);x.fillStyle='#e00';x.beginPath();x.arc(p[0],p[1],4.5,0,7);x.fill();}}\n"
 " if(dyn&&CUR){const bs=CUR.bs,tr=CUR.twa*Math.PI/180,tws=DYN.tws;\n"
 "  const aws=Math.sqrt(bs*bs+tws*tws+2*bs*tws*Math.cos(tr)),awa=Math.atan2(tws*Math.sin(tr),bs+tws*Math.cos(tr))*180/Math.PI,vmg=bs*Math.cos(tr);\n"
 "  const p=px(CUR.twa,bs);x.strokeStyle='#1f6feb';x.lineWidth=1.5;x.beginPath();x.moveTo(cx,cy);x.lineTo(p[0],p[1]);x.stroke();x.fillStyle='#1f6feb';x.beginPath();x.arc(p[0],p[1],3,0,7);x.fill();x.lineWidth=1;\n"
-"  $('#read').innerHTML='TWA <b>'+CUR.twa+'°</b> · AWA '+awa.toFixed(0)+'° · AWS '+aws.toFixed(1)+' · BS <b>'+bs.toFixed(2)+'</b> · VMG '+vmg.toFixed(2);}\n"
+"  $('#read').innerHTML='TWA <b>'+CUR.twa+'°</b> · AWA '+awa.toFixed(0)+'° · AWS '+aws.toFixed(1)+' · BS <b>'+bs.toFixed(2)+'</b>'+(CMPD&&CMPD.pts&&CMPD.pts.length>1?' ('+esc(CMP.name)+' '+curveAt(CMPD,CUR.twa).toFixed(2)+')':'')+' · VMG '+vmg.toFixed(2);}\n"
 " else if(dyn)$('#read').textContent='';\n"
-" $('#leg').innerHTML=items.map(it=>'<div><span class=sw style=\"background:'+it.color+'\"></span>'+it.tws+' '+T('kn')+'</div>').join('');\n"
+" $('#leg').innerHTML=items.map(it=>'<div><span class=sw style=\"background:'+it.color+'\"></span>'+it.tws+' '+T('kn')+'</div>').join('')\n"
+"  +(cmps.length?'<div style=\"margin-top:.4em\">'+esc(T('cmpleg').replace('%a',BOATP[BOATCUR]||'').replace('%b',CMP.name))+'</div>':'');\n"
 " $('#info').textContent=T('max')+' : '+mx.toFixed(2)+' '+T('kn');\n"
 "}\n"
-"async function load(){try{const r=await fetch('/api/polar');P=await r.json();}catch(e){P=null;}loadPct();\n"
+"async function load(){try{const r=await fetch('/api/polar');P=await r.json();}catch(e){P=null;}loadPct();await loadCmp();\n"
 " $('#fn').textContent=P&&P.filename?(' — '+P.filename):'';\n"
 " if(P&&P.tws.length){opt($('#from'),P.tws,0);opt($('#to'),P.tws,P.tws.length-1);}draw();}\n"
 "$('#from').onchange=draw;$('#to').onchange=draw;addEventListener('resize',draw);\n"
@@ -428,6 +447,7 @@ static const char PAGE[] =
 " $('#bname').textContent=b.name||'';\n"
 " $('#polsel').innerHTML=(b.polars||[]).map((p,i)=>'<option value='+i+(i===b.current?' selected':'')+'>'+p+'</option>').join('');\n"
 " $('#polsel').style.display=(b.polars&&b.polars.length>1)?'':'none';\n"
+" BOATP=b.polars||[];BOATCUR=b.current;fillCmp();\n"
 " const inv=(b.mains&&b.mains.length)||(b.heads&&b.heads.length)||(b.seas&&b.seas.length);\n"
 " $('#lvstate').style.display=inv?'':'none';\n"
 " const fillSel=(id,arr,cur)=>{$(id).innerHTML='<option value=\"\">—</option>'+(arr||[]).map(v=>'<option'+(v===cur?' selected':'')+'>'+v+'</option>').join('');};\n"
@@ -444,8 +464,9 @@ static const char PAGE[] =
 "$('#btnNew').onclick=async()=>{const f=$('#bfolder').value.trim(),nm=$('#bnewname').value.trim();if(!f)return;$('#bmsg').textContent='…';\n"
 " const r=await fetch('/api/newboat?folder='+encodeURIComponent(f)+'&name='+encodeURIComponent(nm));const d=await r.json().catch(()=>({}));\n"
 " if(d.ok){$('#bmsg').textContent='✓';await loadBoats();await loadBoat();await load();renderTable();}else $('#bmsg').textContent='✗';};\n"
-"$('#polsel').onchange=async e=>{await fetch('/api/select?i='+e.target.value);await load();if($('#dyn').checked)loadDyn();if($('#lvbtn').dataset.on==='1')pollLive();};\n"
-"async function loadDyn(){const v=parseFloat($('#dtws').value)||0;try{const r=await fetch('/api/curve?tws='+v);DYN=await r.json();}catch(e){DYN=null;}CUR=null;draw();}\n"
+"$('#cmpsel').onchange=async()=>{CMPN=$('#cmpsel').value;await loadCmp();draw();};\n"
+"$('#polsel').onchange=async e=>{await fetch('/api/select?i='+e.target.value);BOATCUR=+e.target.value;fillCmp();await load();if($('#dyn').checked)loadDyn();if($('#lvbtn').dataset.on==='1')pollLive();};\n"
+"async function loadDyn(){const v=parseFloat($('#dtws').value)||0;try{const r=await fetch('/api/curve?tws='+v);DYN=await r.json();}catch(e){DYN=null;}await loadDynCmp();CUR=null;draw();}\n"
 "$('#dyn').onchange=()=>{if($('#dyn').checked)loadDyn();else{DYN=null;CUR=null;draw();}};\n"
 "$('#dtws').onchange=()=>{if($('#dyn').checked)loadDyn();};\n"
 "$('#cv').addEventListener('mousemove',e=>{if(!($('#dyn').checked&&DYN))return;const r=e.target.getBoundingClientRect();\n"
@@ -477,8 +498,11 @@ static const char PAGE[] =
 " let h='<table class=dt><tr><th></th>';\n"
 " P.tws.forEach((t,k)=>h+='<th>'+t+'<br><button class=delx data-c='+k+'>✕</button></th>');h+='</tr>';\n"
 " P.twa.forEach((a,ai)=>{h+='<tr><th>'+a+'°<br><button class=delx data-r='+ai+'>✕</button></th>';\n"
-"  P.tws.forEach((t,k)=>{const v=(P.bsp[ai]&&P.bsp[ai][k]!=null)?+P.bsp[ai][k]:0;h+='<td><input class=dc data-r='+ai+' data-c='+k+' value=\"'+v.toFixed(2)+'\"></td>';});h+='</tr>';});\n"
-" $('#dtable').innerHTML=h+'</table>';markDips();}\n"
+"  P.tws.forEach((t,k)=>{const v=(P.bsp[ai]&&P.bsp[ai][k]!=null)?+P.bsp[ai][k]:0;h+='<td><input class=dc data-r='+ai+' data-c='+k+' value=\"'+v.toFixed(2)+'\">'+(CMP?'<div class=dlt></div>':'')+'</td>';});h+='</tr>';});\n"
+" $('#dtable').innerHTML=h+'</table>';markDips();markCmp();}\n"
+"function markCmp(){$('#cmpnote').textContent=CMP?T('cmpnote').replace('%a',BOATP[BOATCUR]||'').replace('%b',CMP.name):'';if(!CMP)return;\n"
+" document.querySelectorAll('#dtable input.dc').forEach(e=>{const d=e.nextElementSibling;if(!d)return;const v=parseFloat(e.value)||0,c=cmpVal(P.twa[+e.dataset.r],P.tws[+e.dataset.c]);\n"
+"  if(v>0&&c>0&&Math.abs(v-c)>=0.05){const x=v-c;d.textContent=(x>0?'+':'')+x.toFixed(2);d.className='dlt'+(x>0?' up':' dn');d.title=CMP.name+' : '+c.toFixed(2);}else{d.textContent='';d.title='';}});}\n"
 "/* Creux : case plus basse (de plus de 0,05 kn) qu'une case de vent plus faible de la même ligne,\n"
 "   AVANT le maximum de la ligne. Une baisse après le maximum (brise, toile réduite) est normale. */\n"
 "function rowScan(r,tw,fix){let n=0,m=-1,L=-1,pend=[],pk=0;r.forEach((v,k)=>{if(+v>+r[pk])pk=k;});\n"
@@ -493,7 +517,7 @@ static const char PAGE[] =
 " $('#dipmsg').textContent=n?T('dips').replace('%n',n):'';$('#btnFair').disabled=!n;}\n"
 "$('#btnFair').onclick=()=>{if(!P||!P.twa)return;let n=0;P.twa.forEach((a,ai)=>{if(P.bsp[ai])n+=rowScan(P.bsp[ai],P.tws,true);});\n"
 " renderTable();$('#dmsg').textContent=n?T('fairdone').replace('%n',n):'';};\n"
-"$('#dtable').addEventListener('change',e=>{if(e.target.classList.contains('dc'))markDips();});\n"
+"$('#dtable').addEventListener('change',e=>{if(e.target.classList.contains('dc')){markDips();markCmp();}});\n"
 "$('#dtable').addEventListener('input',e=>{if(!e.target.classList.contains('dc'))return;P.bsp[+e.target.dataset.r][+e.target.dataset.c]=parseFloat(e.target.value)||0;});\n"
 "$('#dtable').addEventListener('click',e=>{const t=e.target;if(!t.classList.contains('delx'))return;\n"
 " if(t.dataset.c!==undefined){const c=+t.dataset.c;P.tws.splice(c,1);P.bsp.forEach(r=>r.splice(c,1));}\n"
@@ -1105,9 +1129,35 @@ static void serve_select(int fd, int i)
     } else send_text(fd, 500, "Error", "application/json", "{\"ok\":false}");
 }
 
-/* GET /api/curve?tws=X : une courbe interpolée pour une TWS quelconque (mode dynamique). */
-static void serve_curve(int fd, double tws)
+/* TWS la plus forte d'une polaire (colonne non vide) : au-delà, polar_curve() recopierait la
+ * dernière colonne ; une polaire comparée n'est pas tracée au-delà. */
+static int polar_tws_max(const PolarData *pd)
 {
+    int m = 0;
+    for (int s = 0; s < pd->num_speeds; s++) if (pd->tws_values[s] > m) m = pd->tws_values[s];
+    return m;
+}
+
+/* Valeur entière du paramètre `key` (« i ») d'une URL, -1 si absent. */
+static int query_int(const char *path, const char *key)
+{
+    size_t kl = strlen(key);
+    for (const char *q = strchr(path, '?'); q; q = strchr(q + 1, '&'))
+        if (strncmp(q + 1, key, kl) == 0 && q[1 + kl] == '=') return atoi(q + 2 + kl);
+    return -1;
+}
+
+/* GET /api/curve?tws=X[&i=N] : une courbe interpolée pour une TWS quelconque (mode dynamique),
+ * de la polaire courante ou de la polaire N du bateau (comparaison, au plus sa TWS maxi). */
+static void serve_curve(int fd, double tws, int pi)
+{
+    static PolarData cp;
+    PolarData *pd = &g_polar;
+    if (pi >= 0) {
+        init_polar_data(&cp);
+        if (pi >= g_npol || !load_polar_file(g_pol_paths[pi], &cp) || tws > polar_tws_max(&cp)) tws = 0;
+        pd = &cp;
+    }
     if (!g_loaded || tws <= 0) { send_text(fd, 200, "OK", "application/json", "{\"tws\":0,\"a_up\":0,\"b_up\":0,\"a_dn\":180,\"b_dn\":0,\"pts\":[]}"); return; }
     static char buf[8192];
     size_t n = 0;
@@ -1115,9 +1165,61 @@ static void serve_curve(int fd, double tws)
     double cmax, cmaxa;
     if (w < 0 || (size_t)w >= sizeof buf) { send_text(fd, 500, "Error", "application/json", "{}"); return; }
     n = (size_t)w;
-    if (!append_curve(buf, sizeof buf, &n, &g_polar, tws, &cmax, &cmaxa)) { send_text(fd, 500, "Error", "application/json", "{}"); return; }
+    if (!append_curve(buf, sizeof buf, &n, pd, tws, &cmax, &cmaxa)) { send_text(fd, 500, "Error", "application/json", "{}"); return; }
     w = snprintf(buf + n, sizeof buf - n, ",\"cmax\":%.2f,\"cmax_twa\":%.1f}", cmax, cmaxa);
     if (w < 0 || (size_t)w >= sizeof buf - n) { send_text(fd, 500, "Error", "application/json", "{}"); return; }
+    send_text(fd, 200, "OK", "application/json", buf);
+}
+
+/* GET /api/compare?i=N : la polaire N du bateau (sans la sélectionner) évaluée aux TWS de la
+ * polaire courante, pour la superposer : "curves" au format de /api/polar (vides au-delà de sa
+ * TWS maxi) et "grid" = sa vitesse aux cases de la polaire courante, lue sur la même courbe que
+ * le tracé (0 hors de ses nœuds). */
+static void serve_compare(int fd, int pi)
+{
+    static PolarData cp;
+    init_polar_data(&cp);
+    if (!g_loaded || pi < 0 || pi >= g_npol || !load_polar_file(g_pol_paths[pi], &cp)) {
+        send_text(fd, 400, "Bad Request", "application/json", "{\"ok\":false}"); return;
+    }
+    int tmax = polar_tws_max(&cp);
+    int keep[MAX_SPEEDS], nk = 0;
+    for (int s = 0; s < g_polar.num_speeds; s++)
+        if (g_polar.tws_values[s] != 0) keep[nk++] = s;
+    static polar_curve_t cc[MAX_SPEEDS];
+    for (int k = 0; k < nk; k++) {
+        if (g_polar.tws_values[keep[k]] <= tmax) polar_curve(&cp, g_polar.tws_values[keep[k]], &cc[k]);
+        else cc[k].n = 0;
+    }
+
+    static char buf[JSON_MAX];
+    size_t n = 0; int w;
+#define APP(...) do { w = snprintf(buf + n, sizeof buf - n, __VA_ARGS__); \
+    if (w < 0 || (size_t)w >= sizeof buf - n) { send_text(fd, 500, "Error", "application/json", "{}"); return; } \
+    n += (size_t)w; } while (0)
+    char e[300];
+    json_escape(g_pol_names[pi], e, sizeof e);
+    APP("{\"ok\":true,\"name\":\"%s\",\"tws_max\":%d,\"tws\":[", e, tmax);
+    for (int k = 0; k < nk; k++) APP("%s%d", k ? "," : "", g_polar.tws_values[keep[k]]);
+    APP("],\"curves\":[");
+    for (int k = 0; k < nk; k++) {
+        int t = g_polar.tws_values[keep[k]];
+        APP("%s{\"tws\":%d,", k ? "," : "", t);
+        if (t <= tmax) { if (!append_curve(buf, sizeof buf, &n, &cp, t, NULL, NULL)) { send_text(fd, 500, "Error", "application/json", "{}"); return; } }
+        else APP("\"a_up\":0,\"b_up\":0,\"a_dn\":180,\"b_dn\":0,\"pts\":[]");
+        APP("}");
+    }
+    APP("],\"twa\":[");
+    for (int a = 0; a < g_polar.num_angles; a++) APP("%s%d", a ? "," : "", g_polar.twa_values[a]);
+    APP("],\"grid\":[");
+    for (int a = 0; a < g_polar.num_angles; a++) {
+        APP("%s[", a ? "," : "");
+        for (int k = 0; k < nk; k++)
+            APP("%s%.2f", k ? "," : "", cc[k].n >= 2 ? polar_curve_bsp(&cc[k], g_polar.twa_values[a]) : 0.0);
+        APP("]");
+    }
+    APP("]}");
+#undef APP
     send_text(fd, 200, "OK", "application/json", buf);
 }
 
@@ -1862,8 +1964,10 @@ static void handle_client(int fd)
         serve_polar(fd);
     else if (strncmp(path, "/api/curve", 10) == 0) {
         const char *q = strstr(path, "tws=");
-        serve_curve(fd, q ? atof(q + 4) : 0);
+        serve_curve(fd, q ? atof(q + 4) : 0, query_int(path, "i"));
     }
+    else if (strncmp(path, "/api/compare", 12) == 0)
+        serve_compare(fd, query_int(path, "i"));
     else if (strcmp(path, "/api/boat") == 0)
         serve_boat(fd);
     else if (strcmp(path, "/api/boats") == 0)

@@ -2,6 +2,16 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
+## [Non publié]
+
+### Ajouté
+- 🔍 **Comparer deux polaires** : menu « Comparer avec » (carte Bateau du diagramme) pour superposer
+  en tirets une autre polaire du bateau, par exemple la polaire théorique et la polaire mise à
+  jour. Elle est lue aux forces de vent de la polaire affichée (interpolée si les colonnes
+  diffèrent, jamais au-delà de sa TWS maximale). Mode dynamique : courbe grise et vitesse rappelée
+  dans la lecture. Onglet Données : écart sous chaque case dès 0,05 nœud (vert plus rapide, rouge
+  plus lent), valeur comparée au survol. API `/api/compare?i=N`, `/api/curve?tws=X&i=N`.
+
 ## [2.3.1] - 2026-12-15
 
 ### Corrigé

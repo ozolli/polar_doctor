@@ -108,6 +108,8 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
   VMG au survol
 - ✅ **Données** : tableau éditable, ajout/suppression de TWA et de TWS ; **creux** (case plus basse
   qu'un vent plus faible, avant le maximum de la ligne) signalés en orange et comblés à la demande
+- ✅ **Comparer deux polaires** : une autre polaire du bateau superposée en tirets (par exemple la
+  polaire théorique et la polaire mise à jour), écart affiché sous chaque case de l'onglet Données
 - ✅ **VMG** : meilleurs angles au près et au portant par TWS, calculés sur la courbe tracée
 - ✅ **Export PDF** par l'impression du navigateur
 - ✅ Français / anglais, thème clair / sombre, **aide intégrée**

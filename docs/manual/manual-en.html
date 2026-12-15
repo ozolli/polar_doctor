@@ -620,6 +620,28 @@ angle as a guide, the speed as the target.</p>
 practice: upwind, point up to the angle shown; downwind, bear away down to it. Those two columns
 are often the most useful output of the whole program.</p>
 
+<h2>8.3 Comparing two polars</h2>
+
+<p>To see what an update changed, or how far the measured polar is from the theoretical one, pick
+another polar of the boat in <strong>Compare with</strong> (<em>Boat</em> card, under the polar
+selector). It is drawn <strong>dashed</strong>, with the wind-speed colours of the displayed
+polar: where both are identical the dashes merge into the solid line, and only the differences
+stand out.</p>
+
+<ul>
+<li>The compared polar is read at the wind speeds of the displayed polar, interpolated if its
+columns differ. It is not drawn beyond its own highest wind speed.</li>
+<li>In dynamic mode its curve is drawn in grey and its speed is shown in brackets in the
+readout.</li>
+<li>In the <strong>Data</strong> tab, the difference is shown under each cell from 0.05 knot:
+green when the displayed polar is faster, red when it is slower. Hovering over the difference
+gives the compared polar's value.</li>
+</ul>
+
+<div class="note">Only polars in the boat folder can be compared. An update rewrites the file: to
+keep the starting polar (a theoretical one, for instance), leave a copy of it in the folder under
+another name before updating.</div>
+
 <h1>9. Editing and saving the data</h1>
 
 <p>The <strong>Data</strong> tab shows the polar as an editable table: one row per angle, one

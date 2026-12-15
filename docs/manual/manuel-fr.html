@@ -643,6 +643,28 @@ rien. Prenez l'angle comme un repère, la vitesse comme l'objectif.</p>
 pratique : au près, on serre jusqu'à l'angle indiqué ; au portant, on abat jusqu'à lui. Ces deux
 colonnes sont souvent le résultat le plus utile de tout le programme.</p>
 
+<h2>8.3 Comparer deux polaires</h2>
+
+<p>Pour voir ce qu'une mise à jour a changé, ou l'écart entre la polaire théorique et la polaire
+mesurée, choisissez une autre polaire du bateau dans <strong>Comparer avec</strong> (carte
+<em>Bateau</em>, sous le choix de la polaire). Elle est tracée en <strong>tirets</strong>, avec
+les couleurs de force de vent de la polaire affichée : là où les deux sont identiques, les tirets
+se confondent avec le trait plein, et seules les différences ressortent.</p>
+
+<ul>
+<li>La polaire comparée est lue aux forces de vent de la polaire affichée, par interpolation si
+ses colonnes diffèrent. Elle n'est pas tracée au-delà de sa force de vent maximale.</li>
+<li>En mode dynamique, sa courbe est tracée en gris et sa vitesse est rappelée entre parenthèses
+dans la lecture.</li>
+<li>Dans l'onglet <strong>Données</strong>, l'écart s'affiche sous chaque case dès 0,05 nœud :
+en vert si la polaire affichée est plus rapide, en rouge si elle est plus lente. Le survol de
+l'écart donne la valeur de la polaire comparée.</li>
+</ul>
+
+<div class="note">Seules les polaires du dossier du bateau peuvent être comparées. Une mise à jour
+réécrit le fichier : pour garder la polaire de départ (une polaire théorique, par exemple),
+laissez-en une copie dans le dossier, sous un autre nom, avant de mettre à jour.</div>
+
 <h1>9. Corriger et enregistrer les données</h1>
 
 <p>L'onglet <strong>Données</strong> affiche la polaire sous forme de tableau modifiable : une

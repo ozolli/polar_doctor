@@ -49,7 +49,9 @@ capture socket and a ~1 s tick (VDR tail). Requests are handled sequentially
 The UI polls `/api/live` every second (no SSE/WebSocket). Main endpoints: `/api/polar`,
 `/api/curve`, `/api/boat`, `/api/boats`, `/api/open`, `/api/newboat`, `/api/select`,
 `/api/config` (GET JSON / POST INI), `/api/save` (POST .pol text), `/api/import`,
-`/api/percentile`, `/api/live*`. POSTs are validated by reloading a `.tmp` file before an
+`/api/percentile`, `/api/live*`, `/api/compare?i=N` (polar N of the boat evaluated at the current
+polar's TWS columns: dashed overlay + per-cell `grid`; `/api/curve?tws=X&i=N` for dynamic mode;
+never drawn beyond its highest TWS). POSTs are validated by reloading a `.tmp` file before an
 atomic replace (`replace_file()`: `rename` on POSIX, `MoveFileExW` on Windows).
 Paths typed in the UI (import list, Open/New boat folder, VDR live source) go through
 `boat_user_path()`: `~`/`~/` = home of the server's account, surrounding blanks/quotes stripped,
