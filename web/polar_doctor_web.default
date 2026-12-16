@@ -5,6 +5,11 @@
 # service refuse de démarrer.
 WEB_AUTH=
 
+# Adresses IPv4 admises SANS mot de passe, avec tous les droits : écran du bord
+# sans clavier (MFD). Virgules entre plusieurs. Confiance fondée sur l'adresse
+# seule : bail DHCP fixe sur un réseau maîtrisé.
+#WEB_TRUST_IP=10.3.0.20
+
 # Port et adresse d'écoute (8080 = n2k-mux-web).
 #PORT=8081
 #BIND=0.0.0.0

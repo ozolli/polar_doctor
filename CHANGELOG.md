@@ -2,6 +2,15 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
+## [Non publié]
+
+### Ajouté
+- 🖥️ **Écran du bord sans clavier** : `--trust-ip IP,...` (ou `WEB_TRUST_IP` dans
+  l'environnement, `/etc/default/polar_doctor_web` ou `web.conf`) admet ces adresses IPv4 sans
+  mot de passe, avec tous les droits, pour un traceur de cartes qui ne peut pas taper le mot de
+  passe. Seulement sous un nom d'hôte local (contre le *DNS rebinding*) ; les requêtes d'un autre
+  site restent refusées. Même règle que n2k-mux-web.
+
 ## [2.6.0] - 2026-12-15
 
 ### Ajouté

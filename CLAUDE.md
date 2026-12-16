@@ -79,7 +79,10 @@ accepted for scripts. 401 responses carry no `WWW-Authenticate` (it would open t
 `/api/*` refuses cross-origin requests (`same_origin()`: `Sec-Fetch-Site` must be `same-origin`/`none`,
 else an `Origin` must match `Host`; curl sends neither); without credentials, `host_ok()` also refuses
 public host names (DNS rebinding): IPs, `localhost`, dot-less names, `.local`/`.lan`/`.home.arpa`/
-`.internal` only. POST bodies need a `Content-Length` that fits `REQ_MAX` (411/413) and must arrive
+`.internal` only. `--trust-ip` (env `POLAR_DOCTOR_WEB_TRUST_IP`/`WEB_TRUST_IP`, `web.conf`
+`WEB_TRUST_IP`): IPv4 peers (`getpeername`) admitted without credentials, full rights (a
+keyboard-less MFD), only under a local host name (`host_local()`, the same check `host_ok()` makes
+without auth); same rule as n2k-mux-web. POST bodies need a `Content-Length` that fits `REQ_MAX` (411/413) and must arrive
 whole (400): a truncated body must never replace a polar. Names inserted with `innerHTML` go through `esc()`.
 
 ### Data Processing Pipeline

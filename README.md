@@ -151,7 +151,7 @@ rouvre automatiquement le dernier bateau utilisé.
 ## 🚀 Lancer à la main
 
 ```
-polar_doctor_web [dossier-bateau | fichier.pol] [--port N] [--bind ADDR] [--config FICHIER] [--allow-anonymous]
+polar_doctor_web [dossier-bateau | fichier.pol] [--port N] [--bind ADDR] [--config FICHIER] [--allow-anonymous] [--trust-ip IP,...]
 ```
 
 | Option | Rôle |
@@ -161,6 +161,7 @@ polar_doctor_web [dossier-bateau | fichier.pol] [--port N] [--bind ADDR] [--conf
 | `--bind ADDR` | adresse d'écoute (défaut `127.0.0.1` ; `0.0.0.0` = accessible depuis le réseau) |
 | `--config FICHIER` | fichier de réglages (défaut `web.conf`, voir [Où mettre le mot de passe ?](#où-mettre-le-mot-de-passe-)) |
 | `--allow-anonymous` | autorise l'écoute réseau **sans** mot de passe (déconseillé) |
+| `--trust-ip IP,...` | adresses IPv4 admises **sans** mot de passe, avec tous les droits (écran du bord sans clavier, voir ci-dessous) |
 
 ## 🔐 Accès et sécurité
 
@@ -176,7 +177,12 @@ fichier, effacés après lecture ; rien n'est écrit avant contrôle d'accès). 
 - l'API refuse les requêtes venues d'un **autre site** ouvert dans le navigateur (CSRF : en-têtes
   `Sec-Fetch-Site` / `Origin`) ; sans mot de passe, elle n'accepte que les adresses IP,
   `localhost` et les noms locaux (sans point, `.local`, `.lan`, `.home.arpa`, `.internal`), contre
-  le *DNS rebinding*. Derrière un proxy inverse avec un nom de domaine public, poser un mot de passe.
+  le *DNS rebinding*. Derrière un proxy inverse avec un nom de domaine public, poser un mot de passe ;
+- **écran sans clavier** (traceur de cartes du bord, par exemple) : `WEB_TRUST_IP=10.3.0.20`
+  (plusieurs adresses séparées par des virgules) l'admet **sans mot de passe, avec tous les
+  droits**. La confiance repose sur l'adresse seule : à réserver à un appareil à adresse fixe
+  (bail DHCP statique) sur un réseau maîtrisé. Seuls les noms d'hôte locaux sont acceptés
+  (contre le *DNS rebinding*), et les requêtes venues d'un autre site restent refusées.
 
 ### Où mettre le mot de passe ?
 
@@ -217,6 +223,7 @@ variable d'environnement `WEB_AUTH`. En cas de réglages multiples, l'ordre de p
 | `BIND` | adresse d'écoute (`0.0.0.0` = réseau) | `127.0.0.1` |
 | `PORT` | port d'écoute | `8081` |
 | `POLAR_DOCTOR_BOAT` | bateau ouvert au démarrage | le plus récent |
+| `WEB_TRUST_IP` | adresses IPv4 admises sans mot de passe, séparées par des virgules | — |
 
 ## ⚙️ Fichiers de configuration
 

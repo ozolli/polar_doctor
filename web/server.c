@@ -2108,6 +2108,7 @@ static bool init_session_token(void)
  * sous Linux, ou --config FICHIER. Format de /etc/default : CLÉ=valeur, # = commentaire.
  * Priorité : ligne de commande > environnement > web.conf. */
 static char g_conf_auth[AUTH_RAW_MAX + 2];
+static char g_conf_trust[256];
 static char g_conf_bind[64];
 static char g_conf_boat[BOAT_PATH_LEN];
 static int  g_conf_port;
@@ -2119,6 +2120,10 @@ static const char CONF_TEMPLATE[] =
     "\n"
     "# Identifiants utilisateur:motdepasse. OBLIGATOIRES pour écouter sur le réseau.\n"
     "#WEB_AUTH=moi:MonMotDePasse\n"
+    "\n"
+    "# Adresses IPv4 admises SANS mot de passe, tous droits (écran du bord sans clavier),\n"
+    "# séparées par des virgules. Confiance fondée sur l'adresse seule.\n"
+    "#WEB_TRUST_IP=10.3.0.20\n"
     "\n"
     "# Adresse d'écoute : 127.0.0.1 = ce PC seulement, 0.0.0.0 = tout le réseau.\n"
     "#BIND=0.0.0.0\n"
@@ -2166,6 +2171,8 @@ static bool load_web_conf(const char *path, bool explicit_path)
         if (strcmp(key, "WEB_AUTH") == 0 || strcmp(key, "POLAR_DOCTOR_WEB_AUTH") == 0) {
             if (strlen(val) > AUTH_RAW_MAX) { fprintf(stderr, "%s:%d : WEB_AUTH trop long (max %d)\n", path, ln, AUTH_RAW_MAX); ok = false; }
             else { snprintf(g_conf_auth, sizeof g_conf_auth, "%s", val); has_auth = val[0] != 0; }
+        } else if (strcmp(key, "WEB_TRUST_IP") == 0 || strcmp(key, "POLAR_DOCTOR_WEB_TRUST_IP") == 0) {
+            snprintf(g_conf_trust, sizeof g_conf_trust, "%s", val);
         } else if (strcmp(key, "BIND") == 0) {
             snprintf(g_conf_bind, sizeof g_conf_bind, "%s", val);
         } else if (strcmp(key, "PORT") == 0) {
@@ -2231,9 +2238,8 @@ static bool same_origin(const char *req, const char *end)
 /* Sans mot de passe, un nom de domaine public qui se résout en 127.0.0.1 (DNS rebinding) rendrait
  * une page piégée « de même origine » que ce serveur. Seuls passent les adresses IP, localhost et
  * les noms qui ne s'achètent pas : sans point (o3nav), .local, .lan, .home.arpa, .internal. */
-static bool host_ok(const char *req, const char *end)
+static bool host_local(const char *req, const char *end)
 {
-    if (g_auth) return true;                              /* cookie lié au vrai nom : rien à voler */
     size_t n;
     const char *h = header(req, end, "Host", &n);
     if (!h || n == 0) return true;                        /* HTTP/1.0 sans Host : pas un navigateur */
@@ -2248,6 +2254,48 @@ static bool host_ok(const char *req, const char *end)
         if (l > k && g_ascii_strcasecmp(host + l - k, ok[i]) == 0) return true;
     }
     return false;
+}
+
+static bool host_ok(const char *req, const char *end)
+{
+    if (g_auth) return true;                              /* cookie lié au vrai nom : rien à voler */
+    return host_local(req, end);
+}
+
+/* --trust-ip : adresses IPv4 admises SANS mot de passe, avec tous les droits, pour un écran du
+ * bord sans clavier (MFD) qui ne peut pas taper le mot de passe. La confiance repose sur l'adresse
+ * SEULE : un appareil du LAN qui la prendrait aurait les mêmes droits. Nom d'hôte local exigé
+ * (host_local) : sinon une page piégée ouverte dans le navigateur de l'écran hériterait de la
+ * confiance (DNS rebinding). Même règle que n2k-mux-web. */
+#define TRUST_MAX 8
+static struct in_addr g_trust[TRUST_MAX];
+static int            g_ntrust = 0;
+
+static bool trusted(int fd, const char *req, const char *end)
+{
+    if (g_ntrust == 0) return false;
+    struct sockaddr_in p; socklen_t l = sizeof p;
+    memset(&p, 0, sizeof p);
+    if (getpeername(fd, (struct sockaddr *)&p, &l) != 0 || p.sin_family != AF_INET) return false;
+    for (int i = 0; i < g_ntrust; i++)
+        if (p.sin_addr.s_addr == g_trust[i].s_addr) return host_local(req, end);
+    return false;
+}
+
+/* Liste « a.b.c.d,e.f.g.h » (virgules ou espaces) → g_trust. Vide : aucune. */
+static bool parse_trust(const char *list)
+{
+    gchar **v = g_strsplit_set(list, ", \t", -1);
+    bool ok = true;
+    for (gchar **t = v; *t && ok; t++) {
+        if (!**t) continue;
+        if (g_ntrust >= TRUST_MAX) { fprintf(stderr, "--trust-ip : %d adresses au plus\n", TRUST_MAX); ok = false; }
+        else if (inet_pton(AF_INET, *t, &g_trust[g_ntrust]) != 1) {
+            fprintf(stderr, "--trust-ip : adresse IPv4 invalide : %s\n", *t); ok = false;
+        } else g_ntrust++;
+    }
+    g_strfreev(v);
+    return ok;
 }
 
 static void handle_client(int fd)
@@ -2282,7 +2330,7 @@ static void handle_client(int fd)
         size_t npre = n - (size_t)(hdr_end + 4 - req);
         memcpy(pre, hdr_end + 4, npre);
         hdr_end[2] = '\0';                                     /* req = en-têtes seuls */
-        if (!authed(req)) { send_401(fd); return; }
+        if (!authed(req) && !trusted(fd, req, hend)) { send_401(fd); return; }
         serve_upload(fd, req, path, pre, npre);
         return;
     }
@@ -2307,7 +2355,8 @@ static void handle_client(int fd)
         body[want] = '\0';
     }
 
-    /* Accès : page de connexion / cookie de session (HTTP Basic accepté pour curl). */
+    /* Accès : page de connexion / cookie de session (HTTP Basic accepté pour curl), ou adresse
+     * de confiance (--trust-ip). */
     int is_page = (strcmp(path, "/") == 0 || strncmp(path, "/?", 2) == 0);
     if (strcmp(path, "/logout") == 0) {
         send_redirect(fd, "/", "pd_auth=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict");
@@ -2315,7 +2364,7 @@ static void handle_client(int fd)
     }
     if (strcmp(method, "POST") == 0 && strcmp(path, "/login") == 0) { handle_login(fd, body ? body : ""); return; }
     if (strcmp(method, "GET") == 0 && serve_static(fd, path)) return;
-    if (!authed(req)) {
+    if (!authed(req) && !trusted(fd, req, hend)) {
         if (strcmp(method, "GET") == 0 && is_page)
             send_resp(fd, 200, "OK", "text/html; charset=utf-8", LOGIN, sizeof LOGIN - 1);
         else send_401(fd);
@@ -2415,6 +2464,7 @@ int main(int argc, char **argv)
     const char *bind_addr = NULL;  /* NULL = non fixé : web.conf, sinon 127.0.0.1 */
     const char *pol = NULL;
     const char *conf_path = NULL;  /* --config FICHIER */
+    const char *trust_s = NULL;    /* --trust-ip IP,... */
     int allow_anon = 0;   /* --allow-anonymous : écoute réseau sans auth, assumée */
 
     for (int i = 1; i < argc; i++) {
@@ -2422,6 +2472,7 @@ int main(int argc, char **argv)
         else if (strcmp(argv[i], "--bind") == 0 && i + 1 < argc) bind_addr = argv[++i];
         else if (strcmp(argv[i], "--auth") == 0 && i + 1 < argc) g_auth = argv[++i];
         else if (strcmp(argv[i], "--config") == 0 && i + 1 < argc) conf_path = argv[++i];
+        else if (strcmp(argv[i], "--trust-ip") == 0 && i + 1 < argc) trust_s = argv[++i];
         else if (strcmp(argv[i], "--allow-anonymous") == 0) allow_anon = 1;
         else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
             gchar *def_conf = g_build_filename(g_get_user_config_dir(), "polar_doctor", "web.conf", NULL);
@@ -2433,6 +2484,9 @@ int main(int argc, char **argv)
                 "               POLAR_DOCTOR_WEB_AUTH ou WEB_AUTH — argv est lisible via /proc)\n"
                 "  --config F   fichier de réglages (défaut : %s)\n"
                 "  --allow-anonymous  autorise l'écoute réseau SANS authentification\n"
+                "  --trust-ip IP,...  adresses IPv4 admises SANS mot de passe, tous droits\n"
+                "               (écran du bord sans clavier) ; nom d'hôte local exigé.\n"
+                "               Ou POLAR_DOCTOR_WEB_TRUST_IP / WEB_TRUST_IP, ou web.conf\n"
                 "  Sans chemin : POLAR_DOCTOR_BOAT, sinon le bateau le plus récent.\n",
                 argv[0], def_conf);
             g_free(def_conf);
@@ -2467,6 +2521,13 @@ int main(int argc, char **argv)
         }
         b64encode(g_auth, g_auth_b64, sizeof g_auth_b64);
     }
+
+    if (!trust_s) {
+        trust_s = getenv("POLAR_DOCTOR_WEB_TRUST_IP");
+        if (!trust_s || !trust_s[0]) trust_s = getenv("WEB_TRUST_IP");
+        if (!trust_s || !trust_s[0]) trust_s = g_conf_trust;
+    }
+    if (!parse_trust(trust_s)) return 2;
 
     /* L'interface ÉCRIT polaires et boat.cfg, crée des dossiers et lit des chemins
      * serveur (/api/import) : l'exposer hors de la boucle locale sans
@@ -2537,6 +2598,11 @@ int main(int argc, char **argv)
 
     fprintf(stderr, "polar_doctor_web : http://%s:%d/  (polaire : %s, auth : %s)\n",
             bind_addr, port, g_loaded ? g_polar.filename : "(aucune)", g_auth ? "oui" : "non");
+    for (int i = 0; i < g_ntrust; i++) {
+        char ip[INET_ADDRSTRLEN];
+        inet_ntop(AF_INET, &g_trust[i], ip, sizeof ip);
+        fprintf(stderr, "polar_doctor_web : adresse de confiance, sans mot de passe : %s\n", ip);
+    }
 
     init_polar_grid(&g_grids[0]);
     for (;;) {
