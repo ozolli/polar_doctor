@@ -1,4 +1,4 @@
-# Polar Doctor ⛵
+# <img src="web/icons/icon.svg" alt="" width="56" align="absmiddle"> Polar Doctor
 
 [![Build Status](https://github.com/ozolli/polar_doctor/workflows/Build%20Polar%20Doctor/badge.svg)](https://github.com/ozolli/polar_doctor/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
