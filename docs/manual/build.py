@@ -10,10 +10,10 @@ html = pathlib.Path(body_path).read_text(encoding='utf-8')
 T = {
     'fr': dict(title="Polar Doctor", sub="Manuel d'installation et d'utilisation",
                tag="Polaires de performance d'un voilier,<br>à partir de vos données de navigation réelles",
-               meta="Version 2.6.0 — décembre 2026", toc="Sommaire", foot="Polar Doctor — Manuel"),
+               meta="Version 2.7.0 — décembre 2026", toc="Sommaire", foot="Polar Doctor — Manuel"),
     'en': dict(title="Polar Doctor", sub="Installation and user manual",
                tag="Sailing-boat performance polars,<br>built from your own sailing data",
-               meta="Version 2.6.0 — December 2026", toc="Contents", foot="Polar Doctor — Manual"),
+               meta="Version 2.7.0 — December 2026", toc="Contents", foot="Polar Doctor — Manual"),
 }[lang]
 
 def slug(s):

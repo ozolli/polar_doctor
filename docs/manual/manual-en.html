@@ -157,6 +157,10 @@ the browser: a malicious page can neither overwrite a polar nor stop the live ca
 password, it only accepts IP addresses, <code>localhost</code> and local network names (no dot,
 <code>.local</code>, <code>.lan</code>); behind a reverse proxy with a public domain name, set a
 password.</li>
+<li>An on-board display <strong>without a keyboard</strong> (a chartplotter) cannot type a
+password: put its IPv4 address in <code>WEB_TRUST_IP</code> (see 3.2). It gets in without a
+password, with full rights. Reserve a fixed address for it in the router, because any device that
+took that address would have the same rights.</li>
 </ul>
 
 <h2>3.1 Where to put the password</h2>
@@ -192,6 +196,7 @@ another one.</p>
 <table>
 <tr><th>Key</th><th>Role</th><th>Default</th></tr>
 <tr><td><code>WEB_AUTH</code></td><td><code>user:password</code>, mandatory outside <code>127.0.0.1</code></td><td>—</td></tr>
+<tr><td><code>WEB_TRUST_IP</code></td><td>IPv4 addresses admitted without a password, comma-separated</td><td>—</td></tr>
 <tr><td><code>BIND</code></td><td>listening address; <code>0.0.0.0</code> = the whole network</td><td><code>127.0.0.1</code></td></tr>
 <tr><td><code>PORT</code></td><td>listening port</td><td><code>8081</code></td></tr>
 <tr><td><code>POLAR_DOCTOR_BOAT</code></td><td>boat opened at startup</td><td>most recent</td></tr>
@@ -344,7 +349,8 @@ same criteria as a P90 polar, it learns alongside it, in live capture as well as
 </figure>
 
 <p><strong>Save</strong> rewrites <code>boat.cfg</code>. The file is read back and checked first:
-if it is inconsistent, the old one is kept. Comments you may have added by hand to
+if it is inconsistent, the old one is kept. Two polars cannot share a name, which is also their
+file name. Comments you may have added by hand to
 <code>boat.cfg</code> are lost when saving from the interface.</p>
 
 <h1>6. Building a polar from files</h1>
@@ -484,7 +490,8 @@ message shows it.</p>
 
 <ul>
 <li><strong>Engine</strong>: in a VDR database, any point recorded with non-zero engine
-revolutions is excluded, unless the comment says the batteries are being charged. In an NMEA or
+revolutions is excluded, unless the comment says the batteries are being charged. Without an
+engine-speed sensor (qtVlm then writes 0 everywhere), the engine keyword in the comment decides. In an NMEA or
 YDRAW log, engine speed (<code>RPM</code> sentence, PGN 127488) above 100 rpm gets points dropped,
 unless the gearbox reports neutral (PGN 127493).</li>
 <li><strong>Log glitches</strong>: the gap between speed through water and speed over ground is
@@ -697,7 +704,8 @@ another name before updating.</div>
 <h1>9. Editing and saving the data</h1>
 
 <p>The <strong>Data</strong> tab shows the polar as an editable table: one row per angle, one
-column per wind strength. Click a cell to correct a value.</p>
+column per wind strength. Click a cell to correct a value
+(<code>5.8</code> or <code>5,8</code>).</p>
 
 <ul>
 <li><strong>+ TWA</strong> adds an angle, <strong>+ TWS</strong> a wind strength.</li>
@@ -707,6 +715,10 @@ column per wind strength. Click a cell to correct a value.</p>
 
 <p>Saving is protected: the file is written alongside first, read back and checked, then moved
 into place in one step. A power cut or an inconsistent polar cannot destroy the existing file.</p>
+
+<p>If the polar has changed on disk since it was displayed (live capture, import, another device),
+a confirmation is asked before overwriting it. Cancel keeps the file; then reload the page to see
+the new version.</p>
 
 <h2>9.1 Dips</h2>
 
@@ -843,7 +855,7 @@ the Data tab one applies. Without a <code>[seastates]</code> section, the Dougla
 <h1>13. Command line</h1>
 
 <pre>polar_doctor_web [boat-folder | file.pol] [--port N] [--bind ADDRESS]
-                 [--config FILE] [--allow-anonymous]</pre>
+                 [--config FILE] [--allow-anonymous] [--trust-ip IP,...]</pre>
 
 <table>
 <tr><th>Option</th><th>Role</th></tr>
@@ -852,6 +864,7 @@ the Data tab one applies. Without a <code>[seastates]</code> section, the Dougla
 <tr><td><code>--bind ADDRESS</code></td><td>listening address (default <code>127.0.0.1</code>; <code>0.0.0.0</code> = whole network)</td></tr>
 <tr><td><code>--config FILE</code></td><td>settings file to use</td></tr>
 <tr><td><code>--allow-anonymous</code></td><td>allows network listening without a password — not recommended</td></tr>
+<tr><td><code>--trust-ip IP,...</code></td><td>IPv4 addresses admitted without a password, with full rights (on-board display without a keyboard)</td></tr>
 </table>
 
 <h1>14. Troubleshooting</h1>

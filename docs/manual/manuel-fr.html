@@ -163,6 +163,10 @@ ouvert dans le navigateur : une page piégée ne peut ni écraser une polaire ni
 Sans mot de passe, elle n'accepte que les adresses IP, <code>localhost</code> et les noms du
 réseau local (sans point, <code>.local</code>, <code>.lan</code>) ; derrière un proxy inverse doté
 d'un nom de domaine public, posez un mot de passe.</li>
+<li>Un écran du bord <strong>sans clavier</strong> (traceur de cartes) ne peut pas taper de mot de
+passe : donnez son adresse IPv4 dans <code>WEB_TRUST_IP</code> (voir 3.2). Il entre sans mot de
+passe, avec tous les droits. Réservez-lui une adresse fixe dans le routeur, car l'appareil qui
+prendrait cette adresse aurait les mêmes droits.</li>
 </ul>
 
 <h2>3.1 Où mettre le mot de passe</h2>
@@ -199,6 +203,7 @@ permet d'en désigner un autre.</p>
 <table>
 <tr><th>Clé</th><th>Rôle</th><th>Défaut</th></tr>
 <tr><td><code>WEB_AUTH</code></td><td>identifiants <code>utilisateur:motdepasse</code>, obligatoires hors de <code>127.0.0.1</code></td><td>—</td></tr>
+<tr><td><code>WEB_TRUST_IP</code></td><td>adresses IPv4 admises sans mot de passe, séparées par des virgules</td><td>—</td></tr>
 <tr><td><code>BIND</code></td><td>adresse d'écoute ; <code>0.0.0.0</code> = tout le réseau</td><td><code>127.0.0.1</code></td></tr>
 <tr><td><code>PORT</code></td><td>port d'écoute</td><td><code>8081</code></td></tr>
 <tr><td><code>POLAR_DOCTOR_BOAT</code></td><td>bateau ouvert au démarrage</td><td>le plus récent</td></tr>
@@ -353,12 +358,13 @@ suit celui de l'onglet Données. Une polaire <strong>typique</strong> se crée e
 qu'elle, en capture live comme lors d'un import « Mettre à jour », chacune à son percentile.</p>
 
 <figure>
-<img src="img/polars-fr.png" alt="Polaire typique">
+<img src="img/polars-fr.png" alt="Polaire typique" style="width:80%">
 <figcaption>Une polaire « Croisiere » sans critère coché, au percentile P65 : elle reçoit tous les points, comme les autres polaires.</figcaption>
 </figure>
 
 <p><strong>Enregistrer</strong> réécrit <code>boat.cfg</code>. Le fichier est d'abord relu et
-vérifié : s'il est incohérent, l'ancien est conservé. Les commentaires que vous auriez ajoutés à
+vérifié : s'il est incohérent, l'ancien est conservé. Deux polaires ne peuvent pas porter le même
+nom, qui est aussi celui de leur fichier. Les commentaires que vous auriez ajoutés à
 la main dans <code>boat.cfg</code> disparaissent lors d'un enregistrement depuis l'interface.</p>
 
 <h1>6. Construire une polaire depuis des fichiers</h1>
@@ -501,7 +507,8 @@ jour</strong> utilise le percentile de la polaire, et le message d'import l'indi
 
 <ul>
 <li><strong>Moteur</strong> : dans une base VDR, tout point enregistré avec un régime moteur non
-nul est exclu, sauf si le commentaire indique la charge des batteries. Dans un log NMEA ou YDRAW,
+nul est exclu, sauf si le commentaire indique la charge des batteries. Sans capteur de régime
+(qtVlm écrit alors 0 partout), c'est le mot-clé moteur du commentaire qui compte. Dans un log NMEA ou YDRAW,
 le régime moteur (phrase <code>RPM</code>, PGN 127488) au-delà de 100 tr/min fait écarter les
 points, sauf si l'inverseur est signalé au neutre (PGN 127493).</li>
 <li><strong>Sauts du loch</strong> : l'écart entre vitesse surface et vitesse fond est suivi en
@@ -721,7 +728,8 @@ laissez-en une copie dans le dossier, sous un autre nom, avant de mettre à jour
 <h1>9. Corriger et enregistrer les données</h1>
 
 <p>L'onglet <strong>Données</strong> affiche la polaire sous forme de tableau modifiable : une
-ligne par angle, une colonne par force de vent. Cliquez dans une case pour corriger une valeur.</p>
+ligne par angle, une colonne par force de vent. Cliquez dans une case pour corriger une valeur
+(<code>5.8</code> ou <code>5,8</code>).</p>
 
 <ul>
 <li><strong>+ TWA</strong> ajoute un angle, <strong>+ TWS</strong> une force de vent.</li>
@@ -732,6 +740,10 @@ ligne par angle, une colonne par force de vent. Cliquez dans une case pour corri
 <p>L'enregistrement est protégé : le fichier est d'abord écrit à côté, relu et vérifié, puis mis
 en place d'un seul coup. Une coupure de courant ou une polaire incohérente ne peut donc pas
 détruire le fichier existant.</p>
+
+<p>Si la polaire a changé sur le disque depuis son affichage (capture en direct, import, autre
+appareil), une confirmation est demandée avant de l'écraser. Annuler garde le fichier ; rechargez
+alors la page pour voir la nouvelle version.</p>
 
 <h2>9.1 Les creux</h2>
 
@@ -870,7 +882,7 @@ du vent à 10 mètres.</p>
 <h1>13. Ligne de commande</h1>
 
 <pre>polar_doctor_web [dossier-bateau | fichier.pol] [--port N] [--bind ADRESSE]
-                 [--config FICHIER] [--allow-anonymous]</pre>
+                 [--config FICHIER] [--allow-anonymous] [--trust-ip IP,...]</pre>
 
 <table>
 <tr><th>Option</th><th>Rôle</th></tr>
@@ -879,6 +891,7 @@ du vent à 10 mètres.</p>
 <tr><td><code>--bind ADRESSE</code></td><td>adresse d'écoute (défaut <code>127.0.0.1</code> ; <code>0.0.0.0</code> = tout le réseau)</td></tr>
 <tr><td><code>--config FICHIER</code></td><td>fichier de réglages à utiliser</td></tr>
 <tr><td><code>--allow-anonymous</code></td><td>autorise l'écoute réseau sans mot de passe — déconseillé</td></tr>
+<tr><td><code>--trust-ip IP,...</code></td><td>adresses IPv4 admises sans mot de passe, avec tous les droits (écran du bord sans clavier)</td></tr>
 </table>
 
 <h1>14. Dépannage</h1>

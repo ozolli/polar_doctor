@@ -2,7 +2,7 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
-## [Non publié]
+## [2.7.0] - 2026-12-22
 
 ### Ajouté
 - 🖥️ **Écran du bord sans clavier** : `--trust-ip IP,...` (ou `WEB_TRUST_IP` dans
@@ -43,7 +43,6 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   derniers critères et son percentile ; deux polaires du même nom sont refusées.
 - 📡 UDP : trames envoyées sans fin de ligne reconnues.
 - 🔒 HTTP Basic : même blocage de 30 s après 5 échecs que la page de connexion.
-
 - 📥 **Import ou correction du tableau pendant une capture** : conservés à l'arrêt, sauf dans les
   cases que la capture mesure elle-même. La plage de vents choisie dans le diagramme ne se
   réinitialise plus quand la même polaire est relue.
