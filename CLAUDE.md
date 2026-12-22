@@ -54,18 +54,25 @@ The UI polls `/api/live` every second (no SSE/WebSocket). Main endpoints: `/api/
 `/api/curve`, `/api/boat`, `/api/boats`, `/api/open`, `/api/newboat`, `/api/select`,
 `/api/config` (GET JSON / POST INI), `/api/save` (POST .pol text), `/api/import`,
 `/api/percentile`, `/api/live*`, `/api/upload?name=` (POST from the browser's file picker: `serve_upload()` is
-dispatched in `handle_client()` *before* the 128 KB body read, checks auth on the headers alone,
+dispatched in `handle_client()` *before* the 256 KB body read, checks auth on the headers alone,
 then streams the raw body to a private `g_dir_make_tmp` folder, 1 GiB max; import lines
 `upload:<id>`; files deleted once read, unclaimed ones after 1 h or on SIGTERM/SIGINT), `/api/compare?i=N` (polar N of the boat evaluated at the current
 polar's TWS columns: dashed overlay + per-cell `grid`; `/api/curve?tws=X&i=N` for dynamic mode;
-never drawn beyond its highest TWS). POSTs are validated by reloading a `.tmp` file before an
-atomic replace (`replace_file()`: `rename` on POSIX, `MoveFileExW` on Windows); `/api/save` rewrites
-the `.tmp` with `save_polar_file()` first, so the file on disk is what `load_polar_file()` understood
-(tolerant: `nan`/`inf`/negative = empty cell, rows sorted by TWA, duplicate TWA and non-increasing TWS
-columns dropped). Polar definition names become `<name>.pol`: `polar_name_ok()` (no path separator,
+never drawn beyond its highest TWS). JSON is built in a `GString`
+(`js_str()`, `js_list()`, `send_gjson()`), routes are matched with `route()`, parameters read with `query_str()`.
+POSTs are validated by reloading a `.tmp` file; every write (`save_polar_file()`, `boat_config_save()`) goes
+through `g_file_set_contents()` (atomic). The file on disk is what `load_polar_file()` understood
+(tolerant: empty fields keep their column, decimal comma accepted, `nan`/`inf`/negative = empty cell, rows
+sorted by TWA, duplicate or out-of-range TWA and non-increasing TWS columns dropped). `/api/polar` re-reads the
+file each time and returns `name` + `rev` (MD5 of path and content); `/api/save?name=&rev=` writes that polar, 409
+`changed` if the file is no longer that version (page asks, then resends without `rev`). Polar definition names become `<name>.pol`: `polar_name_ok()` (no path separator,
 Windows-forbidden character or leading dot) in `boat_config_load()` and `/api/config` (400 `err:"name"`).
+`config_names_err()` also refuses duplicate names (`err:"dup"`).
 Live: a lost source (TCP closed, serial unplugged) goes through `live_lost()` = save as on Stop; TCP
-connect is bounded to 3 s (`connect_timeout()`), the single loop must never block for long.
+connect is bounded to 3 s (`connect_timeout()`), the single loop must never block for long: accepted sockets
+wait in `g_wait` until readable (browsers open idle connections in advance). A running capture is never dropped:
+`live_save()` on SIGTERM/SIGINT, before a second start, and when another boat is opened (`live_leave_boat()`);
+a new `boat.cfg` remaps the grids to polars by name (`live_config_change()`).
 Core file I/O uses `g_fopen` (UTF-8 paths on Windows), never `fopen`.
 Paths typed in the UI (import list, Open/New boat folder, VDR live source) go through
 `boat_user_path()`: `~`/`~/` = home of the server's account, surrounding blanks/quotes stripped,
@@ -129,7 +136,9 @@ whole (400): a truncated body must never replace a polar. Names inserted with `i
      rejects abrupt log glitches; `STW_SOG_RESEED` consecutive *consistent* rejections re-seed
      the offset (bad first sample, current change), erratic jumps stay rejected.
    - Engine filter (VDR): `RPM > 0` excluded, except while the comment holds the charge
-     keyword (engine in neutral). NMEA/N2K (import and live): `RPM` sentence (source `E` only:
+     keyword (engine in neutral). The `RPM` column counts only if some row is > 0: without a sensor qtVlm
+     writes 0 everywhere, which must not cancel the `Moteur` comment keyword. Inventory terms in comments:
+     longest match wins (`comment_term()`). NMEA/N2K (import and live): `RPM` sentence (source `E` only:
      a shaft can freewheel under sail), PGN 127488 speed, 127493 gear; `nmea_engine_running()` =
      any of `ENGINE_MAX` instances with fresh (`NMEA_ENGINE_HOLD`) rpm > `ENGINE_RPM_MIN` (100)
      and gear not neutral → point dropped and sustain window reset. Live Engine button still works.
@@ -186,7 +195,7 @@ a "typical" P65 polar with the same criteria as a P90 one learns alongside it (`
 
 ### Key Data Structures
 - `polar_grid_t`: `PG_MAX_ANGLES (181) × PG_MAX_SPEEDS (100)` linked lists of `data_point_t`
-- `PolarData`: display/edit model, `MAX_ANGLES (37) × MAX_SPEEDS (40)`
+- `PolarData`: display/edit model, `MAX_ANGLES (181) × MAX_SPEEDS (100)` (~146 KB: keep it `static`, not on the stack)
 - `nmea_data_t`: sentence-assembly state (latest TWA/TWS/STW/SOG/TWD/heading, `has_mwv_true`)
 - `BoatConfig` / `PolarDef`: inventory and polar definitions
 

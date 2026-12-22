@@ -156,10 +156,23 @@ void init_polar_data(PolarData *data) {
     memset(data, 0, sizeof *data);
 }
 
-// Valeur d'une case lue dans un fichier : vitesse en nœuds, case vide (0) si illisible.
-static double cell_value(const char *tok) {
-    double v = g_ascii_strtod(tok, NULL);
-    return (isfinite(v) && v > 0) ? v : 0.0;
+// Champ suivant d'une ligne, champs vides CONSERVÉS (strtok les fusionnerait et décalerait les
+// vitesses d'une colonne). NULL en fin de ligne.
+static char *next_field(char **p, char sep) {
+    char *f = *p;
+    if (!f) return NULL;
+    char *e = strchr(f, sep);
+    if (e) *e++ = '\0';
+    *p = e;
+    return f;
+}
+
+// Nombre d'un champ, virgule décimale acceptée (tableur en français). false si ce n'en est pas un.
+static bool field_num(char *f, double *v) {
+    char *comma = strchr(f, ','), *end;
+    if (comma) *comma = '.';
+    *v = g_ascii_strtod(f, &end);
+    return end != f && isfinite(*v);
 }
 
 // Charger un fichier .pol (voir libpolar.h). FALSE si le fichier ne s'ouvre pas.
@@ -177,23 +190,24 @@ gboolean load_polar_file(const char *filename, PolarData *data) {
             int c;
             while ((c = fgetc(f)) != EOF && c != '\n') {}
         }
-        if (line[0] == '!' || strlen(line) < 2) continue;
-        const char *sep = strchr(line, ';') ? ";\r\n" : "\t\r\n";
-        char *save = NULL, *tok = strtok_r(line, sep, &save);
-        if (!tok) continue;
+        line[strcspn(line, "\r\n")] = '\0';
+        if (line[0] == '!' || !line[0]) continue;
+        char sep = strchr(line, ';') ? ';' : '\t', *p = line, *tok = next_field(&p, sep);
+        double v;
 
         if (!header_read) {                        // TWA\TWS;0;4;6;…
             header_read = TRUE;
-            while ((tok = strtok_r(NULL, sep, &save)) && ncols < (int)G_N_ELEMENTS(col_of)) {
-                int tws = atoi(tok), n = data->num_speeds;
-                bool keep = n < MAX_SPEEDS && (n == 0 || tws > data->tws_values[n - 1]);
+            while (ncols < (int)G_N_ELEMENTS(col_of) && (tok = next_field(&p, sep))) {
+                int n = data->num_speeds, tws = field_num(tok, &v) && v >= 0 && v < 1000 ? (int)lround(v) : -1;
+                bool keep = tws >= 0 && n < MAX_SPEEDS && (n == 0 || tws > data->tws_values[n - 1]);
                 col_of[ncols++] = keep ? n : -1;
                 if (keep) data->tws_values[data->num_speeds++] = tws;
             }
             continue;
         }
 
-        int angle = atoi(tok), r = 0;              // rangée insérée à sa place (TWA croissants)
+        if (!field_num(tok, &v) || v < 0 || v > 180) continue;
+        int angle = (int)lround(v), r = 0;         // rangée insérée à sa place (TWA croissants)
         while (r < data->num_angles && data->twa_values[r] < angle) r++;
         if ((r < data->num_angles && data->twa_values[r] == angle) || data->num_angles >= MAX_ANGLES) continue;
         memmove(&data->twa_values[r + 1], &data->twa_values[r], (size_t)(data->num_angles - r) * sizeof data->twa_values[0]);
@@ -201,81 +215,50 @@ gboolean load_polar_file(const char *filename, PolarData *data) {
         memset(&data->polar_data[r], 0, sizeof data->polar_data[0]);
         data->twa_values[r] = angle;
         data->num_angles++;
-        for (int i = 0; i < ncols && (tok = strtok_r(NULL, sep, &save)); i++)
-            if (col_of[i] >= 0) data->polar_data[r][col_of[i]] = cell_value(tok);
+        for (int i = 0; i < ncols && (tok = next_field(&p, sep)); i++)
+            if (col_of[i] >= 0 && field_num(tok, &v) && v > 0) data->polar_data[r][col_of[i]] = v;
     }
     fclose(f);
     g_strlcpy(data->filename, filename, sizeof data->filename);
     return TRUE;
 }
 
-// Sauvegarder un fichier .pol (point-virgule, deux décimales).
+// Sauvegarder un fichier .pol (point-virgule, deux décimales). Écrit à côté puis renommé : une
+// coupure de courant ou un disque plein laisse l'ancienne polaire entière.
 gboolean save_polar_file(const char *filename, const PolarData *data) {
-    FILE *f = g_fopen(filename, "w");
-    if (!f) return FALSE;
-    fprintf(f, "TWA\\TWS");
-    for (int i = 0; i < data->num_speeds; i++) fprintf(f, ";%d", data->tws_values[i]);
-    fprintf(f, "\n");
+    GString *s = g_string_new("TWA\\TWS");
+    for (int i = 0; i < data->num_speeds; i++) g_string_append_printf(s, ";%d", data->tws_values[i]);
+    g_string_append_c(s, '\n');
     for (int a = 0; a < data->num_angles; a++) {
-        fprintf(f, "%d", data->twa_values[a]);
-        for (int i = 0; i < data->num_speeds; i++) fprintf(f, ";%.2f", data->polar_data[a][i]);
-        fprintf(f, "\n");
+        g_string_append_printf(s, "%d", data->twa_values[a]);
+        for (int i = 0; i < data->num_speeds; i++) g_string_append_printf(s, ";%.2f", data->polar_data[a][i]);
+        g_string_append_c(s, '\n');
     }
-    return fclose(f) == 0;
+    gboolean ok = g_file_set_contents(filename, s->str, (gssize)s->len, NULL);
+    g_string_free(s, TRUE);
+    return ok;
 }
 
-// Interpolation bilinéaire de la BSP dans une PolarData (grille TWA x TWS irrégulière).
-// twa_values et tws_values sont supposés triés croissants ; clampe hors limites.
+// Indices des valeurs de v (croissantes) qui encadrent x, bornés aux extrémités ; renvoie la
+// position de x entre les deux (0 à 1). n >= 1.
+static double bracket(const int *v, int n, double x, int *lo, int *hi) {
+    int h = 0;
+    while (h < n - 1 && v[h] < x) h++;
+    int l = (h > 0 && v[h] > x) ? h - 1 : h;
+    *lo = l; *hi = h;
+    return (h > l) ? (x - v[l]) / (v[h] - v[l]) : 0.0;
+}
+
+// Interpolation bilinéaire de la BSP dans une PolarData (grille TWA x TWS irrégulière, valeurs
+// croissantes) ; bornée hors limites.
 double interpolate_polar_bsp(const PolarData *data, double twa, double tws) {
     if (data->num_angles < 1 || data->num_speeds < 1) return 0.0;
-
-    // Rangées TWA présentes encadrant twa
-    int r_lo = -1, r_hi = -1;
-    for (int i = 0; i < data->num_angles; i++) {
-        if (data->twa_values[i] <= twa) r_lo = i;
-        if (data->twa_values[i] >= twa && r_hi < 0) r_hi = i;
-    }
-    if (r_lo < 0) r_lo = r_hi;
-    if (r_hi < 0) r_hi = r_lo;
-    if (r_lo < 0) return 0.0;
-
-    // Colonnes TWS encadrant tws
-    int c_lo = -1, c_hi = -1;
-    for (int j = 0; j < data->num_speeds; j++) {
-        if (data->tws_values[j] <= tws) c_lo = j;
-        if (data->tws_values[j] >= tws && c_hi < 0) c_hi = j;
-    }
-    if (c_lo < 0) c_lo = c_hi;
-    if (c_hi < 0) c_hi = c_lo;
-    if (c_lo < 0) return 0.0;
-
-    double f_twa = (data->twa_values[r_hi] != data->twa_values[r_lo])
-        ? (twa - data->twa_values[r_lo]) / (double)(data->twa_values[r_hi] - data->twa_values[r_lo]) : 0.0;
-    double f_tws = (data->tws_values[c_hi] != data->tws_values[c_lo])
-        ? (tws - data->tws_values[c_lo]) / (double)(data->tws_values[c_hi] - data->tws_values[c_lo]) : 0.0;
-
-    double v_ll = data->polar_data[r_lo][c_lo], v_lr = data->polar_data[r_lo][c_hi];
-    double v_hl = data->polar_data[r_hi][c_lo], v_hr = data->polar_data[r_hi][c_hi];
-    double v_lo = v_ll * (1.0 - f_tws) + v_lr * f_tws;  // à r_lo
-    double v_hi = v_hl * (1.0 - f_tws) + v_hr * f_tws;  // à r_hi
-    return v_lo * (1.0 - f_twa) + v_hi * f_twa;
-}
-
-// BSP maximale sur toute la polaire + la TWS et le TWA correspondants
-double polar_absolute_max(const PolarData *data, double *out_tws, double *out_twa) {
-    double best = 0.0, best_tws = 0.0, best_twa = 0.0;
-    for (int i = 0; i < data->num_angles; i++) {
-        for (int j = 0; j < data->num_speeds; j++) {
-            if (data->polar_data[i][j] > best) {
-                best = data->polar_data[i][j];
-                best_tws = data->tws_values[j];
-                best_twa = data->twa_values[i];
-            }
-        }
-    }
-    if (out_tws) *out_tws = best_tws;
-    if (out_twa) *out_twa = best_twa;
-    return best;
+    int r0, r1, c0, c1;
+    double fa = bracket(data->twa_values, data->num_angles, twa, &r0, &r1);
+    double fs = bracket(data->tws_values, data->num_speeds, tws, &c0, &c1);
+    double lo = data->polar_data[r0][c0] * (1.0 - fs) + data->polar_data[r0][c1] * fs;
+    double hi = data->polar_data[r1][c0] * (1.0 - fs) + data->polar_data[r1][c1] * fs;
+    return lo * (1.0 - fa) + hi * fa;
 }
 
 // Courbe d'une TWS, commune au diagramme, au mode dynamique et au tableau VMG.
@@ -288,16 +271,9 @@ double polar_absolute_max(const PolarData *data, double *out_tws, double *out_tw
 // conservé à vitesse constante. Les pentes m (nœuds/degré) sont envoyées au navigateur.
 void polar_curve(const PolarData *data, double tws, polar_curve_t *c) {
     c->n = 0;
-    int c_lo = -1, c_hi = -1;
-    for (int j = 0; j < data->num_speeds; j++) {
-        if (data->tws_values[j] <= tws) c_lo = j;
-        if (data->tws_values[j] >= tws && c_hi < 0) c_hi = j;
-    }
-    if (c_lo < 0) c_lo = c_hi;
-    if (c_hi < 0) c_hi = c_lo;
-    if (c_lo < 0) return;
-    double f = (data->tws_values[c_hi] != data->tws_values[c_lo])
-        ? (tws - data->tws_values[c_lo]) / (double)(data->tws_values[c_hi] - data->tws_values[c_lo]) : 0.0;
+    if (data->num_speeds < 1) return;
+    int c_lo, c_hi;
+    double f = bracket(data->tws_values, data->num_speeds, tws, &c_lo, &c_hi);
     int n = 0;
     for (int i = 0; i < data->num_angles && n < MAX_ANGLES; i++) {
         double lo = data->polar_data[i][c_lo], hi = data->polar_data[i][c_hi];

@@ -278,7 +278,8 @@ Croisiere = mains: * ; heads: * ; seas: * ; pct: 65
 - `[mainsail]`, `[headsails]`, `[seastates]` : un terme par ligne. Sans `[seastates]`,
   l'échelle **Douglas** est utilisée.
 - `[engine]` : mots-clés cherchés dans le **commentaire VDR** — `moteur` exclut les points,
-  `charge` (moteur débrayé) les garde.
+  `charge` (moteur débrayé) les garde. Sans capteur de régime, le mode moteur dure jusqu'au
+  prochain commentaire qui cite une voile ou `charge`.
 - `[polars]` : `<nom> = mains: … ; heads: … ; seas: …`, `*` = tous. Chaque polaire est le
   fichier `<nom>.pol` du dossier. `pct: 65` (facultatif, 50 à 95) donne à la polaire son propre
   percentile ; sans lui, c'est celui de l'onglet Données.

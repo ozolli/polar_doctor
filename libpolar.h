@@ -26,8 +26,10 @@
 #include <windows.h>
 #endif
 
-#define MAX_ANGLES 37    // 0° à 180° par pas de 5°
-#define MAX_SPEEDS 40    // colonne sentinelle 0 + jusqu'à 35 colonnes de la grille (2 à 70 kn par pas de 2)
+// Polaire chargée : toutes les rangées entières de 0 à 180° et 99 colonnes TWS + la sentinelle 0. Un
+// fichier plus fin que la grille de mesure (au degré…) serait sinon amputé, puis réécrit amputé.
+#define MAX_ANGLES 181
+#define MAX_SPEEDS 100
 
 // Constantes pour polar_generator
 #define PG_MAX_LINE 512
@@ -269,13 +271,13 @@ void build_output_polar(PolarData *out, polar_grid_t *grid, double polar[PG_MAX_
                         const PolarData *orig, polar_build_stats_t *stats);
 void load_polar_from_grid(PolarData *data, polar_grid_t *grid, double polar[PG_MAX_ANGLES][PG_MAX_SPEEDS]);
 void init_polar_data(PolarData *data);
-// Lecture tolérante : ';' ou tabulation, valeurs non finies ou négatives lues comme 0 (case vide),
-// rangées triées par TWA (doublon ignoré), colonne TWS qui ne croît pas ignorée : la courbe et
-// l'interpolation supposent des TWA et des TWS strictement croissants.
+// Lecture tolérante : ';' ou tabulation, virgule décimale acceptée, valeurs absentes, non finies ou
+// négatives lues comme 0 (case vide), rangées triées par TWA (doublon ou TWA hors 0-180 ignoré),
+// colonne TWS qui ne croît pas ignorée : la courbe et l'interpolation supposent des TWA et des TWS
+// strictement croissants. TWA et TWS arrondies au degré et au nœud. Écriture atomique.
 gboolean load_polar_file(const char *filename, PolarData *data);
 gboolean save_polar_file(const char *filename, const PolarData *data);
 double interpolate_polar_bsp(const PolarData *data, double twa, double tws);
-double polar_absolute_max(const PolarData *data, double *out_tws, double *out_twa);
 // Courbe d'une TWS (polar_data.c) : nœuds = rangées connues, interpolation cubique monotone
 // (PCHIP) de la BSP en TWA, pentes m en nœuds/degré. Commune au diagramme, au mode dynamique et
 // au tableau VMG. polar_vmg_t : angle et BSP du meilleur VMG au près (0/0 si la courbe n'y va

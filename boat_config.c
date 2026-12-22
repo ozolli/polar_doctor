@@ -34,7 +34,7 @@ void boat_list_add(char list[][BOAT_TERM_LEN], int *n, const char *term) {
 // Découpe une CSV en liste (trim, ignore vide et « * » qui signifie « tout »).
 static void boat_csv_to_list(const char *csv, char list[][BOAT_TERM_LEN], int *n) {
     *n = 0;
-    char buf[256];
+    char buf[BOAT_MAX_ITEMS * (BOAT_TERM_LEN + 2)];
     g_strlcpy(buf, csv ? csv : "", sizeof(buf));
     char *sp = NULL;
     for (char *tok = strtok_r(buf, ",", &sp); tok; tok = strtok_r(NULL, ",", &sp)) {
@@ -43,15 +43,16 @@ static void boat_csv_to_list(const char *csv, char list[][BOAT_TERM_LEN], int *n
     }
 }
 
-// Joint une liste en CSV, ou « * » si vide.
-static const char *boat_list_to_csv(const char list[][BOAT_TERM_LEN], int n, char *buf, size_t sz) {
-    if (n <= 0) { g_strlcpy(buf, "*", sz); return buf; }
-    buf[0] = 0;
-    for (int i = 0; i < n; i++) {
-        if (i) g_strlcat(buf, ", ", sz);
-        g_strlcat(buf, list[i], sz);
-    }
-    return buf;
+// Ajoute une liste en CSV, ou « * » si vide.
+static void append_csv(GString *s, const char *key, const char list[][BOAT_TERM_LEN], int n) {
+    g_string_append(s, key);
+    if (n <= 0) g_string_append_c(s, '*');
+    for (int i = 0; i < n; i++) g_string_append_printf(s, "%s%s", i ? ", " : "", list[i]);
+}
+
+static void append_lines(GString *s, const char *title, const char list[][BOAT_TERM_LEN], int n) {
+    g_string_append(s, title);
+    for (int i = 0; i < n; i++) g_string_append_printf(s, "%s\n", list[i]);
 }
 
 static bool boat_in_list(const char list[][BOAT_TERM_LEN], int n, const char *val) {
@@ -80,12 +81,13 @@ bool polar_name_ok(const char *name) {
 }
 
 // Charge un boat.cfg (format INI). true si le fichier a pu être lu. Une définition de polaire au
-// nom inutilisable comme nom de fichier (voir polar_name_ok) est ignorée.
+// nom inutilisable comme nom de fichier (voir polar_name_ok), ou déjà pris, est ignorée : deux
+// définitions du même nom écriraient le même .pol l'une après l'autre.
 bool boat_config_load(BoatConfig *c, const char *path) {
     FILE *f = g_fopen(path, "r");
     if (!f) return false;
     boat_config_init(c);
-    char line[256], section[32] = "";
+    char line[8192], section[32] = "";   // une polaire peut citer tout l'inventaire sur sa ligne
     bool seastates_from_file = false;  // un [seastates] du fichier remplace le défaut Douglas
     while (fgets(line, sizeof(line), f)) {
         char *p = boat_str_trim(line);
@@ -126,7 +128,9 @@ bool boat_config_load(BoatConfig *c, const char *path) {
             PolarDef *pd = &c->polars[c->n_polars];
             memset(pd, 0, sizeof(*pd));
             const char *nm = boat_str_trim(p);
-            if (!polar_name_ok(nm)) continue;
+            bool dup = false;
+            for (int k = 0; k < c->n_polars; k++) dup |= strcmp(c->polars[k].name, nm) == 0;
+            if (dup || !polar_name_ok(nm)) continue;
             g_strlcpy(pd->name, nm, sizeof(pd->name));
             char *sp = NULL;                       // segments « clé: csv » séparés par ';'
             for (char *seg = strtok_r(eq + 1, ";", &sp); seg; seg = strtok_r(NULL, ";", &sp)) {
@@ -151,35 +155,29 @@ bool boat_config_load(BoatConfig *c, const char *path) {
 }
 
 bool boat_config_save(const BoatConfig *c, const char *path) {
-    FILE *f = g_fopen(path, "w");
-    if (!f) return false;
-    fprintf(f, "[boat]\nname = %s\n", c->name);
+    GString *s = g_string_new(NULL);
+    g_string_append_printf(s, "[boat]\nname = %s\n", c->name);
     if (c->wind_height > 0)
-        fprintf(f, "wind_height = %.1f       ; anémomètre au-dessus de l'eau (m) : vent ramené à 10 m\n", c->wind_height);
-    if (c->wind_shear > 0) fprintf(f, "wind_shear = %.3f\n", c->wind_shear);
-    fprintf(f, "\n");
-    fprintf(f, "[mainsail]            ; états de grand-voile (un terme par ligne)\n");
-    for (int i = 0; i < c->n_mainsail; i++) fprintf(f, "%s\n", c->mainsail[i]);
-    fprintf(f, "\n[headsails]           ; voiles d'avant\n");
-    for (int i = 0; i < c->n_headsail; i++) fprintf(f, "%s\n", c->headsail[i]);
-    fprintf(f, "\n[seastates]           ; états de mer\n");
-    for (int i = 0; i < c->n_seastate; i++) fprintf(f, "%s\n", c->seastate[i]);
-    fprintf(f, "\n[engine]\nmoteur = %s\ncharge = %s\n", c->kw_moteur, c->kw_charge);
-    if (c->n_polars > 0) {
-        char b1[256], b2[256], b3[256];
-        fprintf(f, "\n[polars]              ; nom = mains: … ; heads: … ; seas: … [; pct: 65]  (* = tout)\n");
-        for (int i = 0; i < c->n_polars; i++) {
-            const PolarDef *pd = &c->polars[i];
-            fprintf(f, "%s = mains: %s ; heads: %s ; seas: %s", pd->name,
-                    boat_list_to_csv(pd->mains, pd->n_mains, b1, sizeof(b1)),
-                    boat_list_to_csv(pd->heads, pd->n_heads, b2, sizeof(b2)),
-                    boat_list_to_csv(pd->seas,  pd->n_seas,  b3, sizeof(b3)));
-            if (pd->pct) fprintf(f, " ; pct: %d", pd->pct);
-            fprintf(f, "\n");
-        }
+        g_string_append_printf(s, "wind_height = %.1f       ; anémomètre au-dessus de l'eau (m) : vent ramené à 10 m\n", c->wind_height);
+    if (c->wind_shear > 0) g_string_append_printf(s, "wind_shear = %.3f\n", c->wind_shear);
+    append_lines(s, "\n[mainsail]            ; états de grand-voile (un terme par ligne)\n", c->mainsail, c->n_mainsail);
+    append_lines(s, "\n[headsails]           ; voiles d'avant\n", c->headsail, c->n_headsail);
+    append_lines(s, "\n[seastates]           ; états de mer\n", c->seastate, c->n_seastate);
+    g_string_append_printf(s, "\n[engine]\nmoteur = %s\ncharge = %s\n", c->kw_moteur, c->kw_charge);
+    if (c->n_polars > 0)
+        g_string_append(s, "\n[polars]              ; nom = mains: … ; heads: … ; seas: … [; pct: 65]  (* = tout)\n");
+    for (int i = 0; i < c->n_polars; i++) {
+        const PolarDef *pd = &c->polars[i];
+        g_string_append(s, pd->name);
+        append_csv(s, " = mains: ", pd->mains, pd->n_mains);
+        append_csv(s, " ; heads: ", pd->heads, pd->n_heads);
+        append_csv(s, " ; seas: ", pd->seas, pd->n_seas);
+        if (pd->pct) g_string_append_printf(s, " ; pct: %d", pd->pct);
+        g_string_append_c(s, '\n');
     }
-    fclose(f);
-    return true;
+    bool ok = g_file_set_contents(path, s->str, (gssize)s->len, NULL);
+    g_string_free(s, TRUE);
+    return ok;
 }
 
 // Chemin saisi dans l'interface → chemin sur le serveur : blancs et guillemets englobants
@@ -251,7 +249,7 @@ int boat_recent_load(char list[][BOAT_PATH_LEN], int max) {
     g_free(path);
     if (!f) return 0;
     int n = 0;
-    char line[BOAT_PATH_LEN];
+    char line[BOAT_PATH_LEN + 2];
     while (n < max && fgets(line, sizeof(line), f)) {
         char *t = boat_str_trim(line);
         if (*t) { g_strlcpy(list[n], t, BOAT_PATH_LEN); n++; }
@@ -264,16 +262,14 @@ int boat_recent_load(char list[][BOAT_PATH_LEN], int max) {
 void boat_recent_add(const char *boat_folder) {
     char list[BOAT_RECENT_MAX + 1][BOAT_PATH_LEN];
     int n = boat_recent_load(list, BOAT_RECENT_MAX + 1);
+    GString *s = g_string_new(NULL);
+    g_string_append_printf(s, "%s\n", boat_folder);
+    for (int i = 0, written = 1; i < n && written < BOAT_RECENT_MAX; i++)
+        if (strcmp(list[i], boat_folder) != 0) { g_string_append_printf(s, "%s\n", list[i]); written++; }
     char *path = boat_recent_path();
-    FILE *f = g_fopen(path, "w");
+    g_file_set_contents(path, s->str, (gssize)s->len, NULL);
     g_free(path);
-    if (!f) return;
-    fprintf(f, "%s\n", boat_folder);
-    int written = 1;
-    for (int i = 0; i < n && written < BOAT_RECENT_MAX; i++) {
-        if (strcmp(list[i], boat_folder) != 0) { fprintf(f, "%s\n", list[i]); written++; }
-    }
-    fclose(f);
+    g_string_free(s, TRUE);
 }
 
 // Vent mesuré ramené à la hauteur de référence (10 m) par la loi de puissance

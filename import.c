@@ -99,8 +99,7 @@ bool verify_checksum(const char *sentence) {
     unsigned char calc = 0;
     for (const char *p = sentence + 1; p < star; p++) calc ^= (unsigned char)*p;
     unsigned int expected;
-    if (sscanf(star + 1, "%02X", &expected) != 1)
-        if (sscanf(star + 1, "%02x", &expected) != 1) return false;
+    if (sscanf(star + 1, "%2x", &expected) != 1) return false;
     return calc == (unsigned char)expected;
 }
 
@@ -119,10 +118,14 @@ int nmea_split(char *s, char **out, int maxf) {
     return n;
 }
 
-// Lit le champ idx comme nombre. false si index hors borne ou champ vide.
+// Lit le champ idx comme nombre. false si index hors borne, champ vide, ou pas un nombre d'instrument
+// (« nan », « 1e300 » : une seule trame aberrante plantait ou bloquait le serveur).
 bool nmea_field_num(char **f, int nf, int idx, double *out) {
-    if (idx < 0 || idx >= nf || !f[idx] || f[idx][0] == '\0') return false;
-    *out = atof(f[idx]);
+    if (idx < 0 || idx >= nf || !f[idx]) return false;
+    char *end;
+    double v = g_ascii_strtod(f[idx], &end);
+    if (end == f[idx] || !(fabs(v) < 1e9)) return false;
+    *out = v;
     return true;
 }
 
@@ -144,7 +147,7 @@ void parse_sog_sentence(const char *type, char **f, int nf, nmea_data_t *data) {
             long days = (long)era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
             int h = (int)(hms / 10000), mi = ((int)(hms / 100)) % 100;
             double sec = hms - h * 10000 - mi * 100;
-            if (m >= 1 && m <= 12 && d >= 1 && d <= 31 && h < 24 && mi < 60) {
+            if (hms >= 0 && m >= 1 && m <= 12 && d >= 1 && d <= 31 && h < 24 && mi < 60) {
                 data->clock = days * 86400.0 + h * 3600 + mi * 60 + sec;
                 data->has_clock = true;
                 data->stw_since_clock = 0;
@@ -231,9 +234,7 @@ static bool nmea_emit(nmea_data_t *d) {
 static void nmea_update_twa(nmea_data_t *d) {
     if (d->has_mwv_true) return;   // vent eau prioritaire : polaire = STW vs vent sur l'eau
     if (!d->has_twd || !d->has_heading) return;
-    double rel = d->twd - d->heading;
-    while (rel > 180.0) rel -= 360.0;
-    while (rel < -180.0) rel += 360.0;
+    double rel = remainder(d->twd - d->heading, 360.0);   // -180 à 180
     d->twa = fabs(rel);
     d->side = twa_side(rel);                        // vent venant de tribord : TWD > cap
     d->has_twa = true;
@@ -242,10 +243,9 @@ static void nmea_update_twa(nmea_data_t *d) {
 
 // Vent vrai rapporté à l'eau (MWV,T ; PGN 130306 réf. 4) : angle à l'étrave 0-360.
 static void nmea_set_water_wind(nmea_data_t *d, double angle, double tws) {
-    double a = fmod(angle, 360.0);
-    if (a < 0) a += 360.0;
-    d->twa = (a > 180.0) ? 360.0 - a : a;   // -> TWA 0-180 (le bord bâbord est replié)
-    d->side = twa_side(a > 180.0 ? a - 360.0 : a);
+    double rel = remainder(angle, 360.0);   // -180 à 180, bâbord négatif
+    d->twa = fabs(rel);
+    d->side = twa_side(rel);
     d->tws = tws;
     d->has_twa = d->has_tws = true;
     d->has_mwv_true = true;
@@ -287,11 +287,11 @@ bool parse_nmea_sentence(const char *sentence, nmea_data_t *data) {
     line[PG_MAX_LINE - 1] = 0;
 
     char *p = line;
-    while (*p && isspace(*p)) p++;
-    if (*p == 0 || *p != '$') return false;
+    while (isspace((unsigned char)*p)) p++;
+    if (*p != '$') return false;
 
     size_t len = strlen(p);
-    while (len > 0 && isspace(p[len-1])) p[--len] = 0;
+    while (len > 0 && isspace((unsigned char)p[len-1])) p[--len] = 0;
 
     if (!verify_checksum(p)) return false;
 
@@ -306,11 +306,11 @@ bool parse_nmea_sentence(const char *sentence, nmea_data_t *data) {
     if (nf < 1) return false;
     const char *type = fields[0];
 
-    if (strstr(type, "MWV")) {                 // vent vrai : angle(1) ref(2)=T vitesse(3) unité(4)
+    if (strstr(type, "MWV")) {                 // vent vrai : angle(1) ref(2)=T vitesse(3) unité(4) statut(5)
         double angle, speed;
         if (nf > 4 && nmea_field_num(fields, nf, 1, &angle) &&
             nmea_field_num(fields, nf, 3, &speed) &&
-            fields[2][0] == 'T' && speed > 0.1) {
+            fields[2][0] == 'T' && speed > 0.1 && (nf <= 5 || fields[5][0] != 'V')) {   // V = invalide
             nmea_set_water_wind(data, angle, wind_to_knots(speed, fields[4][0]));
             return nmea_emit(data);
         }
@@ -377,7 +377,7 @@ bool parse_nmea_sentence(const char *sentence, nmea_data_t *data) {
 }
 
 void add_data_point_w(polar_grid_t *grid, double twa, double tws, double bsp, double seconds, bool seed, int side) {
-    if (twa < 0 || twa > 180 || tws < 0 || tws > 70 || bsp < 0 || bsp > 50 || !(seconds > 0)) return;
+    if (!(twa >= 0 && twa <= 180 && tws >= 0 && tws <= 70 && bsp >= 0 && bsp <= 50 && seconds > 0)) return;   // NaN refusé
 
     int angle_bucket = round_to_bucket(twa, PG_ANGLE_STEP);
     int speed_bucket = round_to_bucket(tws, PG_SPEED_STEP);
@@ -400,13 +400,14 @@ void add_data_point_w(polar_grid_t *grid, double twa, double tws, double bsp, do
     grid->point_count++;
 }
 
-// Agrège les BSP d'une cellule en retenant le percentile g_polar_percentile.
-// Garde-fou anti-bruit : minimum 3 points, sinon 0. Le percentile élevé ignore
-// naturellement le bas de distribution (faseyement, virements, ralentissements)
-// sans qu'on ait à le rogner explicitement.
 typedef struct { double v, w; } wpoint_t;
 static int wpoint_cmp(const void *a, const void *b) {
     double x = ((const wpoint_t *)a)->v, y = ((const wpoint_t *)b)->v;
+    return (x > y) - (x < y);
+}
+
+static int double_cmp(const void *a, const void *b) {
+    double x = *(const double *)a, y = *(const double *)b;
     return (x > y) - (x < y);
 }
 
@@ -489,7 +490,7 @@ void side_compare(polar_grid_t *grid, side_report_t *r) {
         }
     r->cells = nd;
     if (nd) {
-        for (int x = 1; x < nd; x++) { double v = diffs[x]; int y = x - 1; while (y >= 0 && diffs[y] > v) { diffs[y + 1] = diffs[y]; y--; } diffs[y + 1] = v; }
+        qsort(diffs, (size_t)nd, sizeof diffs[0], double_cmp);
         r->median = (nd % 2) ? diffs[nd / 2] : (diffs[nd / 2 - 1] + diffs[nd / 2]) / 2;
     }
 }
@@ -521,12 +522,6 @@ static bool n2k_u16(const uint8_t *d, int off, int len, unsigned *out) {
     return true;
 }
 
-static double n2k_fold_angle(double deg) {  // angle à l'étrave 0-360 -> TWA 0-180
-    double a = fmod(deg, 360.0);
-    if (a < 0) a += 360.0;
-    return (a > 180.0) ? 360.0 - a : a;
-}
-
 bool n2k_apply_frame(int pgn, const uint8_t *d, int len, nmea_data_t *data) {
     unsigned v, a;
     switch (pgn) {
@@ -540,8 +535,9 @@ bool n2k_apply_frame(int pgn, const uint8_t *d, int len, nmea_data_t *data) {
         } else if (data->has_mwv_true) {
             return false;                       // vent eau prioritaire : on ignore le vent fond
         } else if (ref == 3) {                  // vrai rapporté au fond, angle / étrave
-            data->twa = n2k_fold_angle(ang);
-            data->side = twa_side(ang > 180.0 ? ang - 360.0 : ang);
+            double rel = remainder(ang, 360.0);
+            data->twa = fabs(rel);
+            data->side = twa_side(rel);
             data->tws = tws;
             data->has_twa = data->has_tws = true;
             data->wind_new = true;
@@ -779,8 +775,7 @@ int process_nmea_file(const char *filename, polar_grid_t *grid) {
                 side = sus.side;                       // bord de la minute moyennée
             } else if (NMEA_SMOOTH_WINDOW > 1) {
                 // Sans horloge : lissage sur les NMEA_SMOOTH_WINDOW derniers points.
-                nmea_smoother_push(&smoother, current_data.twa, tws_to_ref(current_data.tws),
-                                   current_data.bsp, &twa, &tws, &bsp);
+                nmea_smoother_push(&smoother, twa, tws, bsp, &twa, &tws, &bsp);
             }
 
             if (g_polar_router) {
@@ -814,9 +809,8 @@ double vdr_median_step(sqlite3 *db) {
     sqlite3_finalize(st);
     if (n < 3) return 0.0;
     for (int i = 0; i + 1 < n; i++) d[i] = t[i] - t[i + 1];
-    int m = n - 1;
-    for (int a = 1; a < m; a++) { double x = d[a]; int b = a - 1; while (b >= 0 && d[b] > x) { d[b + 1] = d[b]; b--; } d[b + 1] = x; }
-    return d[m / 2];
+    qsort(d, (size_t)(n - 1), sizeof d[0], double_cmp);
+    return d[(n - 1) / 2];
 }
 
 // Indique si la table VDR possède une colonne donnée (le schéma varie selon l'export qtVlm)
@@ -855,19 +849,34 @@ bool comment_has_keyword(const char *comment, const char *keyword) {
     return found;
 }
 
-// Le commentaire mentionne-t-il une voile de l'inventaire (GV ou voile d'avant) ?
-// Poser une voile signifie « reparti à la voile » -> termine le mode moteur.
-static bool comment_is_sail(const BoatConfig *c, const char *comment) {
-    if (!comment) return false;
-    for (int i = 0; i < c->n_headsail; i++)
-        if (comment_has_keyword(comment, c->headsail[i])) return true;
-    for (int i = 0; i < c->n_mainsail; i++)
-        if (comment_has_keyword(comment, c->mainsail[i])) return true;
-    return false;
+// Terme de l'inventaire cité par le commentaire, NULL si aucun. Le plus LONG l'emporte : « Très
+// forte » contient « Forte », « J10 » contient « J1 ».
+static const char *comment_term(const char *comment, const char list[][BOAT_TERM_LEN], int n) {
+    const char *best = NULL;
+    for (int i = 0; i < n; i++)
+        if ((!best || strlen(list[i]) > strlen(best)) && comment_has_keyword(comment, list[i])) best = list[i];
+    return best;
+}
+
+// Retient le terme cité dans cur ; true s'il change.
+static bool comment_update(char *cur, const char *term) {
+    if (!term || strcmp(cur, term) == 0) return false;
+    g_strlcpy(cur, term, BOAT_TERM_LEN);
+    return true;
 }
 
 // État moteur déduit des commentaires (mots-clés du bateau) + RPM.
 typedef enum { ENG_SAILING, ENG_CHARGING, ENG_MOTORING } engine_state_t;
+
+static bool vdr_has_rpm(sqlite3 *db) {
+    sqlite3_stmt *st;
+    bool found = false;
+    if (sqlite3_prepare_v2(db, "SELECT 1 FROM VDR WHERE RPM > 0 LIMIT 1", -1, &st, NULL) == SQLITE_OK) {
+        found = sqlite3_step(st) == SQLITE_ROW;
+        sqlite3_finalize(st);
+    }
+    return found;
+}
 
 int process_vdr_file(const char *filename, polar_grid_t *grid) {
     sqlite3 *db;
@@ -884,12 +893,15 @@ int process_vdr_file(const char *filename, polar_grid_t *grid) {
         sqlite3_close(db);
         return -1;
     }
+    sqlite3_busy_timeout(db, 2000);   // qtVlm en train d'écrire : attendre plutôt que s'arrêter là
 
     // Le filtre moteur dépend d'un état (charge batteries hélice débrayée) qui se
     // propage dans le temps -> on traite RPM/COMMENT en C, pas en SQL. On récupère
     // donc toujours les colonnes aux mêmes indices (NULL si absentes du schéma) et
     // on ordonne par TIME pour pouvoir propager l'état « charge » d'un point au suivant.
-    bool has_rpm = vdr_has_column(db, "RPM");
+    // Sans capteur de régime, qtVlm écrit RPM = 0 partout : la colonne ne renseigne que si une
+    // ligne la dépasse. Sinon un 0 annulerait aussitôt le mot-clé « Moteur » du commentaire.
+    bool has_rpm = vdr_has_column(db, "RPM") && vdr_has_rpm(db);
     bool has_comment = vdr_has_column(db, "COMMENT");
     bool has_time = vdr_has_column(db, "TIME");
     bool has_sog = vdr_has_column(db, "SOG");
@@ -930,34 +942,28 @@ int process_vdr_file(const char *filename, polar_grid_t *grid) {
         double twa_raw = sqlite3_column_double(stmt, 0);
         double tws = sqlite3_column_double(stmt, 1);
         double stw = sqlite3_column_double(stmt, 2);
-        double rpm = (sqlite3_column_type(stmt, 3) != SQLITE_NULL)
-                     ? sqlite3_column_double(stmt, 3) : 0.0;
-        const char *comment = (sqlite3_column_type(stmt, 4) != SQLITE_NULL)
-                              ? (const char *)sqlite3_column_text(stmt, 4) : NULL;
-        bool has_sog_val = (sqlite3_column_type(stmt, 5) != SQLITE_NULL);
-        double sog = has_sog_val ? sqlite3_column_double(stmt, 5) : 0.0;
+        double rpm = sqlite3_column_double(stmt, 3);     // NULL : 0
+        const char *comment = (const char *)sqlite3_column_text(stmt, 4);   // NULL si absent
+        double sog = sqlite3_column_double(stmt, 5);
+        bool has_sog_val = sqlite3_column_type(stmt, 5) != SQLITE_NULL && sog > VDR_MISSING;
         long t = (long)sqlite3_column_int64(stmt, 6);
 
         // Machine d'état moteur (forward-fill), pilotée par les mots-clés du bateau.
         // Charge = moteur débrayé (on garde) ; Moteur = embrayé (on exclut) ; une voile
         // posée = reparti à la voile (fin du mode moteur). Sans colonne RPM, le mode
         // Moteur ne se referme QUE sur un tag voile ; avec RPM, un RPM = 0 le referme aussi.
-        if (comment) {
-            if (comment_has_keyword(comment, g_boat_config.kw_charge))      engine = ENG_CHARGING;
-            else if (comment_has_keyword(comment, g_boat_config.kw_moteur)) engine = ENG_MOTORING;
-            else if (comment_is_sail(&g_boat_config, comment))             engine = ENG_SAILING;
+        if (comment && *comment) {
+            const BoatConfig *c = &g_boat_config;
+            const char *main_s = comment_term(comment, c->mainsail, c->n_mainsail);
+            const char *head_s = comment_term(comment, c->headsail, c->n_headsail);
+            if (comment_has_keyword(comment, c->kw_charge))      engine = ENG_CHARGING;
+            else if (comment_has_keyword(comment, c->kw_moteur)) engine = ENG_MOTORING;
+            else if (main_s || head_s)                           engine = ENG_SAILING;
             // État courant voile/mer (pour le routage) : on retient le terme reconnu.
-            char was[3 * BOAT_TERM_LEN + 3];
-            snprintf(was, sizeof was, "%s|%s|%s", cur_main, cur_head, cur_sea);
-            for (int i = 0; i < g_boat_config.n_mainsail; i++)
-                if (comment_has_keyword(comment, g_boat_config.mainsail[i])) { g_strlcpy(cur_main, g_boat_config.mainsail[i], BOAT_TERM_LEN); break; }
-            for (int i = 0; i < g_boat_config.n_headsail; i++)
-                if (comment_has_keyword(comment, g_boat_config.headsail[i])) { g_strlcpy(cur_head, g_boat_config.headsail[i], BOAT_TERM_LEN); break; }
-            for (int i = 0; i < g_boat_config.n_seastate; i++)
-                if (comment_has_keyword(comment, g_boat_config.seastate[i])) { g_strlcpy(cur_sea, g_boat_config.seastate[i], BOAT_TERM_LEN); break; }
-            char now[3 * BOAT_TERM_LEN + 3];
-            snprintf(now, sizeof now, "%s|%s|%s", cur_main, cur_head, cur_sea);
-            if (strcmp(was, now) != 0) sustain_reset(&sus);   // autre voilure : nouvelle minute
+            bool changed = comment_update(cur_main, main_s);
+            changed |= comment_update(cur_head, head_s);
+            changed |= comment_update(cur_sea, comment_term(comment, c->seastate, c->n_seastate));
+            if (changed) sustain_reset(&sus);                  // autre voilure : nouvelle minute
         }
         if (has_rpm && rpm <= 0.0) engine = ENG_SAILING;  // moteur coupé -> fin de session
 
@@ -980,7 +986,7 @@ int process_vdr_file(const char *filename, polar_grid_t *grid) {
         // Débruitage du loch : rejette un STW qui s'écarte brutalement de l'offset
         // courant STW-SOG (pic de déjaugeage, roue à aube bloquée). Le courant lent
         // est absorbé par l'EMA. Ré-amorçage après un gros trou temporel. Inactif sans SOG.
-        if (has_sog && has_sog_val) {
+        if (has_sog_val) {
             if (have_prev_time && (t - prev_time) > STW_SOG_GAP_RESET) stw_sog_reset(&stwf);
             prev_time = t;
             have_prev_time = true;
@@ -1012,7 +1018,8 @@ int process_vdr_file(const char *filename, polar_grid_t *grid) {
     sqlite3_finalize(stmt);
     sqlite3_close(db);
 
-    return data_count;
+    // Base corrompue ou verrouillée avant la première mesure utile : illisible, pas « 0 point ».
+    return (rc != SQLITE_DONE && data_count == 0) ? -1 : data_count;
 }
 
 bool is_vdr_file(const char *filename) {

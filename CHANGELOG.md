@@ -11,6 +11,41 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   passe. Seulement sous un nom d'hôte local (contre le *DNS rebinding*) ; les requêtes d'un autre
   site restent refusées. Même règle que n2k-mux-web.
 
+### Corrigé
+- 💾 **Capture live perdue** dans trois cas : arrêt ou redémarrage du service (et extinction du PC)
+  en pleine capture, **Démarrer** pressé depuis un deuxième appareil, échec d'écriture passé sous
+  silence. La capture est enregistrée avant l'arrêt et avant tout redémarrage ; la page rejoint une
+  capture déjà lancée ; une écriture impossible est signalée.
+- 🗂️ **Mesures écrites dans la mauvaise polaire** : ouvrir un autre bateau pendant la capture
+  versait les points dans les `.pol` du même nom de ce bateau, et retirer une polaire dans l'onglet
+  Bateau décalait les suivantes. La capture est enregistrée dans le bateau quitté, et chaque
+  grille suit sa polaire par son nom.
+- ✏️ **Enregistrer (onglet Données) écrasait** la polaire choisie entre-temps sur un autre appareil,
+  ou les mesures d'une capture qui venait de finir (la page gardait l'ancienne version). La page
+  se met à jour en fin de capture, enregistre la polaire qu'elle affiche, et demande confirmation
+  si le fichier a changé depuis.
+- 📐 **Polaires fines amputées** : un `.pol` de plus de 37 angles (pas de 1° ou 2,5°) perdait les
+  suivants dès « Mettre à jour ». Tous les angles de 0 à 180° et 99 vents sont gardés.
+- 📊 **`.pol` de tableur** : une case vide décalait toutes les vitesses de la ligne, et `5,2` était lu
+  5. Virgule décimale acceptée aussi dans le tableau de l'onglet Données. Changer de langue n'y
+  efface plus les modifications en cours.
+- 💥 **Trame aberrante** : un angle `nan` plantait le serveur, une direction de vent démesurée le
+  bloquait. Un vent marqué invalide (`MWV` statut `V`) est ignoré.
+- 🧊 **Page et capture figées 5 s** quand le navigateur ouvre une connexion d'avance sans s'en servir.
+- ⚙️ **Mot-clé « Moteur »** des commentaires VDR sans effet sur un bateau sans capteur de régime
+  (qtVlm écrit alors `RPM = 0` partout) ; « Très forte » rangé en « Forte », « Très grosse » en
+  « Grosse ».
+- 📄 `boat.cfg` : une polaire qui cite un long inventaire (ligne de plus de 255 octets) perdait ses
+  derniers critères et son percentile ; deux polaires du même nom sont refusées.
+- 📡 UDP : trames envoyées sans fin de ligne reconnues.
+- 🔒 HTTP Basic : même blocage de 30 s après 5 échecs que la page de connexion.
+
+### Interne
+- Écritures (`.pol`, `boat.cfg`, bateaux récents) toutes atomiques : une coupure de courant laisse
+  l'ancien fichier entier.
+- Réponses JSON construites sans tampon de taille fixe ; routage et paramètres d'URL unifiés ;
+  code mort retiré (`pmax`/`cmax`, `replace_file`). Nouvelle suite `tests/test_robust.c`.
+
 ## [2.6.0] - 2026-12-15
 
 ### Ajouté
