@@ -596,6 +596,11 @@ insufficient);</li>
 <p>The names of the files written appear under the Live card. If the source drops (TCP gateway
 stopped, serial adapter unplugged), the capture stops and what was captured is saved the same way;
 the Live card says so.</p>
+<p>During the capture, the same files are also written <strong>every 10 minutes</strong> when there
+are new measurements: the Live card shows 💾 and the time of the last save. A power cut therefore
+only loses the last minutes, plus the measurements of cells that have not reached the minimum
+duration yet (see 6.2). A correction saved in the Data tab or an import made during the capture is
+kept, except in the cells that the capture itself measures.</p>
 
 <h1>8. Reading the diagram</h1>
 

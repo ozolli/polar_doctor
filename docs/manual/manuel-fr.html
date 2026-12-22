@@ -616,6 +616,12 @@ les nouvelles mesures sont insuffisantes) ;</li>
 <p>Les noms des fichiers écrits s'affichent sous la carte Live. Si la source se coupe (passerelle
 TCP arrêtée, adaptateur série débranché), la capture s'arrête et ce qui a été capté est enregistré
 de la même façon ; la carte Live l'indique.</p>
+<p>Pendant la capture, les mêmes fichiers sont aussi écrits <strong>toutes les 10 minutes</strong>
+s'il y a de nouvelles mesures : la carte Live affiche 💾 et l'heure du dernier enregistrement. Une
+coupure de courant ne perd donc que les dernières minutes, plus les mesures des cases qui n'ont
+pas encore atteint la durée minimale (voir 6.2). Une correction enregistrée dans l'onglet Données
+ou un import fait pendant la capture sont conservés, sauf dans les cases que la capture mesure
+elle-même.</p>
 
 <h1>8. Lire le diagramme</h1>
 

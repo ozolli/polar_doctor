@@ -1045,6 +1045,18 @@ bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid) {
     return true;
 }
 
+void drop_seed_points(polar_grid_t *grid) {
+    for (int a = 0; a < PG_MAX_ANGLES; a++)
+        for (int s = 0; s < PG_MAX_SPEEDS; s++)
+            for (data_point_t **pp = &grid->points[a][s]; *pp;) {
+                data_point_t *p = *pp;
+                if (!p->seed) { pp = &p->next; continue; }
+                *pp = p->next;
+                free(p);
+                grid->point_count--;
+            }
+}
+
 void compute_polar(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS]) {
     compute_polar_pct(grid, result, g_polar_percentile);
 }

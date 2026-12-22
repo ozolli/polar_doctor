@@ -10,6 +10,10 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   mot de passe, avec tous les droits, pour un traceur de cartes qui ne peut pas taper le mot de
   passe. Seulement sous un nom d'hôte local (contre le *DNS rebinding*) ; les requêtes d'un autre
   site restent refusées. Même règle que n2k-mux-web.
+- 💾 **Capture live enregistrée toutes les 10 minutes** s'il y a de nouvelles mesures : une coupure
+  de courant ne perd que les dernières minutes (et les cases encore sous la durée minimale). La
+  carte Live affiche l'heure du dernier enregistrement ; un échec d'écriture est signalé, puis
+  réessayé. Le résultat est le même qu'avec un seul enregistrement à l'arrêt.
 
 ### Corrigé
 - 💾 **Capture live perdue** dans trois cas : arrêt ou redémarrage du service (et extinction du PC)
@@ -39,6 +43,10 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   derniers critères et son percentile ; deux polaires du même nom sont refusées.
 - 📡 UDP : trames envoyées sans fin de ligne reconnues.
 - 🔒 HTTP Basic : même blocage de 30 s après 5 échecs que la page de connexion.
+
+- 📥 **Import ou correction du tableau pendant une capture** : conservés à l'arrêt, sauf dans les
+  cases que la capture mesure elle-même. La plage de vents choisie dans le diagramme ne se
+  réinitialise plus quand la même polaire est relue.
 
 ### Interne
 - Écritures (`.pol`, `boat.cfg`, bateaux récents) toutes atomiques : une coupure de courant laisse

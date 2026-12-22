@@ -250,7 +250,7 @@ static long  g_gadd[BOAT_MAX_POLARS] = {0};    /* points ajoutés par grille (sa
 static char  g_cur_main[BOAT_TERM_LEN] = "", g_cur_head[BOAT_TERM_LEN] = "", g_cur_sea[BOAT_TERM_LEN] = "";
 static int def_index_for_selected(void);
 static void live_lost(const char *why);
-static void live_save(void);
+static void live_save(bool only_new);
 static void live_leave_boat(const char *newdir);
 static void live_config_change(const BoatConfig *nc);
 
@@ -441,9 +441,11 @@ static const char PAGE[] =
 "  +(cmps.length?'<div style=\"margin-top:.4em\">'+esc(T('cmpleg').replace('%a',BOATP[BOATCUR]||'').replace('%b',CMP.name))+'</div>':'');\n"
 " $('#info').textContent=T('max')+' : '+mx.toFixed(2)+' '+T('kn')+(zm?' · '+T('zoom')+' ×'+(Z.k<10?Z.k.toFixed(1):Math.round(Z.k)):'');\n"
 "}\n"
-"async function load(){try{const r=await fetch('/api/polar');P=await r.json();}catch(e){P=null;}DIRTY=false;loadPct();await loadCmp();\n"
+"async function load(){const o=P,oi=+$('#from').value,oj=+$('#to').value;try{const r=await fetch('/api/polar');P=await r.json();}catch(e){P=null;}DIRTY=false;loadPct();await loadCmp();\n"
 " $('#fn').textContent=P&&P.filename?(' — '+P.filename):'';\n"
-" if(P&&P.tws.length){opt($('#from'),P.tws,0);opt($('#to'),P.tws,P.tws.length-1);}if($('#dyn').checked)await loadDyn();else draw();}\n"
+" if(P&&P.tws.length){let a=0,b=P.tws.length-1;\n"
+"  if(o&&o.tws&&o.name===P.name){const i=P.tws.indexOf(o.tws[oi]),j=P.tws.indexOf(o.tws[oj]);if(oi>0&&i>=0)a=i;if(oj<o.tws.length-1&&j>=0)b=j;}\n"  /* même polaire relue : plage de vents choisie gardée */
+"  opt($('#from'),P.tws,a);opt($('#to'),P.tws,b);}if($('#dyn').checked)await loadDyn();else draw();}\n"
 "$('#from').onchange=draw;$('#to').onchange=draw;addEventListener('resize',draw);\n"
 "async function loadBoat(){try{const b=await fetch('/api/boat').then(r=>r.json());\n"
 " $('#bname').textContent=b.name||'';\n"
@@ -495,9 +497,9 @@ static const char PAGE[] =
 "$('#cv').addEventListener('pointerup',ptrUp);$('#cv').addEventListener('pointercancel',ptrUp);\n"
 "function startPoll(){if(!liveTimer)liveTimer=setInterval(pollLive,1000);}\n"
 "function stopPoll(){if(liveTimer){clearInterval(liveTimer);liveTimer=null;}}\n"
-"async function pollLive(){const was=LIVE&&LIVE.on;try{LIVE=await fetch('/api/live').then(r=>r.json());}catch(e){LIVE=null;}\n"
-"if(was&&LIVE&&!LIVE.on&&!DIRTY){await loadBoat();await load();renderTable();}\n"  /* fin de capture (ici, ailleurs, source perdue) : la polaire a changé sur le disque */
-" if(LIVE&&LIVE.on){let t='● live · '+LIVE.count+' pts'+(LIVE.cur?(' · TWA '+Math.round(LIVE.cur[0])+'° · BS '+LIVE.cur[1].toFixed(2)):'');\n"
+"async function pollLive(){const was=LIVE&&LIVE.on,at=LIVE?LIVE.saved_at:0;try{LIVE=await fetch('/api/live').then(r=>r.json());}catch(e){LIVE=null;}\n"
+"if(was&&LIVE&&(!LIVE.on||LIVE.saved_at!==at)&&!DIRTY){await loadBoat();await load();renderTable();}\n"  /* enregistrement automatique ou fin de capture (ici, ailleurs, source perdue) : la polaire a changé sur le disque */
+" if(LIVE&&LIVE.on){let t='● live · '+LIVE.count+' pts'+(LIVE.saved_at?' · 💾 '+new Date(LIVE.saved_at*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+(LIVE.err?' · ⚠ '+LIVE.err:'')+(LIVE.cur?(' · TWA '+Math.round(LIVE.cur[0])+'° · BS '+LIVE.cur[1].toFixed(2)):'');\n"
 "  if(LIVE.engine&&LIVE.engine.auto)t+=' · ⚙ '+T('engauto').replace('%r',Math.round(LIVE.engine.rpm));\n"
 "  else if(!LIVE.count)t+=' · '+T('firstmin');\n"
 "  if(LIVE.sides&&LIVE.sides.cells&&Math.abs(LIVE.sides.median)>=0.3)t+=' · ⚠ '+sidesText(LIVE.sides);\n"
@@ -1409,7 +1411,25 @@ static sqlite3_int64 g_vdr_last = 0;
 static char   g_vdr_sql[160];               /* requête du tail (colonnes SOG/RPM présentes ou non) */
 static double g_vdr_rpm = 0;                /* régime de la dernière ligne du VDR */
 static double g_vdr_step = 0;              /* intervalle médian du VDR suivi (s), 0 = inconnu */
-static char   g_live_saved[700] = "";      /* chemin du .pol écrit au dernier arrêt */
+static char   g_live_saved[700] = "";      /* .pol écrits au dernier enregistrement */
+
+/* Enregistrement automatique : une coupure de courant ne perd que les dernières minutes. */
+#ifndef LIVE_AUTOSAVE
+#define LIVE_AUTOSAVE 600                   /* s */
+#endif
+static gint64 g_live_next = 0;              /* prochain enregistrement automatique (horloge monotone, µs) */
+static time_t g_live_saved_at = 0;          /* heure du dernier, 0 = aucun depuis Démarrer */
+
+/* Fichier de chaque grille. La capture est écrite plusieurs fois : chaque écriture repart de la
+ * polaire du DÉPART (base), sinon les cases interpolées ou encore vides de la précédente passeraient
+ * pour des valeurs existantes et ne bougeraient plus. */
+typedef struct {
+    char path[700];                         /* "" = nom horodaté à choisir à la première écriture */
+    PolarData *base;                        /* NULL = pas de polaire au départ */
+    gchar *rev;                             /* dernière version connue sur le disque (polar_rev), NULL = aucune */
+    long gadd;                              /* g_gadd à la dernière écriture */
+} live_file_t;
+static live_file_t g_lfile[BOAT_MAX_POLARS];
 
 /* Index de la définition de polaire (boat.cfg) correspondant à la polaire
  * sélectionnée, par nom de fichier. 0 par défaut. */
@@ -1453,7 +1473,7 @@ static void live_reset(void)
     sustain_reset(&g_lsus); stw_sog_reset(&g_lfilt);
     g_lpt_n = g_lpt_head = 0; g_live_count = 0; g_live_engine_auto = 0;
     g_cur_twa = -1; g_cur_bsp = g_cur_tws = 0; g_acclen = 0;
-    g_live_saved[0] = 0;
+    g_live_saved[0] = 0; g_live_saved_at = 0;
     for (int k = 0; k < BOAT_MAX_POLARS; k++) g_gadd[k] = 0;
 }
 
@@ -1653,19 +1673,43 @@ static void live_stop(void)
     g_live_on = 0;
 }
 
+static void live_file_clear(live_file_t *lf)
+{
+    g_free(lf->base); g_free(lf->rev);
+    memset(lf, 0, sizeof *lf);
+}
+
+/* Le .pol du disque, s'il n'est plus la version connue (démarrage, tableau enregistré, import ou
+ * édition à la main pendant la capture), devient la base et remplace les valeurs reprises dans la
+ * grille ; les mesures restent. */
+static void live_rebase(int k)
+{
+    static PolarData now;
+    live_file_t *lf = &g_lfile[k];
+    if (!lf->path[0] || !load_polar_file(lf->path, &now)) return;
+    gchar *rev = polar_rev(&now);
+    if (lf->rev && strcmp(lf->rev, rev) == 0) { g_free(rev); return; }
+    g_free(lf->rev); lf->rev = rev;
+    if (!lf->base) lf->base = g_new(PolarData, 1);
+    *lf->base = now;
+    drop_seed_points(&g_grids[k]);
+    load_existing_polar_for_update(lf->path, &g_grids[k]);
+}
+
 /* Grille k vide, ou ensemencée du .pol de sa définition si le bateau en a (base + live). */
 static void live_seed(int k, const PolarDef *pd)
 {
     init_polar_grid(&g_grids[k]);
     g_gadd[k] = 0;
+    live_file_clear(&g_lfile[k]);
     if (!pd) return;
-    char pth[700]; snprintf(pth, sizeof pth, "%s/%s.pol", g_boat_dir, pd->name);
-    load_existing_polar_for_update(pth, &g_grids[k]);
+    snprintf(g_lfile[k].path, sizeof g_lfile[k].path, "%s/%s.pol", g_boat_dir, pd->name);
+    live_rebase(k);
 }
 
 static void live_start(int src, const char *addr)
 {
-    if (g_live_on) live_save();   /* déjà en cours (Démarrer depuis un autre appareil) : rien n'est perdu */
+    if (g_live_on) live_save(false);   /* déjà en cours (Démarrer depuis un autre appareil) : rien n'est perdu */
     live_stop(); live_reset();
     /* (Re)configuration des grilles : une par polaire si le bateau en définit (routage), sinon une
      * grille unique repartant de zéro. */
@@ -1693,6 +1737,7 @@ static void live_start(int src, const char *addr)
         ok = (fd >= 0);
         if (!ok) snprintf(g_live_err, sizeof g_live_err, "%s : %s", src == 1 ? "connexion TCP impossible" : "écoute UDP impossible", addr);
     }
+    g_live_next = g_get_monotonic_time() + LIVE_AUTOSAVE * G_USEC_PER_SEC;
     if (ok) { g_live_on = 1; g_live_src = src; snprintf(g_live_addr, sizeof g_live_addr, "%s", addr); }
 }
 
@@ -1712,20 +1757,26 @@ static void new_polar_path(const char *prefix, char *out, size_t cap)
     snprintf(out, cap, "%s/%s_%s.pol", dir, prefix, ts);
 }
 
-/* Agrège la grille de la définition k (base ensemencée + live) dans <nom>.pol, si elle a reçu des
- * points ; noms écrits et échecs ajoutés à saved / failed. */
-static void live_save_def(int k, GString *saved, GString *failed)
+/* Agrège la grille k (base ensemencée + live) dans son .pol, si elle a reçu des points (only_new :
+ * depuis la dernière écriture) ; noms écrits et échecs ajoutés à saved / failed. */
+static void live_save_grid(int k, bool only_new, GString *saved, GString *failed)
 {
     static double res[PG_MAX_ANGLES][PG_MAX_SPEEDS];
-    static PolarData lp, orig;
-    if (g_gadd[k] <= 0) return;
-    const char *name = g_boat_config.polars[k].name;
-    char path[700]; snprintf(path, sizeof path, "%s/%s.pol", g_boat_dir, name);
-    compute_polar_pct(&g_grids[k], res, def_pct(k));
-    bool has_orig = load_polar_file(path, &orig);
-    build_output_polar(&lp, &g_grids[k], res, has_orig ? &orig : NULL, NULL);
-    GString *to = save_polar_file(path, &lp) ? saved : failed;
-    g_string_append_printf(to, "%s%s.pol", to->len ? ", " : "", name);
+    static PolarData lp;
+    live_file_t *lf = &g_lfile[k];
+    if (g_gadd[k] <= 0 || (only_new && g_gadd[k] == lf->gadd)) return;
+    if (!lf->path[0]) new_polar_path("live", lf->path, sizeof lf->path);
+    live_rebase(k);
+    compute_polar_pct(&g_grids[k], res, g_routing ? def_pct(k) : g_polar_percentile);
+    build_output_polar(&lp, &g_grids[k], res, lf->base, NULL);
+    bool ok = save_polar_file(lf->path, &lp);
+    if (ok) {
+        lf->gadd = g_gadd[k];
+        if (load_polar_file(lf->path, &lp)) { g_free(lf->rev); lf->rev = polar_rev(&lp); }
+    }
+    GString *to = ok ? saved : failed;
+    const char *sl = last_sep(lf->path);
+    g_string_append_printf(to, "%s%s", to->len ? ", " : "", g_routing && sl ? sl + 1 : lf->path);
 }
 
 static void live_save_done(GString *saved, GString *failed)
@@ -1740,26 +1791,33 @@ static void live_save_done(GString *saved, GString *failed)
 
 /* Enregistre la capture : <nom>.pol de chaque définition alimentée, ou un .pol horodaté dans le
  * dossier du bateau (sinon celui de la polaire courante) s'il n'y a pas de définition. */
-static void live_save(void)
+static void live_save(bool only_new)
 {
-    static double res[PG_MAX_ANGLES][PG_MAX_SPEEDS];
-    static PolarData lp;
     GString *saved = g_string_new(NULL), *failed = g_string_new(NULL);
-    if (g_routing) for (int k = 0; k < g_ng; k++) live_save_def(k, saved, failed);
-    else if (g_gadd[0] > 0) {
-        compute_polar(&g_grids[0], res);
-        load_polar_from_grid(&lp, &g_grids[0], res);
-        char path[700]; new_polar_path("live", path, sizeof path);
-        g_string_append(save_polar_file(path, &lp) ? saved : failed, path);
-    }
+    for (int k = 0; k < g_ng; k++) live_save_grid(k, only_new, saved, failed);
     live_save_done(saved, failed);
+}
+
+/* Toutes les LIVE_AUTOSAVE secondes de capture, s'il y a de nouveaux points. */
+static void live_autosave(void)
+{
+    gint64 now = g_get_monotonic_time();
+    if (now < g_live_next) return;
+    g_live_next = now + LIVE_AUTOSAVE * G_USEC_PER_SEC;
+    bool any = false;
+    for (int k = 0; k < g_ng; k++) if (g_gadd[k] > g_lfile[k].gadd) any = true;
+    if (!any) return;
+    g_live_err[0] = '\0';
+    live_save(true);
+    rescan_boat();                              /* un nouveau .pol a pu être créé */
+    if (!g_live_err[0]) g_live_saved_at = time(NULL);
 }
 
 /* Changement de bateau : la capture en cours est enregistrée dans le bateau quitté (ses grilles
  * finiraient sinon dans les .pol du même nom du nouveau), puis tout l'état live est oublié. */
 static void live_leave_boat(const char *newdir)
 {
-    if (g_live_on) { live_save(); live_stop(); }
+    if (g_live_on) { live_save(false); live_stop(); }
     if (strcmp(newdir, g_boat_dir) == 0) return;
     for (int k = 0; k < g_ng; k++) free_polar_grid(&g_grids[k]);
     g_ng = 1; g_routing = g_disp = 0;
@@ -1775,10 +1833,6 @@ static void live_config_change(const BoatConfig *nc)
 {
     if (!g_live_on || !g_routing) return;
     int nold = g_ng;
-    polar_grid_t *old = g_new(polar_grid_t, nold);
-    long gadd[BOAT_MAX_POLARS];
-    memcpy(old, g_grids, (size_t)nold * sizeof *old);
-    memcpy(gadd, g_gadd, sizeof gadd);
     int from[BOAT_MAX_POLARS];                   /* définition nouvelle -> ancienne, -1 */
     bool used[BOAT_MAX_POLARS] = { false };
     for (int j = 0; j < nc->n_polars; j++) {
@@ -1787,11 +1841,21 @@ static void live_config_change(const BoatConfig *nc)
             if (strcmp(nc->polars[j].name, g_boat_config.polars[k].name) == 0) { from[j] = k; used[k] = true; }
     }
     GString *saved = g_string_new(NULL), *failed = g_string_new(NULL);
-    for (int k = 0; k < nold; k++) if (!used[k]) { live_save_def(k, saved, failed); free_polar_grid(&old[k]); }
+    for (int k = 0; k < nold; k++) if (!used[k]) {
+        live_save_grid(k, false, saved, failed);
+        free_polar_grid(&g_grids[k]); live_file_clear(&g_lfile[k]);
+    }
     live_save_done(saved, failed);
+    polar_grid_t *old = g_new(polar_grid_t, nold);
+    long gadd[BOAT_MAX_POLARS];
+    live_file_t lfile[BOAT_MAX_POLARS];
+    memcpy(old, g_grids, (size_t)nold * sizeof *old);
+    memcpy(gadd, g_gadd, sizeof gadd);
+    memcpy(lfile, g_lfile, sizeof lfile);
+    memset(g_lfile, 0, sizeof g_lfile);          /* bases et versions : passées à lfile */
     for (int j = 0; j < nc->n_polars; j++) {
         if (from[j] < 0) { live_seed(j, &nc->polars[j]); continue; }
-        g_grids[j] = old[from[j]]; g_gadd[j] = gadd[from[j]];
+        g_grids[j] = old[from[j]]; g_gadd[j] = gadd[from[j]]; g_lfile[j] = lfile[from[j]];
     }
     g_free(old);
     g_ng = nc->n_polars;
@@ -1804,7 +1868,7 @@ static void live_lost(const char *why)
 {
     char w[sizeof g_live_err + 64];
     g_live_err[0] = '\0';
-    live_save(); live_stop(); rescan_boat();
+    live_save(false); live_stop(); rescan_boat();
     snprintf(w, sizeof w, "%s%s%.150s", why, g_live_err[0] ? " — " : g_live_saved[0] ? " — enregistré : " : "",
              g_live_err[0] ? g_live_err : g_live_saved);
     copy_utf8(g_live_err, sizeof g_live_err, w);
@@ -1854,6 +1918,7 @@ static void serve_live(int fd)
     }
     g_string_append_printf(o, "],\"moteur\":%s,\"saved\":", g_live_moteur ? "true" : "false");
     js_str(o, g_live_saved);
+    g_string_append_printf(o, ",\"saved_at\":%lld", (long long)g_live_saved_at);
     g_string_append_printf(o, ",\"engine\":{\"auto\":%s,\"rpm\":%.0f},", g_live_engine_auto ? "true" : "false",
                            g_live_src == 3 ? g_vdr_rpm : nmea_engine_rpm(&g_lnmea));
 
@@ -2489,7 +2554,7 @@ static void handle_client(int fd)
         serve_live(fd);
     }
     else if (route(path, "/api/live/stop")) {               /* déjà arrêté : ne pas réécrire les polaires */
-        if (g_live_on) { g_live_err[0] = '\0'; live_save(); live_stop(); rescan_boat(); }
+        if (g_live_on) { g_live_err[0] = '\0'; live_save(false); live_stop(); rescan_boat(); }
         serve_live(fd);
     }
     else if (route(path, "/api/live/state")) {
@@ -2691,6 +2756,7 @@ int main(int argc, char **argv)
         if (live && (p[1 + nw].revents & (POLLIN | POLLHUP | POLLERR))) live_socket_read();
         if (g_live_on && g_live_src == 3) live_vdr_tick();      /* tail VDR (~1/s) */
         if (g_live_on && g_live_src == 4) live_serial_tick();   /* passerelle Actisense */
+        if (g_live_on) live_autosave();
 
         time_t now = time(NULL);
         for (int k = 0, i = 0; k < nw; k++) {                   /* dans l'ordre d'arrivée ; i suit les retraits */
@@ -2707,7 +2773,7 @@ int main(int argc, char **argv)
             }
         }
     }
-    if (g_live_on) { live_save(); live_stop(); }                /* service arrêté en navigation : rien n'est perdu */
+    if (g_live_on) { live_save(false); live_stop(); }           /* service arrêté en navigation : rien n'est perdu */
     uploads_cleanup();
     sock_close(ls);
     return 0;

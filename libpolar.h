@@ -259,6 +259,7 @@ int process_vdr_file(const char *filename, polar_grid_t *grid);
 bool is_vdr_file(const char *filename);
 int process_file(const char *filename, polar_grid_t *grid);   // nb de points, -1 si illisible
 bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid);
+void drop_seed_points(polar_grid_t *grid);   // retire les valeurs reprises d'une polaire, garde les mesures
 void compute_polar(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS]);
 void compute_polar_pct(polar_grid_t *grid, double result[PG_MAX_ANGLES][PG_MAX_SPEEDS], int pct);
 

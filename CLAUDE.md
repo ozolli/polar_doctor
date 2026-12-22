@@ -71,8 +71,12 @@ Windows-forbidden character or leading dot) in `boat_config_load()` and `/api/co
 Live: a lost source (TCP closed, serial unplugged) goes through `live_lost()` = save as on Stop; TCP
 connect is bounded to 3 s (`connect_timeout()`), the single loop must never block for long: accepted sockets
 wait in `g_wait` until readable (browsers open idle connections in advance). A running capture is never dropped:
-`live_save()` on SIGTERM/SIGINT, before a second start, and when another boat is opened (`live_leave_boat()`);
-a new `boat.cfg` remaps the grids to polars by name (`live_config_change()`).
+`live_save()` on SIGTERM/SIGINT, every `LIVE_AUTOSAVE` (600 s, `-DLIVE_AUTOSAVE=3` for tests) when points were
+added (`live_autosave()`, `saved_at` in `/api/live` makes the page reload), before a second start, and when another boat is opened (`live_leave_boat()`);
+a new `boat.cfg` remaps the grids to polars by name (`live_config_change()`). Repeated saves
+must equal a single one: each grid keeps in `g_lfile[k]` the polar it started from (`base`, the `orig` of
+`build_output_polar()`), never the file it wrote itself; if someone else changed the file (`rev`: Data tab, import,
+by hand), `live_rebase()` makes it the new base and replaces the seed points.
 Core file I/O uses `g_fopen` (UTF-8 paths on Windows), never `fopen`.
 Paths typed in the UI (import list, Open/New boat folder, VDR live source) go through
 `boat_user_path()`: `~`/`~/` = home of the server's account, surrounding blanks/quotes stripped,

@@ -107,6 +107,18 @@ int main(void) {
           "ligne longue : %d GV, %d VA, %d mers, pct %d", c.polars[0].n_mains, c.polars[0].n_heads, c.polars[0].n_seas, c.polars[0].pct);
     CHECK(boat_config_save(&c, cfg) && boat_config_load(&c2, cfg) && memcmp(&c, &c2, sizeof c) == 0, "config modifiée par écriture-relecture");
 
+    /* 6. Valeurs reprises retirées de la grille (polaire changée pendant une capture) : les mesures
+     *    restent, où qu'elles soient dans la liste. */
+    free_polar_grid(&g); init_polar_grid(&g);
+    add_data_point_w(&g, 90, 10, 5, SEED_SECONDS, true, 0);
+    add_data_point_w(&g, 90, 10, 8, 600, false, 1);
+    add_data_point_w(&g, 90, 10, 5, SEED_SECONDS, true, 0);
+    add_data_point_w(&g, 40, 10, 5, SEED_SECONDS, true, 0);
+    drop_seed_points(&g);
+    data_point_t *left = g.points[90][10];
+    CHECK(g.point_count == 1 && !g.points[40][10] && left && !left->seed && !left->next && left->bsp == 8,
+          "drop_seed_points : %d points restants", g.point_count);
+
     free_polar_grid(&g); free_polar_grid(&gr[0]); free_polar_grid(&gr[1]);
     GDir *dir = g_dir_open(g_dir, 0, NULL);
     for (const char *nm; dir && (nm = g_dir_read_name(dir));) { char *p = g_build_filename(g_dir, nm, NULL); g_unlink(p); g_free(p); }

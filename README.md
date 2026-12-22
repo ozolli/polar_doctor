@@ -99,7 +99,8 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
 - ✅ **État du bateau en direct** (grand-voile, voile d'avant, mer) : chaque point est routé vers
   **toutes** les polaires dont les critères correspondent ; bouton **Moteur**
 - ✅ Nuage de points, point courant et **polaire qui se construit en direct**
-- ✅ À l'arrêt, chaque polaire alimentée est **enregistrée**
+- ✅ Chaque polaire alimentée est **enregistrée** toutes les 10 minutes et à l'arrêt : une coupure de
+  courant ne perd que les dernières minutes
 
 ### Lire et corriger
 - ✅ **Diagramme** : courbes lissées (interpolation monotone PCHIP en fonction de l'angle : aucune
