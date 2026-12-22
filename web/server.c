@@ -1653,6 +1653,7 @@ static int open_udp(const char *addr)
 {
     const char *c = strrchr(addr, ':');
     int port = atoi(c ? c + 1 : addr);
+    if (port < 1 || port > 65535) return -1;
     int fd = (int)socket(AF_INET, SOCK_DGRAM, 0);
     if (fd < 0) return -1;
     int one = 1;
@@ -2603,7 +2604,11 @@ int main(int argc, char **argv)
     int allow_anon = 0;   /* --allow-anonymous : écoute réseau sans auth, assumée */
 
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) port = atoi(argv[++i]);
+        if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
+            char *end; long p = strtol(argv[++i], &end, 10);
+            if (!argv[i][0] || *end || p < 1 || p > 65535) { fprintf(stderr, "--port invalide : %s\n", argv[i]); return 2; }
+            port = (int)p;
+        }
         else if (strcmp(argv[i], "--bind") == 0 && i + 1 < argc) bind_addr = argv[++i];
         else if (strcmp(argv[i], "--auth") == 0 && i + 1 < argc) g_auth = argv[++i];
         else if (strcmp(argv[i], "--config") == 0 && i + 1 < argc) conf_path = argv[++i];

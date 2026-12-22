@@ -52,6 +52,11 @@ int main(void) {
     CHECK(!r, "vent marqué invalide (statut V) accepté");
     r = parse_nmea_sentence("$IIMWV,270,T,10,N,A", &d);
     CHECK(r && d.twa == 90 && d.side == -1, "MWV 270° : TWA %.0f bord %d", d.twa, d.side);
+    memset(&d, 0, sizeof d);
+    parse_ydraw_line("12:-2000000000:01 R 09FD0203 00 1A 02 10 10 04 FF FF", &d);
+    CHECK(!d.has_clock, "heure YDRAW aberrante acceptée : %f", d.clock);
+    parse_ydraw_line("12:30:01.5 R 09FD0203 00 1A 02 10 10 04 FF FF", &d);
+    CHECK(d.has_clock && d.clock == 45001.5, "heure YDRAW : %f", d.clock);
     init_polar_grid(&g);
     add_data_point_w(&g, NAN, 10, 6, 10, false, 0);
     add_data_point_w(&g, 90, NAN, 6, 10, false, 0);

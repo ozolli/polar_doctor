@@ -2,6 +2,13 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
+## [Non publié]
+
+### Corrigé
+- `--port` invalide (`abc`, `99999`) : refusé avec un message, au lieu d'écouter sur un autre port
+  sans le dire. Même contrôle pour le port d'écoute UDP du live.
+- YDRAW : une heure aberrante est ignorée (débordement d'entier trouvé par fuzzing).
+
 ## [2.7.0] - 2026-12-22
 
 ### Ajouté

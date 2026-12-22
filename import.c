@@ -596,7 +596,7 @@ bool parse_ydraw_line(const char *line, nmea_data_t *data) {
     // Horodatage hh:mm:ss.ddd
     if (!isdigit((unsigned char)p[0]) || !isdigit((unsigned char)p[1]) || p[2] != ':') return false;
     int hh, mm; double ss;
-    if (sscanf(p, "%d:%d:%lf", &hh, &mm, &ss) == 3 && hh < 24 && mm < 60 && ss < 61) {
+    if (sscanf(p, "%2d:%2d:%lf", &hh, &mm, &ss) == 3 && hh < 24 && mm >= 0 && mm < 60 && ss >= 0 && ss < 61) {
         double sod = hh * 3600 + mm * 60 + ss;
         // L'heure seule (pas de date) : un retour en arrière de plus de 12 h = minuit passé.
         if (data->has_clock && sod + data->ydraw_day * 86400.0 < data->clock - 43200) data->ydraw_day++;
