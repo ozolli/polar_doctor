@@ -70,7 +70,8 @@ Windows-forbidden character or leading dot) in `boat_config_load()` and `/api/co
 `config_names_err()` also refuses duplicate names (`err:"dup"`).
 Live: a lost source (TCP closed, serial unplugged) goes through `live_lost()` = save as on Stop; TCP
 connect is bounded to 3 s (`connect_timeout()`), the single loop must never block for long: accepted sockets
-wait in `g_wait` until readable (browsers open idle connections in advance). A running capture is never dropped:
+wait in `g_wait` until readable (browsers open idle connections in advance), then a request must be
+complete within `REQ_HEAD_MS` + `REQ_BODY_MS` (`recv_until()`). A running capture is never dropped:
 `live_save()` on SIGTERM/SIGINT, every `LIVE_AUTOSAVE` (600 s, `-DLIVE_AUTOSAVE=3` for tests) when points were
 added (`live_autosave()`, `saved_at` in `/api/live` makes the page reload), before a second start, and when another boat is opened (`live_leave_boat()`);
 a new `boat.cfg` remaps the grids to polars by name (`live_config_change()`). Repeated saves
