@@ -149,7 +149,8 @@ whole (400): a truncated body must never replace a polar. Names inserted with `i
 3. **Grid bucketing**: TWA 5° buckets, TWS 2 kn buckets; raw points kept in linked lists.
 4. **Aggregation** (`aggregate_cell()`): each `data_point_t` carries the sailing time it
    represents (`w`: 10 s per sustained point, row interval for 1-row/min VDRs, 1 s for NMEA without
-   RMC) and a `seed` flag (value taken from the existing .pol on update, weight `SEED_SECONDS`).
+   RMC) and a `seed` flag (value taken from the existing .pol on update, weight `SEED_SECONDS`
+   per bucket, shared by the values of a finer polar that fall in it).
    A new cell is published only with ≥ `g_min_cell_seconds` (default 300 s, `/api/mincell`, 1–10 min
    in the Data tab); a seeded cell keeps its value until new data reach that duration, then the
    percentile is computed over all points. Percentile `g_polar_percentile` (default P90, P50–P95 via
