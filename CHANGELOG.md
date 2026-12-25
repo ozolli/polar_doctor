@@ -8,6 +8,9 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 - `--port` invalide (`abc`, `99999`) : refusé avec un message, au lieu d'écouter sur un autre port
   sans le dire. Même contrôle pour le port d'écoute UDP du live.
 - YDRAW : une heure aberrante est ignorée (débordement d'entier trouvé par fuzzing).
+- 💾 **Capture perdue après un échec d'écriture** : si les polaires ne pouvaient pas être écrites à l'arrêt
+  (disque plein, support débranché), le Démarrer suivant effaçait les mesures. Elles sont gardées ;
+  Démarrer réessaie d'abord de les écrire et ne repart que si c'est fait.
 - 🔇 **Source live muette** : une passerelle éteinte ou un Wi-Fi coupé laissait la carte Live afficher une
   capture normale et le dernier point reçu. Elle signale « aucune donnée reçue depuis N s ».
 - 🐌 **Client lent** : un appareil qui envoyait sa requête au compte-gouttes gelait la page et la

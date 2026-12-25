@@ -1421,6 +1421,7 @@ static char   g_live_saved[700] = "";      /* .pol écrits au dernier enregistre
 #ifndef LIVE_AUTOSAVE
 #define LIVE_AUTOSAVE 600                   /* s */
 #endif
+static bool   g_live_unsaved = false;       /* dernière écriture échouée : grilles gardées pour réessayer */
 static gint64 g_live_next = 0;              /* prochain enregistrement automatique (horloge monotone, µs) */
 static time_t g_live_saved_at = 0;          /* heure du dernier, 0 = aucun depuis Démarrer */
 
@@ -1717,7 +1718,10 @@ static void live_seed(int k, const PolarDef *pd)
 
 static void live_start(int src, const char *addr)
 {
-    if (g_live_on) live_save(false);   /* déjà en cours (Démarrer depuis un autre appareil) : rien n'est perdu */
+    if (g_live_on || g_live_unsaved) {   /* déjà en cours (autre appareil), ou jamais écrite : rien n'est perdu */
+        live_save(false);
+        if (g_live_unsaved) return;      /* message dans g_live_err ; repartir effacerait les mesures */
+    }
     live_stop(); live_reset();
     /* (Re)configuration des grilles : une par polaire si le bateau en définit (routage), sinon une
      * grille unique repartant de zéro. */
@@ -1792,7 +1796,7 @@ static void live_save_done(GString *saved, GString *failed)
 {
     copy_utf8(g_live_saved, sizeof g_live_saved, saved->str);
     if (failed->len) {
-        char m[sizeof g_live_err + 64]; snprintf(m, sizeof m, "écriture impossible : %.150s", failed->str);
+        char m[sizeof g_live_err + 64]; snprintf(m, sizeof m, "écriture impossible, capture gardée : %.130s", failed->str);
         copy_utf8(g_live_err, sizeof g_live_err, m);
     }
     g_string_free(saved, TRUE); g_string_free(failed, TRUE);
@@ -1804,6 +1808,7 @@ static void live_save(bool only_new)
 {
     GString *saved = g_string_new(NULL), *failed = g_string_new(NULL);
     for (int k = 0; k < g_ng; k++) live_save_grid(k, only_new, saved, failed);
+    g_live_unsaved = failed->len > 0;
     live_save_done(saved, failed);
 }
 
@@ -1826,10 +1831,10 @@ static void live_autosave(void)
  * finiraient sinon dans les .pol du même nom du nouveau), puis tout l'état live est oublié. */
 static void live_leave_boat(const char *newdir)
 {
-    if (g_live_on) { live_save(false); live_stop(); }
+    if (g_live_on || g_live_unsaved) { live_save(false); live_stop(); }
     if (strcmp(newdir, g_boat_dir) == 0) return;
     for (int k = 0; k < g_ng; k++) free_polar_grid(&g_grids[k]);
-    g_ng = 1; g_routing = g_disp = 0;
+    g_ng = 1; g_routing = g_disp = 0; g_live_unsaved = false;
     live_seed(0, NULL);
     g_lpt_n = g_lpt_head = 0; g_live_count = 0; g_cur_twa = -1;
     g_cur_main[0] = g_cur_head[0] = g_cur_sea[0] = '\0';
@@ -1840,7 +1845,7 @@ static void live_leave_boat(const char *newdir)
  * renommée : enregistrée sous son ancien nom. Nouvelle : repart de son .pol. */
 static void live_config_change(const BoatConfig *nc)
 {
-    if (!g_live_on || !g_routing) return;
+    if (!(g_live_on || g_live_unsaved) || !g_routing) return;
     int nold = g_ng;
     int from[BOAT_MAX_POLARS];                   /* définition nouvelle -> ancienne, -1 */
     bool used[BOAT_MAX_POLARS] = { false };
@@ -2616,7 +2621,7 @@ static void handle_client(int fd)
         serve_live(fd);
     }
     else if (route(path, "/api/live/stop")) {               /* déjà arrêté : ne pas réécrire les polaires */
-        if (g_live_on) { g_live_err[0] = '\0'; live_save(false); live_stop(); rescan_boat(); }
+        if (g_live_on || g_live_unsaved) { g_live_err[0] = '\0'; live_save(false); live_stop(); rescan_boat(); }
         serve_live(fd);
     }
     else if (route(path, "/api/live/state")) {
@@ -2841,7 +2846,7 @@ int main(int argc, char **argv)
             }
         }
     }
-    if (g_live_on) { live_save(false); live_stop(); }           /* service arrêté en navigation : rien n'est perdu */
+    if (g_live_on || g_live_unsaved) { live_save(false); live_stop(); }   /* service arrêté en navigation : rien n'est perdu */
     uploads_cleanup();
     sock_close(ls);
     return 0;
