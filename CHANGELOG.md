@@ -8,6 +8,9 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 - `--port` invalide (`abc`, `99999`) : refusé avec un message, au lieu d'écouter sur un autre port
   sans le dire. Même contrôle pour le port d'écoute UDP du live.
 - YDRAW : une heure aberrante est ignorée (débordement d'entier trouvé par fuzzing).
+- 🐌 **Client lent** : un appareil qui envoyait sa requête au compte-gouttes gelait la page et la
+  capture live sans limite. Une requête doit être complète en 3 s (13 s avec son contenu, hors envoi de
+  fichiers).
 - 💾 **Percentile et durée minimale oubliés** : ces deux réglages de l'onglet Données revenaient à P90 et
   5 min à chaque redémarrage du serveur, et la capture suivante réécrivait les polaires avec. Ils
   sont conservés.

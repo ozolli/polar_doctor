@@ -2458,12 +2458,25 @@ static bool parse_trust(const char *list)
     return ok;
 }
 
+/* recv() borné par une échéance COMMUNE à toute la requête. SO_RCVTIMEO ne borne que chaque appel :
+ * un client qui envoyait un octet de temps en temps gelait page et capture sans fin. */
+#define REQ_HEAD_MS 3000
+#define REQ_BODY_MS 10000
+static ssize_t recv_until(int fd, char *buf, size_t len, gint64 end)
+{
+    gint64 left = (end - g_get_monotonic_time()) / 1000;
+    struct pollfd p = { .fd = fd, .events = POLLIN };
+    if (left <= 0 || poll(&p, 1, (int)left) != 1) return -1;
+    return recv(fd, buf, len, 0);
+}
+
 static void handle_client(int fd)
 {
     static char req[REQ_MAX];
     size_t n = 0; ssize_t r;
+    gint64 end = g_get_monotonic_time() + REQ_HEAD_MS * 1000;
     while (n < sizeof req - 1) {
-        r = recv(fd, req + n, sizeof req - 1 - n, 0);
+        r = recv_until(fd, req + n, sizeof req - 1 - n, end);
         if (r <= 0) break;
         n += (size_t)r; req[n] = '\0';
         if (strstr(req, "\r\n\r\n")) break;
@@ -2477,7 +2490,8 @@ static void handle_client(int fd)
     sscanf(req, "%7s %2047s", method, path);
 
     char *hdr_end = strstr(req, "\r\n\r\n");
-    const char *hend = hdr_end ? hdr_end : req + n;
+    if (!hdr_end) { send_text(fd, 400, "400\n"); return; }   /* en-têtes incomplets : adresse peut-être coupée */
+    const char *hend = hdr_end;
     if (!host_ok(req, hend)) { send_text(fd, 403, "403 : nom d'hôte refusé sans mot de passe\n"); return; }
     if (strncmp(path, "/api/", 5) == 0 && !same_origin(req, hend)) {
         send_err(fd, 403, "origin"); return;
@@ -2503,8 +2517,9 @@ static void handle_client(int fd)
         if (want > sizeof req - 1 - (size_t)(body - req)) {
             send_err(fd, 413, "size"); return;
         }
+        end = g_get_monotonic_time() + REQ_BODY_MS * 1000;
         while (have < want) {
-            r = recv(fd, req + n, want - have, 0);
+            r = recv_until(fd, req + n, want - have, end);
             if (r <= 0) break;
             n += (size_t)r; have += (size_t)r;
         }
