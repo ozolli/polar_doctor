@@ -1033,8 +1033,8 @@ int process_file(const char *filename, polar_grid_t *grid) {
     return is_vdr_file(filename) ? process_vdr_file(filename, grid) : process_nmea_file(filename, grid);
 }
 
-// Ensemence la grille avec les valeurs d'une polaire existante (mise à jour) : une valeur par
-// case, poids SEED_SECONDS. Lue par load_polar_file (mêmes règles de lecture tolérante).
+// Ensemence la grille avec les valeurs d'une polaire existante (mise à jour) : SEED_SECONDS
+// par case, réparties entre les valeurs de la polaire qui y tombent. Lue par load_polar_file (mêmes règles de lecture tolérante).
 bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid) {
     static PolarData pd;
     if (!load_polar_file(filename, &pd)) return false;
@@ -1042,6 +1042,16 @@ bool load_existing_polar_for_update(const char *filename, polar_grid_t *grid) {
         for (int i = 0; i < pd.num_speeds; i++)
             if (pd.polar_data[a][i] > 0.1 && pd.tws_values[i] > 0)
                 add_data_point_w(grid, pd.twa_values[a], pd.tws_values[i], pd.polar_data[a][i], SEED_SECONDS, true, 0);
+    // Polaire plus fine que les cases (au degré, au nœud) : ses valeurs d'une même case se PARTAGENT
+    // SEED_SECONDS. Au poids plein chacune, dix valeurs pesaient 20 min et la case ne cédait aux
+    // mesures qu'après trois heures au lieu de 8 à 19 min.
+    for (int a = 0; a < PG_MAX_ANGLES; a++)
+        for (int s = 0; s < PG_MAX_SPEEDS; s++) {
+            int n = 0;
+            for (data_point_t *p = grid->points[a][s]; p; p = p->next) n += p->seed;
+            if (n > 1) for (data_point_t *p = grid->points[a][s]; p; p = p->next)
+                if (p->seed) p->w = (float)(SEED_SECONDS / n);
+        }
     return true;
 }
 
