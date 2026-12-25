@@ -22,7 +22,7 @@ int main(void) {
     CHECK(n == 100 && fabs(d.twa - 80) < 0.01, "cap reçu : %d points, TWA %.1f", n, d.twa);
 
     n = run(&d, 600, NULL, mwd);
-    CHECK(n > 0 && n <= NMEA_CLOCK_HOLD + 1, "compas muet : %d points sur 600", n);
+    CHECK(n > 0 && n <= NMEA_HEADING_HOLD + 1, "compas muet : %d points sur 600", n);
     n = run(&d, 10, "$IIHDT,050.0,T", mwd);
     CHECK(n == 10 && fabs(d.twa - 40) < 0.01, "compas revenu : %d points, TWA %.1f", n, d.twa);
 
