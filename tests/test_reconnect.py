@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""test_reconnect.py — source TCP perdue puis revenue (Linux, ~80 s) : la capture continue, la page ne
-gèle pas. Trois serveurs en parallèle. Lancer : make test-web"""
-import json, os, shutil, socket, subprocess, sys, tempfile, threading, time, urllib.request
+"""test_reconnect.py — source TCP ou série perdue puis revenue (Linux, ~80 s) : la capture continue, la page ne
+gèle pas. Quatre serveurs en parallèle. Lancer : make test-web"""
+import json, os, pty, shutil, socket, struct, subprocess, sys, tempfile, threading, time, urllib.request
 
 BIN = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "./polar_doctor_web")
 TMP = tempfile.mkdtemp(prefix="pd_tcp_")
@@ -94,6 +94,44 @@ def refused(s):
     check(1 <= n <= 4, f"passerelle qui referme aussitôt : {n} essais en 13 s")
 
 
+def frame(pgn, data):
+    """Message Actisense 0x93 : DLE STX, contenu à DLE doublés, somme nulle, DLE ETX."""
+    b = bytes([0x93, 11 + len(data), 2]) + pgn.to_bytes(3, "little") + bytes([255, 1, 0, 0, 0, 0, len(data)]) + data
+    b += bytes([-sum(b) & 0xFF])
+    return b"\x10\x02" + b.replace(b"\x10", b"\x10\x10") + b"\x10\x03"
+
+
+def serial(s):
+    """Adaptateur série (pseudo-terminal derrière un lien, comme /dev/serial/by-id) débranché puis rebranché."""
+    port = os.path.join(TMP, "ngx")
+    data = frame(130306, struct.pack("<BHHBH", 0, 412, 15708, 0xFC, 0xFFFF)) + frame(128259, struct.pack("<BHHBH", 0, 309, 0xFFFF, 0xFF, 0xFFFF))
+
+    def plug():
+        master, slave = pty.openpty()
+        os.symlink(os.ttyname(slave), port)
+        return master, slave
+
+    def feed(master):
+        for _ in range(3):
+            os.write(master, data)
+            time.sleep(1)
+        return s.get("/api/live")
+
+    master, slave = plug()
+    s.get("/api/live/start?src=ngx&addr=" + port); os.close(slave)
+    d = feed(master)
+    check(d["on"] and d["src"] == 4 and d["cur"] == [90.0, 6.01, 8.0], f"port série lu : {d['cur']} {d['err']}")
+    os.remove(port); os.close(master); time.sleep(7)     # au moins un essai pendant l'absence
+    d = s.get("/api/live")
+    check(d["on"] and d.get("down") is not None and not d["err"], f"adaptateur débranché : capture en cours, perdu depuis {d.get('down')} s")
+    master, slave = plug(); time.sleep(6.5); os.close(slave)
+    os.set_blocking(master, False)
+    hello = os.read(master, 100)
+    d = feed(master)
+    check(d["on"] and d.get("down") is None and d["cur"] and hello.startswith(b"\x10\x02\xa1"), f"adaptateur rebranché : capture reprise seule, {d['cur']}")
+    os.close(master)
+
+
 def run(name, test):
     s = None
     try:
@@ -111,7 +149,7 @@ def run(name, test):
             s.p.terminate(); s.p.wait()
 
 
-th = [threading.Thread(target=run, args=a) for a in (("closed", closed), ("silent", silent), ("refused", refused))]
+th = [threading.Thread(target=run, args=a) for a in (("closed", closed), ("silent", silent), ("refused", refused), ("serial", serial))]
 for t in th: t.start()
 for t in th: t.join()
 shutil.rmtree(TMP, ignore_errors=True)

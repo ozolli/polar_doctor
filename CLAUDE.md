@@ -69,9 +69,9 @@ file each time and returns `name` + `rev` (MD5 of path and content); `/api/save?
 Windows-forbidden character or leading dot) in `boat_config_load()` and `/api/config` (400 `err:"name"`).
 `config_names_err()` also refuses duplicate names (`err:"dup"`).
 Live: `silent` in `/api/live` = seconds since the last byte or VDR row beyond `live_quiet_limit()` (the page
-warns; a dead link may stay open), and `cur` is null once stale. Serial unplugged: `live_lost()` = save as on Stop. TCP closed, or open
-but silent for `TCP_SILENT_S`: `live_tcp_lost()` saves new points, the capture stays on (`down` in `/api/live`) and
-`live_tcp_tick()` reconnects at most every `TCP_RETRY_S`, without ever waiting (address resolved once, at Start; only that
+warns; a dead link may stay open), and `cur` is null once stale. Serial unplugged, TCP closed, or TCP open
+but silent for `TCP_SILENT_S`: `live_link_lost()` saves new points, the capture stays on (`down` in `/api/live`) and
+`live_serial_tick()` (same port name) / `live_tcp_tick()` reconnects at most every `LINK_RETRY_S`, without ever waiting (TCP address resolved once, at Start; only that
 first connect waits, 3 s at most). The single loop must never block for long: accepted sockets
 wait in `g_wait` until readable (browsers open idle connections in advance), then a request must be
 complete within `REQ_HEAD_MS` + `REQ_BODY_MS` (`recv_until()`). A running capture is never dropped:
@@ -227,4 +227,4 @@ Under `Test/`:
   wind, STW, SOG, heading), 150 s: 11 sustained points.
 
 Unit tests: `tests/*.c`, run with `make test` (link the core modules, not the server).
-Server tests: `tests/test_server.py` and `tests/test_reconnect.py` (TCP source lost and back), run together with `make test-web` (Linux, python3, ~2 min, not run by CI).
+Server tests: `tests/test_server.py` and `tests/test_reconnect.py` (TCP or serial source lost and back), run together with `make test-web` (Linux, python3, ~2 min, not run by CI).

@@ -14,6 +14,8 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   dont les mesures ne peuvent pas être écrites est refusé ; ouvrir un autre bateau les abandonne, et le dit.
 - 🔇 **Source live muette** : une passerelle éteinte ou un Wi-Fi coupé laissait la carte Live afficher une
   capture normale et le dernier point reçu. Elle signale « aucune donnée reçue depuis N s ».
+- 🔌 **Adaptateur série débranché** : la capture continue et reprend toute seule quand il est rebranché sous le
+  même nom de port, au lieu de s'arrêter. Sous Linux, préférer `/dev/serial/by-id/…`, qui ne change pas.
 - 🔌 **Reconnexion TCP** : quand la source TCP se ferme (redémarrage de n2k-mux, Wi-Fi coupé) ou reste
   muette 30 s, la capture continue et la connexion est rétablie toute seule, au lieu d'attendre un nouveau
   Démarrer. Les points déjà captés sont enregistrés dès la coupure.

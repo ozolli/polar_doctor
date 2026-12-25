@@ -251,7 +251,7 @@ static int   g_ng = 1, g_routing = 0, g_disp = 0;
 static long  g_gadd[BOAT_MAX_POLARS] = {0};    /* points ajoutés par grille (sauvegarde) */
 static char  g_cur_main[BOAT_TERM_LEN] = "", g_cur_head[BOAT_TERM_LEN] = "", g_cur_sea[BOAT_TERM_LEN] = "";
 static int def_index_for_selected(void);
-static void live_lost(const char *why);
+static void live_link_lost(void);
 static void live_save(bool only_new);
 static void live_leave_boat(const char *newdir);
 static bool live_save_removed(const BoatConfig *nc);
@@ -664,7 +664,7 @@ static const char PAGE[] =
 "<li><b>Bateau</b> — inventaire et polaires. Pour chaque polaire, ses critères en cases à cocher ; <b>ne rien cocher = tout</b>.</li>\n"
 "</ul>\n"
 "<h3>Capture live</h3>\n"
-"<p>Carte <b>Live</b> : choisissez la source — <b>UDP</b> (port d'écoute), <b>TCP</b> (hôte:port) ou <b>VDR qtVlm</b> (chemin du .db) ou <b>Actisense NGX-1</b> (port série : <code>/dev/ttyUSB0</code>, <code>COM3</code>, <code>@230400</code> pour changer de débit ; passerelle en mode Transfer) — puis <b>Démarrer</b>. En UDP/TCP, le format est reconnu tout seul : <b>NMEA 0183</b> ou <b>NMEA 2000</b> au format texte YDRAW (n2k-mux port 2700, passerelles Yacht Devices). Une connexion TCP perdue est rétablie toute seule, la capture continue.</p>\n"
+"<p>Carte <b>Live</b> : choisissez la source — <b>UDP</b> (port d'écoute), <b>TCP</b> (hôte:port) ou <b>VDR qtVlm</b> (chemin du .db) ou <b>Actisense NGX-1</b> (port série : <code>/dev/ttyUSB0</code>, <code>COM3</code>, <code>@230400</code> pour changer de débit ; passerelle en mode Transfer) — puis <b>Démarrer</b>. En UDP/TCP, le format est reconnu tout seul : <b>NMEA 0183</b> ou <b>NMEA 2000</b> au format texte YDRAW (n2k-mux port 2700, passerelles Yacht Devices). Une connexion TCP perdue ou un adaptateur série débranché puis rebranché est repris tout seul, la capture continue.</p>\n"
 "<p>Réglez en direct l'état du bateau (grand-voile, voile d'avant, état de mer) : chaque point est routé vers <b>toutes</b> les polaires dont les critères correspondent. Si l'état ne correspond à <b>aucune</b> polaire, rien n'est enregistré — le compteur reste à 0 et la carte Live l'indique. Le compteur et le nuage ne montrent que la polaire <b>affichée</b>. Chaque point est la <b>moyenne de la dernière minute</b>, un toutes les 10 s : les vagues et les surfs ne gonflent pas la polaire. La minute qui suit un virement, un empannage, un changement de voilure ou un trou de données n'est pas comptée. Quand une case a 5 minutes de mesures <b>de chaque bord</b>, la carte compare tribord et bâbord : un écart systématique trahit souvent un défaut d'étalonnage de l'angle du vent (upwash) ou un loch décentré, mais peut aussi venir d'un courant ou d'une mer différents d'un bord à l'autre. Le bouton <b>Moteur</b> suspend l'enregistrement quand l'hélice est embrayée. Si le régime moteur arrive par le réseau (phrase <code>RPM</code> en NMEA 0183, PGN 127488 en NMEA 2000), c'est automatique : au-delà de 100 tr/min, les points sont ignorés, sauf si l'inverseur est signalé au neutre (PGN 127493 : charge des batteries).</p>\n"
 "<p>Le nuage gris montre les points bruts, le point rouge la mesure courante, et la courbe se construit sous vos yeux. À l'<b>arrêt</b>, chaque polaire alimentée est enregistrée.</p>\n"
 "<h3>Comment c'est calculé</h3>\n"
@@ -717,7 +717,7 @@ static const char PAGE[] =
 "<li><b>Boat</b> — inventory and polars. For each polar, its criteria as checkboxes; <b>checking nothing = everything</b>.</li>\n"
 "</ul>\n"
 "<h3>Live capture</h3>\n"
-"<p><b>Live</b> card: choose the source — <b>UDP</b> (listening port), <b>TCP</b> (host:port) or <b>qtVlm VDR</b> (path to the .db) or <b>Actisense NGX-1</b> (serial port: <code>/dev/ttyUSB0</code>, <code>COM3</code>, <code>@230400</code> to change the baud rate; gateway in Transfer mode) — then <b>Start</b>. Over UDP/TCP the format is detected automatically: <b>NMEA 0183</b> or <b>NMEA 2000</b> as YDRAW text (n2k-mux port 2700, Yacht Devices gateways). A lost TCP connection is restored by itself and the capture goes on.</p>\n"
+"<p><b>Live</b> card: choose the source — <b>UDP</b> (listening port), <b>TCP</b> (host:port) or <b>qtVlm VDR</b> (path to the .db) or <b>Actisense NGX-1</b> (serial port: <code>/dev/ttyUSB0</code>, <code>COM3</code>, <code>@230400</code> to change the baud rate; gateway in Transfer mode) — then <b>Start</b>. Over UDP/TCP the format is detected automatically: <b>NMEA 0183</b> or <b>NMEA 2000</b> as YDRAW text (n2k-mux port 2700, Yacht Devices gateways). A lost TCP connection, or a serial adapter unplugged then plugged back in, is picked up again by itself and the capture goes on.</p>\n"
 "<p>Set the boat state live (mainsail, headsail, sea state): every point is routed to <b>all</b> the polars whose criteria match. If the state matches <b>no</b> polar, nothing is recorded — the counter stays at 0 and the Live card says so. Counter and scatter only show the <b>displayed</b> polar. Each point is the <b>average of the last minute</b>, one every 10 s, so waves and surfing do not inflate the polar. The minute after a tack, a gybe, a sail change or a data gap is not counted. When a cell has 5 minutes of data <b>on each tack</b>, the card compares starboard and port: a systematic difference often betrays a wind-angle calibration error (upwash) or an off-centre log, but may also come from different current or sea state on each tack. The <b>Engine</b> button suspends recording while the propeller is engaged. If the engine speed comes over the network (<code>RPM</code> sentence in NMEA 0183, PGN 127488 in NMEA 2000), this is automatic: above 100 rpm points are ignored, unless the gearbox reports neutral (PGN 127493: battery charging).</p>\n"
 "<p>The grey cloud shows raw points, the red dot the current measurement, and the curve builds up as you sail. On <b>Stop</b>, every polar that received data is saved.</p>\n"
 "<h3>How it is computed</h3>\n"
@@ -1405,6 +1405,10 @@ static void serve_compare(int fd, int pi)
 static int    g_live_on = 0, g_live_src = 0, g_live_fd = -1;  /* src 1=tcp 2=udp 3=vdr 4=ngx (série) */
 static char   g_live_err[200] = "";       /* cause du dernier échec de démarrage / de la perte de source */
 static actisense_rx_t g_act;                /* décodeur série Actisense */
+/* Source TCP ou série perdue : la capture continue et la source est rouverte. */
+#define LINK_RETRY_S 5                      /* entre deux essais, et durée maximale d'un essai TCP */
+static bool   g_link_down = false;          /* perdue, reconnexion en cours */
+static gint64 g_link_next = 0, g_link_since = 0;   /* prochain essai ou fin de l'essai en cours ; ouverte depuis (µs) */
 static time_t g_act_ping = 0;               /* dernier envoi de la commande « tous les PGN » */
 static int    g_live_moteur = 0;           /* moteur embrayé -> on ignore les points */
 static int    g_live_engine_auto = 0;      /* moteur détecté par RPM / PGN 127488 (hors neutre) */
@@ -1538,10 +1542,35 @@ static void live_feed_sentence(const char *line)
     if (parse_nav_line(line, &g_lnmea)) live_point();   /* NMEA 0183 ou N2K YDRAW */
 }
 
+/* Commande « tous les PGN » à la passerelle. */
+static void live_serial_hello(void)
+{
+    uint8_t st[32]; size_t n = actisense_startup_frame(st, sizeof st);
+    serial_write(st, n); g_act_ping = time(NULL);
+}
+
+static bool live_serial_open(const char *addr, char *err, size_t errsz)
+{
+    if (!serial_open(addr, err, errsz)) return false;
+    actisense_rx_reset(&g_act);
+    live_serial_hello();
+    g_link_since = g_get_monotonic_time();
+    return true;
+}
+
 /* Passerelle Actisense : relève le port série, décode, et renvoie toutes les 20 s
- * la commande « tous les PGN » (comme canboat/actisense-serial). */
+ * la commande « tous les PGN » (comme canboat/actisense-serial). Port perdu (adaptateur
+ * débranché) : rouvert dès qu'il réapparaît sous le même nom. */
 static void live_serial_tick(void)
 {
+    if (g_link_down) {
+        gint64 now = g_get_monotonic_time();
+        char err[200];                              /* port encore absent : cas normal, rien à dire */
+        if (now < g_link_next) return;
+        g_link_next = now + LINK_RETRY_S * G_USEC_PER_SEC;
+        if (!live_serial_open(g_live_addr, err, sizeof err)) return;
+        g_link_down = false;
+    }
     uint8_t b[4096];
     long got;
     while ((got = serial_read(b, sizeof b)) > 0) {
@@ -1553,14 +1582,10 @@ static void live_serial_tick(void)
         }
     }
     if (got < 0) {
-        char why[200]; snprintf(why, sizeof why, "port série perdu (%.120s)", g_live_addr);
-        live_lost(why);
+        live_link_lost();
         return;
     }
-    if (time(NULL) - g_act_ping >= 20) {
-        uint8_t st[32]; size_t n = actisense_startup_frame(st, sizeof st);
-        serial_write(st, n); g_act_ping = time(NULL);
-    }
+    if (time(NULL) - g_act_ping >= 20) live_serial_hello();
 }
 
 /* Tick VDR : ingère les lignes ajoutées depuis le dernier TIME vu. Mêmes filtres que l'import
@@ -1637,12 +1662,9 @@ static void sock_nonblock(int fd, bool on)
 /* Source TCP. L'adresse est résolue une fois, à Démarrer : une résolution de nom peut bloquer, donc
  * jamais pendant les reconnexions, qui se font sans attendre (boucle unique : page et capture gèleraient). */
 #define TCP_CONNECT_MS 3000                  /* premier essai, attendu : son échec est affiché tout de suite */
-#define TCP_RETRY_S    5                     /* entre deux essais, et durée maximale d'un essai */
 #define TCP_SILENT_S   30                    /* passerelle coupée net : la connexion reste ouverte mais morte */
 static struct sockaddr_in g_tcp_peer;
 static int    g_tcp_fd = -1;                 /* connexion en cours d'établissement */
-static bool   g_tcp_down = false;            /* source perdue, reconnexion en cours */
-static gint64 g_tcp_next = 0, g_tcp_since = 0;   /* prochain essai ou fin de l'essai en cours ; connecté depuis (µs) */
 
 /* connect() sans attendre : socket, ou -1. *done : déjà connectée. */
 static int tcp_connect_begin(bool *done)
@@ -1684,7 +1706,7 @@ static int open_tcp(const char *addr)
     bool done;
     int fd = tcp_connect_begin(&done);
     if (fd >= 0 && !done && tcp_connect_poll(fd, TCP_CONNECT_MS) != 1) { sock_close(fd); fd = -1; }
-    if (fd >= 0) { sock_nonblock(fd, false); g_tcp_since = g_get_monotonic_time(); }
+    if (fd >= 0) { sock_nonblock(fd, false); g_link_since = g_get_monotonic_time(); }
     return fd;
 }
 
@@ -1709,7 +1731,7 @@ static void live_stop(void)
     if (g_live_fd >= 0) sock_close(g_live_fd);
     g_live_fd = -1;
     if (g_tcp_fd >= 0) sock_close(g_tcp_fd);
-    g_tcp_fd = -1; g_tcp_down = false;
+    g_tcp_fd = -1; g_link_down = false;
     if (g_vdr) { sqlite3_close(g_vdr); g_vdr = NULL; }
     serial_close();
     g_live_on = 0;
@@ -1770,12 +1792,7 @@ static void live_start(int src, const char *addr)
         ok = (live_vdr_open(addr) == 0);
         if (!ok) snprintf(g_live_err, sizeof g_live_err, "VDR illisible : %s", addr);
     } else if (src == 4) {
-        ok = serial_open(addr, g_live_err, sizeof g_live_err);
-        if (ok) {
-            actisense_rx_reset(&g_act);
-            uint8_t st[32]; size_t n = actisense_startup_frame(st, sizeof st);
-            serial_write(st, n); g_act_ping = time(NULL);
-        }
+        ok = live_serial_open(addr, g_live_err, sizeof g_live_err);
     } else {
         int fd = (src == 1) ? open_tcp(addr) : open_udp(addr);
         if (fd >= 0) g_live_fd = fd;
@@ -1931,15 +1948,18 @@ static void live_config_change(const BoatConfig *nc)
     if (g_ng == 0) { g_ng = 1; g_routing = 0; live_seed(0, NULL); }
 }
 
-/* Connexion TCP fermée ou morte (passerelle redémarrée, Wi-Fi coupé) : la capture continue, ce qui est
- * nouveau est enregistré tout de suite, et live_tcp_tick() se reconnecte. L'assemblage des trames et la
+/* Connexion TCP fermée ou morte (passerelle redémarrée, Wi-Fi coupé), adaptateur série débranché : la
+ * capture continue, ce qui est nouveau est enregistré tout de suite, et live_tcp_tick() ou
+ * live_serial_tick() rouvre la source. Le port série est fermé aussitôt, sinon Linux donnerait un autre
+ * nom (ttyUSB1) à l'adaptateur rebranché. L'assemblage des trames et la
  * minute en cours repartent de zéro : pas de point à cheval sur la coupure. */
-static void live_tcp_lost(void)
+static void live_link_lost(void)
 {
     if (g_live_fd >= 0) sock_close(g_live_fd);
-    g_live_fd = -1; g_tcp_down = true;
+    g_live_fd = -1; g_link_down = true;
+    serial_close();
     g_live_next = g_get_monotonic_time();
-    g_tcp_next = g_tcp_since + TCP_RETRY_S * G_USEC_PER_SEC;    /* tout de suite, sauf passerelle qui accepte puis referme */
+    g_link_next = g_link_since + LINK_RETRY_S * G_USEC_PER_SEC;    /* tout de suite, sauf passerelle qui accepte puis referme */
     memset(&g_lnmea, 0, sizeof g_lnmea); g_live_engine_auto = 0; g_acclen = 0;
     sustain_reset(&g_lsus); stw_sog_reset(&g_lfilt);
     live_autosave();
@@ -1950,33 +1970,21 @@ static void live_tcp_tick(void)
 {
     gint64 now = g_get_monotonic_time();
     if (g_live_fd >= 0) {
-        if (now - MAX(g_live_rx, g_tcp_since) > TCP_SILENT_S * G_USEC_PER_SEC) live_tcp_lost();
+        if (now - MAX(g_live_rx, g_link_since) > TCP_SILENT_S * G_USEC_PER_SEC) live_link_lost();
         return;
     }
     bool done = false;
     if (g_tcp_fd < 0) {
-        if (now < g_tcp_next) return;
-        g_tcp_next = now + TCP_RETRY_S * G_USEC_PER_SEC;
+        if (now < g_link_next) return;
+        g_link_next = now + LINK_RETRY_S * G_USEC_PER_SEC;
         g_tcp_fd = tcp_connect_begin(&done);
         if (g_tcp_fd < 0) return;
     }
     int r = done ? 1 : tcp_connect_poll(g_tcp_fd, 0);
-    if (r == 0 && now < g_tcp_next) return;
-    if (r == 1) { g_live_fd = g_tcp_fd; sock_nonblock(g_live_fd, false); g_tcp_since = now; g_tcp_down = false; }
+    if (r == 0 && now < g_link_next) return;
+    if (r == 1) { g_live_fd = g_tcp_fd; sock_nonblock(g_live_fd, false); g_link_since = now; g_link_down = false; }
     else sock_close(g_tcp_fd);
     g_tcp_fd = -1;
-}
-
-/* Adaptateur série débranché : ce qui a été capté est
- * enregistré comme à l'arrêt, sinon le prochain Démarrer l'effacerait. */
-static void live_lost(const char *why)
-{
-    char w[2 * sizeof g_live_err];
-    g_live_err[0] = '\0';
-    live_save(false); live_stop(); rescan_boat();
-    snprintf(w, sizeof w, "%s%s%.150s", why, g_live_err[0] ? " — " : g_live_saved[0] ? " — enregistré : " : "",
-             g_live_err[0] ? g_live_err : g_live_saved);
-    copy_utf8(g_live_err, sizeof g_live_err, w);
 }
 
 /* Silence (s) au-delà duquel la source est signalée muette : une passerelle éteinte ou un Wi-Fi coupé
@@ -1992,7 +2000,7 @@ static void serve_live(int fd)
     GString *o = g_string_new(NULL);
     g_string_append_printf(o, "{\"on\":%s,\"src\":%d,\"count\":%ld,\"err\":", g_live_on ? "true" : "false", g_live_src, g_live_count);
     js_str(o, g_live_err);
-    if (g_tcp_down) g_string_append_printf(o, ",\"down\":%.0f", (g_get_monotonic_time() - g_live_rx) / 1e6);
+    if (g_link_down) g_string_append_printf(o, ",\"down\":%.0f", (g_get_monotonic_time() - g_live_rx) / 1e6);
     g_string_append(o, ",\"addr\":"); js_str(o, g_live_addr);
     g_string_append(o, ",\"main\":"); js_str(o, g_cur_main);
     g_string_append(o, ",\"head\":"); js_str(o, g_cur_head);
@@ -2760,7 +2768,7 @@ static void live_socket_read(void)
         g_live_rx = g_get_monotonic_time();
         live_feed(b, (size_t)got);
         if (g_live_src == 2) live_feed("\n", 1);            /* UDP : certains émetteurs n'envoient pas de CR LF */
-    } else if (g_live_src == 1) live_tcp_lost();
+    } else if (g_live_src == 1) live_link_lost();
 }
 
 /* Connexions acceptées qui n'ont encore rien envoyé. Un navigateur en ouvre d'avance sans s'en
