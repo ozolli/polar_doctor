@@ -159,7 +159,8 @@ whole (400): a truncated body must never replace a polar. Names inserted with `i
    A new cell is published only with ≥ `g_min_cell_seconds` (default 300 s, `/api/mincell`, 1–10 min
    in the Data tab); a seeded cell keeps its value until new data reach that duration, then the
    percentile is computed over all points. Both settings survive a restart
-   (`~/.config/polar_doctor/data_settings`). Percentile `g_polar_percentile` (default P90, P50–P95 via
+   (`~/.config/polar_doctor/data_settings`, with the last live source and the Engine button; the sail/sea
+   state deliberately does not: the page follows the server's and asks for it). Percentile `g_polar_percentile` (default P90, P50–P95 via
    `/api/percentile`) or a polar definition's own `pct` (`compute_polar_pct()`, `aggregate_cell_pct()`) is
    **duration-weighted** (each point at the middle of its weight share, linear interpolation): a
    higher existing value yields to worse new data between ~8 and ~19 min of sustained data.

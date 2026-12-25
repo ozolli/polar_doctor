@@ -20,6 +20,10 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 - 💾 **Percentile et durée minimale oubliés** : ces deux réglages de l'onglet Données revenaient à P90 et
   5 min à chaque redémarrage du serveur, et la capture suivante réécrivait les polaires avec. Ils
   sont conservés.
+- 💾 **Live après un redémarrage** : la dernière source, son adresse et le bouton Moteur sont conservés. La
+  voilure et l'état de mer sont à indiquer de nouveau : la page le signale, au lieu d'afficher l'ancienne
+  voilure alors que les points n'allaient plus à ses polaires. Bouton Moteur enfoncé : la carte Live dit
+  que les points sont ignorés.
 - 🧭 **Compas muet, vent tombé** : quand la TWA vient du vent fond et du cap (MWD + HDT/HDG), un
   compas qui se taisait laissait calculer des TWA fausses sur le dernier cap reçu ; une MWD à 0 nœud
   gardait la force de vent précédente. Ces mesures ne donnent plus de point.

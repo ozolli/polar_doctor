@@ -17,8 +17,8 @@ def check(ok, what):
     fails += not ok
 
 
-def free_port():
-    with socket.socket() as s:
+def free_port(kind=socket.SOCK_STREAM):
+    with socket.socket(type=kind) as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
 
@@ -60,6 +60,17 @@ try:
     srv.terminate(); srv.wait(); srv = start()
     got = (get("/api/percentile")["p"], get("/api/mincell")["s"])
     check(got == (75, 120), f"réglages après redémarrage : {got}")
+
+    # Source live et bouton Moteur conservés, voilure redemandée
+    udp = str(free_port(socket.SOCK_DGRAM))
+    get("/api/live/start?src=udp&addr=" + udp); get("/api/live/moteur?on=1"); get("/api/live/state?main=GV&head=J1&sea=Calme")
+    srv.terminate(); srv.wait(); srv = start()
+    d = get("/api/live")
+    check((d["on"], d["src"], d.get("addr"), d["moteur"], d.get("main")) == (False, 2, udp, True, ""),
+          f"live après redémarrage : source {d['src']} {d.get('addr')}, moteur {d['moteur']}, voilure {d.get('main')!r}")
+    got = (get("/api/percentile")["p"], get("/api/mincell")["s"])
+    check(got == (75, 120), f"percentile et durée toujours là : {got}")
+    get("/api/live/moteur?on=0")
 
     # Client au compte-gouttes : les autres requêtes passent en moins de 8 s
     slow, stop = socket.create_connection(("127.0.0.1", PORT)), threading.Event()
