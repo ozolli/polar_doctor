@@ -222,3 +222,4 @@ Under `Test/`:
   wind, STW, SOG, heading), 150 s: 11 sustained points.
 
 Unit tests: `tests/*.c`, run with `make test` (link the core modules, not the server).
+Server tests: `tests/test_server.py`, run with `make test-web` (Linux, python3, ~2 min, not run by CI).
