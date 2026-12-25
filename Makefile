@@ -26,7 +26,7 @@ ifeq ($(OS),Windows_NT)
     RES     = web/polar_doctor_res.o
 endif
 
-.PHONY: all web test install install-web uninstall uninstall-web clean help
+.PHONY: all web test test-web install install-web uninstall uninstall-web clean help
 
 all: $(TARGET)
 
@@ -47,6 +47,10 @@ test: $(TESTS) $(CORE) $(HDR)
 	    $(CC) $(CFLAGS) -o tests/run_$$(basename $$t .c) $$t $(CORE) $(LDLIBS); \
 	    echo "== $$t"; ./tests/run_$$(basename $$t .c); \
 	done
+
+# Essais du serveur en marche (Linux, python3, ~2 min) : port libre, dossiers temporaires.
+test-web: all
+	python3 tests/test_server.py ./$(TARGET)
 
 # --- Service systemd (Linux) : make && sudo make install ---
 # Ne recompile PAS (sous sudo, le binaire du dépôt deviendrait propriété de root).
@@ -88,4 +92,5 @@ help:
 	@echo "  sudo make install    installer binaire + service systemd (Linux)"
 	@echo "  sudo make uninstall  désinstaller (garde /etc/default/polar_doctor_web)"
 	@echo "  make test            tests unitaires du cœur"
+	@echo "  make test-web        essais du serveur (python3, ~2 min)"
 	@echo "  make clean           supprimer les binaires"
