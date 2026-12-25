@@ -225,6 +225,8 @@ static char *last_sep(const char *p)
     return (char *)sep;   /* l'appelant tronque son propre tampon à cet endroit */
 }
 
+#define MINCELL_MIN 60     /* durée minimale par case acceptée (s) */
+#define MINCELL_MAX 1800
 #define REQ_MAX   262144   /* en-têtes + corps POST (.pol édité) */
 
 static PolarData    g_polar;
@@ -2231,6 +2233,34 @@ static bool init_session_token(void)
     return g_token[0] != 0;
 }
 
+/* Percentile et durée minimale choisis dans l'onglet Données : gardés d'un démarrage à l'autre. Un
+ * redémarrage du PC de bord remettait sinon P90 / 5 min, et la capture suivante réécrivait les
+ * polaires avec ces valeurs-là. Fichier absent, illisible ou hors bornes : défauts. */
+static char *data_settings_path(void)
+{
+    return g_build_filename(g_get_user_config_dir(), "polar_doctor", "data_settings", NULL);
+}
+
+static void data_settings_load(void)
+{
+    char *path = data_settings_path(), *txt = NULL;
+    int p = 0, s = 0;
+    if (g_file_get_contents(path, &txt, NULL, NULL) && sscanf(txt, "percentile=%4d min_cell=%6d", &p, &s) == 2) {
+        if (p >= POLAR_PCT_MIN && p <= POLAR_PCT_MAX) g_polar_percentile = p;
+        if (s >= MINCELL_MIN && s <= MINCELL_MAX) g_min_cell_seconds = s;
+    }
+    g_free(txt); g_free(path);
+}
+
+static void data_settings_save(void)
+{
+    char *path = data_settings_path(), *dir = g_path_get_dirname(path), t[64];
+    snprintf(t, sizeof t, "percentile=%d\nmin_cell=%d\n", g_polar_percentile, g_min_cell_seconds);
+    g_mkdir_with_parents(dir, 0700);
+    if (!g_file_set_contents(path, t, -1, NULL)) fprintf(stderr, "polar_doctor_web : réglages non enregistrés (%s)\n", path);
+    g_free(dir); g_free(path);
+}
+
 /* ------------------------------------------------------------- web.conf --- */
 /* Fichier de réglages du serveur, surtout pour Windows (pas de systemd ni de
  * /etc/default) : <config utilisateur>/polar_doctor/web.conf, soit
@@ -2522,13 +2552,13 @@ static void handle_client(int fd)
     else if (route(path, "/api/boats")) serve_boats(fd);
     else if (route(path, "/api/mincell")) {                 /* ?s=60..1800 : durée min. par case, sinon lit */
         int sec = query_int(path, "s");
-        if (sec >= 60 && sec <= 1800) g_min_cell_seconds = sec;
+        if (sec >= MINCELL_MIN && sec <= MINCELL_MAX && sec != g_min_cell_seconds) { g_min_cell_seconds = sec; data_settings_save(); }
         snprintf(v, sizeof v, "{\"s\":%d}", g_min_cell_seconds);
         send_json(fd, 200, v);
     }
     else if (route(path, "/api/percentile")) {              /* ?p=50..95 : règle, sinon lit ; sel = percentile propre de la polaire sélectionnée */
         int p = query_int(path, "p");
-        if (p >= POLAR_PCT_MIN && p <= POLAR_PCT_MAX) g_polar_percentile = p;
+        if (p >= POLAR_PCT_MIN && p <= POLAR_PCT_MAX && p != g_polar_percentile) { g_polar_percentile = p; data_settings_save(); }
         snprintf(v, sizeof v, "{\"p\":%d,\"sel\":%d}", g_polar_percentile, selected_own_pct());
         send_json(fd, 200, v);
     }
@@ -2699,6 +2729,7 @@ int main(int argc, char **argv)
         else if (boat_recent_load(recent0, BOAT_RECENT_MAX) > 0) pol = recent0[0];
     }
 
+    data_settings_load();
     init_polar_grid(&g_grids[0]);
     if (pol && g_file_test(pol, G_FILE_TEST_IS_DIR)) {
         /* dossier-bateau : config + inventaire + liste des .pol (cf. open_boat_dir) */
