@@ -234,6 +234,7 @@ static bool nmea_emit(nmea_data_t *d) {
 static void nmea_update_twa(nmea_data_t *d) {
     if (d->has_mwv_true) return;   // vent eau prioritaire : polaire = STW vs vent sur l'eau
     if (!d->has_twd || !d->has_heading) return;
+    if (d->stw_since_heading > NMEA_HEADING_HOLD) { d->twd_new = false; return; }   // compas muet : pas de TWA sur un cap figé
     double rel = remainder(d->twd - d->heading, 360.0);   // -180 à 180
     d->twa = fabs(rel);
     d->side = twa_side(rel);                        // vent venant de tribord : TWD > cap
@@ -258,7 +259,8 @@ static void nmea_set_ground_dir(nmea_data_t *d, double twd, double tws) {
     d->twd = twd;
     d->has_twd = true;
     if (d->has_mwv_true) return;
-    if (tws > 0.1) { d->tws = tws; d->has_tws = true; }
+    if (!(tws > 0.1)) { d->twd_new = false; return; }   // vent nul ou absent : pas de point sur l'ancienne force
+    d->tws = tws; d->has_tws = true;
     d->twd_new = true;
     nmea_update_twa(d);
 }
@@ -266,6 +268,7 @@ static void nmea_set_ground_dir(nmea_data_t *d, double twd, double tws) {
 static void nmea_set_heading(nmea_data_t *d, double true_heading) {
     d->heading = fmod(fmod(true_heading, 360.0) + 360.0, 360.0);
     d->has_heading = true;
+    d->stw_since_heading = 0;
     nmea_update_twa(d);
 }
 
@@ -275,6 +278,7 @@ static void nmea_set_stw(nmea_data_t *d, double stw) {
     d->stw_new = true;
     if (d->stw_since_sog < INT_MAX) d->stw_since_sog++;
     if (d->stw_since_clock < INT_MAX) d->stw_since_clock++;
+    if (d->stw_since_heading < INT_MAX) d->stw_since_heading++;
     for (int i = 0; i < ENGINE_MAX; i++)
         if (d->eng_age[i] < INT_MAX) d->eng_age[i]++;
     if (d->stw_since_wtrue < INT_MAX) d->stw_since_wtrue++;
