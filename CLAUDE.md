@@ -68,7 +68,8 @@ file each time and returns `name` + `rev` (MD5 of path and content); `/api/save?
 `changed` if the file is no longer that version (page asks, then resends without `rev`). Polar definition names become `<name>.pol`: `polar_name_ok()` (no path separator,
 Windows-forbidden character or leading dot) in `boat_config_load()` and `/api/config` (400 `err:"name"`).
 `config_names_err()` also refuses duplicate names (`err:"dup"`).
-Live: a lost source (TCP closed, serial unplugged) goes through `live_lost()` = save as on Stop; TCP
+Live: `silent` in `/api/live` = seconds since the last byte or VDR row beyond `live_quiet_limit()` (the page
+warns; a dead link may stay open), and `cur` is null once stale. A lost source (TCP closed, serial unplugged) goes through `live_lost()` = save as on Stop; TCP
 connect is bounded to 3 s (`connect_timeout()`), the single loop must never block for long: accepted sockets
 wait in `g_wait` until readable (browsers open idle connections in advance), then a request must be
 complete within `REQ_HEAD_MS` + `REQ_BODY_MS` (`recv_until()`). A running capture is never dropped:
