@@ -8,6 +8,9 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 - `--port` invalide (`abc`, `99999`) : refusé avec un message, au lieu d'écouter sur un autre port
   sans le dire. Même contrôle pour le port d'écoute UDP du live.
 - YDRAW : une heure aberrante est ignorée (débordement d'entier trouvé par fuzzing).
+- 🧭 **Compas muet, vent tombé** : quand la TWA vient du vent fond et du cap (MWD + HDT/HDG), un
+  compas qui se taisait laissait calculer des TWA fausses sur le dernier cap reçu ; une MWD à 0 nœud
+  gardait la force de vent précédente. Ces mesures ne donnent plus de point.
 - ⚖️ **Polaires fines presque figées** : lors d'une mise à jour (import ou live), une polaire au degré
   ou au nœud pesait jusqu'à dix fois trop face aux mesures ; une case fausse ne cédait qu'après des
   heures au lieu de 8 à 19 minutes.

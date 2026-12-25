@@ -109,7 +109,7 @@ whole (400): a truncated body must never replace a polar. Names inserted with `i
      when wind AND STW were both received since the previous point (`wind_new`, `stw_new`) —
      a silent sensor yields no points, and one point per STW update rather than per wind
      sentence. Water wind keeps priority for `NMEA_WTRUE_HOLD` STW updates, then MWD takes
-     over; SOG older than `NMEA_SOG_HOLD` STW updates is ignored (`nmea_sog_fresh()`).
+     over; a heading older than `NMEA_HEADING_HOLD` STW updates or a MWD without speed gives no point; SOG older than `NMEA_SOG_HOLD` STW updates is ignored (`nmea_sog_fresh()`).
    - NMEA 2000 as YDRAW text (`hh:mm:ss.ddd R <29-bit id> <bytes>`, n2k-mux TCP 2700):
      `parse_ydraw_line()` → `n2k_apply_frame()` fills the same `nmea_data_t` (130306 wind ref 4 =
      MWV,T priority, ref 3 / ref 0+heading fallback, apparent ignored; 128259 STW; 129026 SOG;

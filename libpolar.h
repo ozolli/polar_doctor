@@ -57,6 +57,7 @@ extern int g_min_cell_seconds;   // durée minimale de mesures pour publier une 
 #define STW_SOG_RESEED 20      // rejets consécutifs cohérents avant de se recaler sur un nouvel écart STW-SOG
 #define NMEA_WTRUE_HOLD 5      // mesures de vitesse surface sans vent eau avant le repli sur le vent fond
 #define NMEA_SOG_HOLD 5        // mesures de vitesse surface sans SOG avant de la tenir pour périmée
+#define NMEA_HEADING_HOLD 20   // mesures de vitesse surface sans cap avant de le tenir pour perdu
 #define NMEA_CLOCK_HOLD 20     // mesures de vitesse surface sans RMC avant de tenir l'horloge pour perdue
 #define ENGINE_MAX 4           // moteurs suivis (numéros d'instance modulo ENGINE_MAX)
 #define WIND_REF_HEIGHT 10.0   // hauteur de référence du vent (m) : polaires ORC, GRIB
@@ -108,6 +109,7 @@ typedef struct {
     // le point précédent (wind_new, stw_new). Les compteurs vieillissent au rythme du loch.
     bool wind_new, stw_new, twd_new;
     int stw_since_wtrue, stw_since_sog;  // mesures de vitesse surface depuis le dernier vent eau / la dernière SOG
+    int stw_since_heading;               // idem depuis le dernier cap
     double variation;    // déclinaison magnétique (RMC, HDG), est positive
     bool has_variation;
     int side;            // bord du vent de la dernière mesure : +1 tribord, -1 bâbord, 0 inconnu
