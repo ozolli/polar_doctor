@@ -50,7 +50,7 @@ test: $(TESTS) $(CORE) $(HDR)
 
 # Essais du serveur en marche (Linux, python3, ~2 min) : port libre, dossiers temporaires.
 test-web: all
-	python3 tests/test_server.py ./$(TARGET)
+	@python3 tests/test_reconnect.py ./$(TARGET) & p=$$!; python3 tests/test_server.py ./$(TARGET); r=$$?; wait $$p && exit $$r
 
 # --- Service systemd (Linux) : make && sudo make install ---
 # Ne recompile PAS (sous sudo, le binaire du dépôt deviendrait propriété de root).

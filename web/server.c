@@ -367,8 +367,8 @@ static const char PAGE[] =
 "const _fetch=window.fetch;window.fetch=async(...a)=>{const r=await _fetch(...a);if(r.status===401)location.href='/';return r;};\n"  /* session expirée -> connexion */
 "let lang=localStorage.getItem('lang')||((navigator.language||'fr').toLowerCase().startsWith('fr')?'fr':'en');\n"
 "let theme=localStorage.getItem('theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');\n"
-"const L={fr:{engman:'bouton Moteur enfoncé : points ignorés',asksail:'GV / voile d’avant / mer à indiquer',cfgunsaved:'mesures d’une polaire retirée ou renommée impossibles à écrire, configuration inchangée',silent:'aucune donnée reçue depuis %s s',conflict:'La polaire %n a changé depuis son affichage (capture live, import ou autre appareil). L’écraser avec ce tableau ?',dupname:'deux polaires portent le même nom',zin:'Zoom avant (molette, pincement)',zout:'Zoom arrière',zrst:'Diagramme entier (double-clic)',zoom:'zoom',boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case',fair1:'Combler les creux',dips:'%n creux (en orange)',fairdone:'%n creux comblés — vérifiez puis Enregistrer',engauto:'moteur détecté (%r tr/min) : points ignorés',anemo:'Anémomètre',windh:'Hauteur au-dessus de l’eau',windexp:'exposant',windhint:'0 = pas de correction. Sinon, le vent mesuré est ramené à 10 m, la hauteur de référence des polaires ORC et des fichiers GRIB : V10 = V × (10 / h)^a, la formule d’Expedition. L’exposant a vaut 0,11 par défaut (mesuré sur mer, NOAA) ; Expedition indique 0,11 à 0,14. À laisser à 0 si vos instruments donnent déjà le vent à 10 m, ou si la polaire a été apprise sans correction.',cellsum:'cases : %m mesurées, %k reprises, %f interpolées, %e vides',sides:'tribord − bâbord : %m nœud en médiane sur %n cases comparables (%b à plus de 0,5 nœud ; pire : %w)',typical:'typique',unread:'%n fichier(s) illisible(s) ou absent(s)',phfolder:'~/chemin/dossier',phname:'Nom',phpaths:'ou chemins sur le serveur, un par ligne : ~/nav/log.nmea',nfich:'fich.',pick:'Choisir des fichiers…',files:'%n fichier(s), %s : ',sending:'Envoi %i/%n : %f',upfail:'envoi impossible',upbig:'plus de 1 Gio',dropfiles:'ou déposez-les ici',cmpwith:'Comparer avec',cmpleg:'trait plein : %a · tirets : %b',cmpnote:'Sous les cases : écart avec %b à partir de 0,05 nœud (vert : %a plus rapide, rouge : plus lent).',nomatchimp:'aucune polaire du bateau ne correspond aux voiles/mer des fichiers',badname:'nom de polaire inutilisable comme nom de fichier',exists:'dossier existant ouvert, sa config est conservée',pctown:'Percentile propre à cette polaire (onglet Bateau)',pctglobal:'celui de l’onglet Données',pcthint:'Percentile : P90 = la vitesse atteignable, bien réglé ; P65 = polaire typique, la vitesse dépassée un tiers du temps, plus proche d’une croisière ordinaire pour un routage. Deux polaires aux mêmes critères apprennent ensemble en live, chacune à son percentile.'},\n"
-"en:{engman:'Engine button on: points ignored',asksail:'main / headsail / sea to be set',cfgunsaved:'measurements of a removed or renamed polar cannot be written, configuration unchanged',silent:'no data received for %s s',conflict:'Polar %n has changed since it was displayed (live capture, import or another device). Overwrite it with this table?',dupname:'two polars have the same name',zin:'Zoom in (mouse wheel, pinch)',zout:'Zoom out',zrst:'Whole diagram (double-click)',zoom:'zoom',boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell',fair1:'Fill dips',dips:'%n dips (orange)',fairdone:'%n dips filled — check, then Save',engauto:'engine detected (%r rpm): points ignored',anemo:'Anemometer',windh:'Height above water',windexp:'exponent',windhint:'0 = no correction. Otherwise measured wind is brought down to 10 m, the reference height of ORC polars and GRIB files: V10 = V × (10 / h)^a, the Expedition formula. The exponent a defaults to 0.11 (measured over the sea, NOAA); Expedition gives 0.11 to 0.14. Leave at 0 if your instruments already output 10 m wind, or if the polar was learned without correction.',cellsum:'cells: %m measured, %k kept, %f interpolated, %e empty',sides:'starboard − port: %m kn median over %n comparable cells (%b above 0.5 kn; worst: %w)',typical:'typical',unread:'%n unreadable or missing file(s)',phfolder:'~/path/folder',phname:'Name',phpaths:'or paths on the server, one per line: ~/nav/log.nmea',nfich:'files',pick:'Choose files…',files:'%n file(s), %s: ',sending:'Uploading %i/%n: %f',upfail:'upload failed',upbig:'over 1 GiB',dropfiles:'or drop them here',cmpwith:'Compare with',cmpleg:'solid: %a · dashed: %b',cmpnote:'Under the cells: difference with %b from 0.05 knot (green: %a faster, red: slower).',nomatchimp:'no boat polar matches the sails/sea of these files',badname:'polar name not usable as a file name',exists:'existing folder opened, its config is kept',pctown:'This polar’s own percentile (Boat tab)',pctglobal:'the Data tab one',pcthint:'Percentile: P90 = achievable speed, well trimmed; P65 = typical polar, the speed exceeded a third of the time, closer to everyday cruising for routing. Two polars with the same criteria learn together in live mode, each at its own percentile.'}};\n"
+"const L={fr:{down:'connexion perdue, reconnexion automatique en cours (%s s)',engman:'bouton Moteur enfoncé : points ignorés',asksail:'GV / voile d’avant / mer à indiquer',cfgunsaved:'mesures d’une polaire retirée ou renommée impossibles à écrire, configuration inchangée',silent:'aucune donnée reçue depuis %s s',conflict:'La polaire %n a changé depuis son affichage (capture live, import ou autre appareil). L’écraser avec ce tableau ?',dupname:'deux polaires portent le même nom',zin:'Zoom avant (molette, pincement)',zout:'Zoom arrière',zrst:'Diagramme entier (double-clic)',zoom:'zoom',boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case',fair1:'Combler les creux',dips:'%n creux (en orange)',fairdone:'%n creux comblés — vérifiez puis Enregistrer',engauto:'moteur détecté (%r tr/min) : points ignorés',anemo:'Anémomètre',windh:'Hauteur au-dessus de l’eau',windexp:'exposant',windhint:'0 = pas de correction. Sinon, le vent mesuré est ramené à 10 m, la hauteur de référence des polaires ORC et des fichiers GRIB : V10 = V × (10 / h)^a, la formule d’Expedition. L’exposant a vaut 0,11 par défaut (mesuré sur mer, NOAA) ; Expedition indique 0,11 à 0,14. À laisser à 0 si vos instruments donnent déjà le vent à 10 m, ou si la polaire a été apprise sans correction.',cellsum:'cases : %m mesurées, %k reprises, %f interpolées, %e vides',sides:'tribord − bâbord : %m nœud en médiane sur %n cases comparables (%b à plus de 0,5 nœud ; pire : %w)',typical:'typique',unread:'%n fichier(s) illisible(s) ou absent(s)',phfolder:'~/chemin/dossier',phname:'Nom',phpaths:'ou chemins sur le serveur, un par ligne : ~/nav/log.nmea',nfich:'fich.',pick:'Choisir des fichiers…',files:'%n fichier(s), %s : ',sending:'Envoi %i/%n : %f',upfail:'envoi impossible',upbig:'plus de 1 Gio',dropfiles:'ou déposez-les ici',cmpwith:'Comparer avec',cmpleg:'trait plein : %a · tirets : %b',cmpnote:'Sous les cases : écart avec %b à partir de 0,05 nœud (vert : %a plus rapide, rouge : plus lent).',nomatchimp:'aucune polaire du bateau ne correspond aux voiles/mer des fichiers',badname:'nom de polaire inutilisable comme nom de fichier',exists:'dossier existant ouvert, sa config est conservée',pctown:'Percentile propre à cette polaire (onglet Bateau)',pctglobal:'celui de l’onglet Données',pcthint:'Percentile : P90 = la vitesse atteignable, bien réglé ; P65 = polaire typique, la vitesse dépassée un tiers du temps, plus proche d’une croisière ordinaire pour un routage. Deux polaires aux mêmes critères apprennent ensemble en live, chacune à son percentile.'},\n"
+"en:{down:'connection lost, reconnecting automatically (%s s)',engman:'Engine button on: points ignored',asksail:'main / headsail / sea to be set',cfgunsaved:'measurements of a removed or renamed polar cannot be written, configuration unchanged',silent:'no data received for %s s',conflict:'Polar %n has changed since it was displayed (live capture, import or another device). Overwrite it with this table?',dupname:'two polars have the same name',zin:'Zoom in (mouse wheel, pinch)',zout:'Zoom out',zrst:'Whole diagram (double-click)',zoom:'zoom',boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell',fair1:'Fill dips',dips:'%n dips (orange)',fairdone:'%n dips filled — check, then Save',engauto:'engine detected (%r rpm): points ignored',anemo:'Anemometer',windh:'Height above water',windexp:'exponent',windhint:'0 = no correction. Otherwise measured wind is brought down to 10 m, the reference height of ORC polars and GRIB files: V10 = V × (10 / h)^a, the Expedition formula. The exponent a defaults to 0.11 (measured over the sea, NOAA); Expedition gives 0.11 to 0.14. Leave at 0 if your instruments already output 10 m wind, or if the polar was learned without correction.',cellsum:'cells: %m measured, %k kept, %f interpolated, %e empty',sides:'starboard − port: %m kn median over %n comparable cells (%b above 0.5 kn; worst: %w)',typical:'typical',unread:'%n unreadable or missing file(s)',phfolder:'~/path/folder',phname:'Name',phpaths:'or paths on the server, one per line: ~/nav/log.nmea',nfich:'files',pick:'Choose files…',files:'%n file(s), %s: ',sending:'Uploading %i/%n: %f',upfail:'upload failed',upbig:'over 1 GiB',dropfiles:'or drop them here',cmpwith:'Compare with',cmpleg:'solid: %a · dashed: %b',cmpnote:'Under the cells: difference with %b from 0.05 knot (green: %a faster, red: slower).',nomatchimp:'no boat polar matches the sails/sea of these files',badname:'polar name not usable as a file name',exists:'existing folder opened, its config is kept',pctown:'This polar’s own percentile (Boat tab)',pctglobal:'the Data tab one',pcthint:'Percentile: P90 = achievable speed, well trimmed; P65 = typical polar, the speed exceeded a third of the time, closer to everyday cruising for routing. Two polars with the same criteria learn together in live mode, each at its own percentile.'}};\n"
 "const T=k=>(L[lang]&&L[lang][k]!=null)?L[lang][k]:k;\n"
 "function i18n(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=T(e.dataset.i18n));document.querySelectorAll('[data-i18n-ph]').forEach(e=>e.placeholder=T(e.dataset.i18nPh));document.querySelectorAll('[data-i18n-ti]').forEach(e=>e.title=T(e.dataset.i18nTi));document.documentElement.lang=lang;}\n"
 "const $=s=>document.querySelector(s);\n"
@@ -506,7 +506,8 @@ static const char PAGE[] =
 "if(LIVE&&q===STQ)[['#lvmain',LIVE.main],['#lvhead',LIVE.head],['#lvsea',LIVE.sea]].forEach(([s,v])=>{if($(s).value!==v)$(s).value=v;});\n"  /* voilure du serveur : vide après un redémarrage, ou changée sur un autre appareil */
 "if(was&&LIVE&&(!LIVE.on||LIVE.saved_at!==at)&&!DIRTY){await loadBoat();await load();renderTable();}\n"  /* enregistrement automatique ou fin de capture (ici, ailleurs, source perdue) : la polaire a changé sur le disque */
 " if(LIVE&&LIVE.on){let t='● live · '+LIVE.count+' pts'+(LIVE.saved_at?' · 💾 '+new Date(LIVE.saved_at*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+(LIVE.err?' · ⚠ '+LIVE.err:'')+(LIVE.cur?(' · TWA '+Math.round(LIVE.cur[0])+'° · BS '+LIVE.cur[1].toFixed(2)):'');\n"
-"  if(LIVE.silent)t+=' · ⚠ '+T('silent').replace('%s',LIVE.silent);\n"
+"  if(LIVE.down!=null)t+=' · ⚠ '+T('down').replace('%s',LIVE.down);\n"
+"  else if(LIVE.silent)t+=' · ⚠ '+T('silent').replace('%s',LIVE.silent);\n"
 "  if(LIVE.moteur)t+=' · ⚙ '+T('engman');\n"
 "  else if(LIVE.engine&&LIVE.engine.auto)t+=' · ⚙ '+T('engauto').replace('%r',Math.round(LIVE.engine.rpm));\n"
 "  else if(!LIVE.count)t+=' · '+T('firstmin');\n"
@@ -663,7 +664,7 @@ static const char PAGE[] =
 "<li><b>Bateau</b> — inventaire et polaires. Pour chaque polaire, ses critères en cases à cocher ; <b>ne rien cocher = tout</b>.</li>\n"
 "</ul>\n"
 "<h3>Capture live</h3>\n"
-"<p>Carte <b>Live</b> : choisissez la source — <b>UDP</b> (port d'écoute), <b>TCP</b> (hôte:port) ou <b>VDR qtVlm</b> (chemin du .db) ou <b>Actisense NGX-1</b> (port série : <code>/dev/ttyUSB0</code>, <code>COM3</code>, <code>@230400</code> pour changer de débit ; passerelle en mode Transfer) — puis <b>Démarrer</b>. En UDP/TCP, le format est reconnu tout seul : <b>NMEA 0183</b> ou <b>NMEA 2000</b> au format texte YDRAW (n2k-mux port 2700, passerelles Yacht Devices).</p>\n"
+"<p>Carte <b>Live</b> : choisissez la source — <b>UDP</b> (port d'écoute), <b>TCP</b> (hôte:port) ou <b>VDR qtVlm</b> (chemin du .db) ou <b>Actisense NGX-1</b> (port série : <code>/dev/ttyUSB0</code>, <code>COM3</code>, <code>@230400</code> pour changer de débit ; passerelle en mode Transfer) — puis <b>Démarrer</b>. En UDP/TCP, le format est reconnu tout seul : <b>NMEA 0183</b> ou <b>NMEA 2000</b> au format texte YDRAW (n2k-mux port 2700, passerelles Yacht Devices). Une connexion TCP perdue est rétablie toute seule, la capture continue.</p>\n"
 "<p>Réglez en direct l'état du bateau (grand-voile, voile d'avant, état de mer) : chaque point est routé vers <b>toutes</b> les polaires dont les critères correspondent. Si l'état ne correspond à <b>aucune</b> polaire, rien n'est enregistré — le compteur reste à 0 et la carte Live l'indique. Le compteur et le nuage ne montrent que la polaire <b>affichée</b>. Chaque point est la <b>moyenne de la dernière minute</b>, un toutes les 10 s : les vagues et les surfs ne gonflent pas la polaire. La minute qui suit un virement, un empannage, un changement de voilure ou un trou de données n'est pas comptée. Quand une case a 5 minutes de mesures <b>de chaque bord</b>, la carte compare tribord et bâbord : un écart systématique trahit souvent un défaut d'étalonnage de l'angle du vent (upwash) ou un loch décentré, mais peut aussi venir d'un courant ou d'une mer différents d'un bord à l'autre. Le bouton <b>Moteur</b> suspend l'enregistrement quand l'hélice est embrayée. Si le régime moteur arrive par le réseau (phrase <code>RPM</code> en NMEA 0183, PGN 127488 en NMEA 2000), c'est automatique : au-delà de 100 tr/min, les points sont ignorés, sauf si l'inverseur est signalé au neutre (PGN 127493 : charge des batteries).</p>\n"
 "<p>Le nuage gris montre les points bruts, le point rouge la mesure courante, et la courbe se construit sous vos yeux. À l'<b>arrêt</b>, chaque polaire alimentée est enregistrée.</p>\n"
 "<h3>Comment c'est calculé</h3>\n"
@@ -716,7 +717,7 @@ static const char PAGE[] =
 "<li><b>Boat</b> — inventory and polars. For each polar, its criteria as checkboxes; <b>checking nothing = everything</b>.</li>\n"
 "</ul>\n"
 "<h3>Live capture</h3>\n"
-"<p><b>Live</b> card: choose the source — <b>UDP</b> (listening port), <b>TCP</b> (host:port) or <b>qtVlm VDR</b> (path to the .db) or <b>Actisense NGX-1</b> (serial port: <code>/dev/ttyUSB0</code>, <code>COM3</code>, <code>@230400</code> to change the baud rate; gateway in Transfer mode) — then <b>Start</b>. Over UDP/TCP the format is detected automatically: <b>NMEA 0183</b> or <b>NMEA 2000</b> as YDRAW text (n2k-mux port 2700, Yacht Devices gateways).</p>\n"
+"<p><b>Live</b> card: choose the source — <b>UDP</b> (listening port), <b>TCP</b> (host:port) or <b>qtVlm VDR</b> (path to the .db) or <b>Actisense NGX-1</b> (serial port: <code>/dev/ttyUSB0</code>, <code>COM3</code>, <code>@230400</code> to change the baud rate; gateway in Transfer mode) — then <b>Start</b>. Over UDP/TCP the format is detected automatically: <b>NMEA 0183</b> or <b>NMEA 2000</b> as YDRAW text (n2k-mux port 2700, Yacht Devices gateways). A lost TCP connection is restored by itself and the capture goes on.</p>\n"
 "<p>Set the boat state live (mainsail, headsail, sea state): every point is routed to <b>all</b> the polars whose criteria match. If the state matches <b>no</b> polar, nothing is recorded — the counter stays at 0 and the Live card says so. Counter and scatter only show the <b>displayed</b> polar. Each point is the <b>average of the last minute</b>, one every 10 s, so waves and surfing do not inflate the polar. The minute after a tack, a gybe, a sail change or a data gap is not counted. When a cell has 5 minutes of data <b>on each tack</b>, the card compares starboard and port: a systematic difference often betrays a wind-angle calibration error (upwash) or an off-centre log, but may also come from different current or sea state on each tack. The <b>Engine</b> button suspends recording while the propeller is engaged. If the engine speed comes over the network (<code>RPM</code> sentence in NMEA 0183, PGN 127488 in NMEA 2000), this is automatic: above 100 rpm points are ignored, unless the gearbox reports neutral (PGN 127493: battery charging).</p>\n"
 "<p>The grey cloud shows raw points, the red dot the current measurement, and the curve builds up as you sail. On <b>Stop</b>, every polar that received data is saved.</p>\n"
 "<h3>How it is computed</h3>\n"
@@ -1623,31 +1624,50 @@ static void live_feed(const char *buf, size_t len)
     }
 }
 
-/* connect() borné à ms millisecondes : un hôte injoignable gèlerait sinon tout le serveur (boucle
- * unique) pendant les ~2 min de tentatives du système. */
-static int connect_timeout(int fd, const struct sockaddr *sa, socklen_t len, int ms)
+static void sock_nonblock(int fd, bool on)
 {
 #ifdef _WIN32
-    u_long nb = 1; ioctlsocket(fd, FIONBIO, &nb);
+    u_long nb = on; ioctlsocket(fd, FIONBIO, &nb);
 #else
-    int fl = fcntl(fd, F_GETFL, 0); fcntl(fd, F_SETFL, fl | O_NONBLOCK);
+    int fl = fcntl(fd, F_GETFL, 0);
+    fcntl(fd, F_SETFL, on ? fl | O_NONBLOCK : fl & ~O_NONBLOCK);
 #endif
-    if (connect(fd, sa, len) != 0) {
+}
+
+/* Source TCP. L'adresse est résolue une fois, à Démarrer : une résolution de nom peut bloquer, donc
+ * jamais pendant les reconnexions, qui se font sans attendre (boucle unique : page et capture gèleraient). */
+#define TCP_CONNECT_MS 3000                  /* premier essai, attendu : son échec est affiché tout de suite */
+#define TCP_RETRY_S    5                     /* entre deux essais, et durée maximale d'un essai */
+#define TCP_SILENT_S   30                    /* passerelle coupée net : la connexion reste ouverte mais morte */
+static struct sockaddr_in g_tcp_peer;
+static int    g_tcp_fd = -1;                 /* connexion en cours d'établissement */
+static bool   g_tcp_down = false;            /* source perdue, reconnexion en cours */
+static gint64 g_tcp_next = 0, g_tcp_since = 0;   /* prochain essai ou fin de l'essai en cours ; connecté depuis (µs) */
+
+/* connect() sans attendre : socket, ou -1. *done : déjà connectée. */
+static int tcp_connect_begin(bool *done)
+{
+    int fd = (int)socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return -1;
+    sock_nonblock(fd, true);
+    *done = connect(fd, (struct sockaddr *)&g_tcp_peer, sizeof g_tcp_peer) == 0;
 #ifdef _WIN32
-        if (WSAGetLastError() != WSAEWOULDBLOCK) return -1;
+    bool wait = WSAGetLastError() == WSAEWOULDBLOCK;
 #else
-        if (errno != EINPROGRESS) return -1;
+    bool wait = errno == EINPROGRESS;
 #endif
-        struct pollfd p = { .fd = fd, .events = POLLOUT };
-        int err = 0; socklen_t el = sizeof err;
-        if (poll(&p, 1, ms) != 1 || getsockopt(fd, SOL_SOCKET, SO_ERROR, (char *)&err, &el) != 0 || err) return -1;
-    }
-#ifdef _WIN32
-    nb = 0; ioctlsocket(fd, FIONBIO, &nb);
-#else
-    fcntl(fd, F_SETFL, fl);
-#endif
-    return 0;
+    if (!*done && !wait) { sock_close(fd); return -1; }
+    return fd;
+}
+
+/* 1 connectée, 0 pas encore, -1 échec ; attend au plus ms. */
+static int tcp_connect_poll(int fd, int ms)
+{
+    struct pollfd p = { .fd = fd, .events = POLLOUT };
+    int err = 0; socklen_t el = sizeof err;
+    int r = poll(&p, 1, ms);
+    if (r <= 0) return r;
+    return getsockopt(fd, SOL_SOCKET, SO_ERROR, (char *)&err, &el) != 0 || err ? -1 : 1;
 }
 
 static int open_tcp(const char *addr)
@@ -1659,9 +1679,12 @@ static int open_tcp(const char *addr)
     struct addrinfo hints = {0}, *res = NULL;
     hints.ai_family = AF_INET; hints.ai_socktype = SOCK_STREAM;
     if (getaddrinfo(host, port, &hints, &res) != 0 || !res) return -1;
-    int fd = (int)socket(res->ai_family, res->ai_socktype, 0);
-    if (fd >= 0 && connect_timeout(fd, res->ai_addr, (socklen_t)res->ai_addrlen, 3000) != 0) { sock_close(fd); fd = -1; }
+    memcpy(&g_tcp_peer, res->ai_addr, sizeof g_tcp_peer);
     freeaddrinfo(res);
+    bool done;
+    int fd = tcp_connect_begin(&done);
+    if (fd >= 0 && !done && tcp_connect_poll(fd, TCP_CONNECT_MS) != 1) { sock_close(fd); fd = -1; }
+    if (fd >= 0) { sock_nonblock(fd, false); g_tcp_since = g_get_monotonic_time(); }
     return fd;
 }
 
@@ -1685,6 +1708,8 @@ static void live_stop(void)
 {
     if (g_live_fd >= 0) sock_close(g_live_fd);
     g_live_fd = -1;
+    if (g_tcp_fd >= 0) sock_close(g_tcp_fd);
+    g_tcp_fd = -1; g_tcp_down = false;
     if (g_vdr) { sqlite3_close(g_vdr); g_vdr = NULL; }
     serial_close();
     g_live_on = 0;
@@ -1906,11 +1931,47 @@ static void live_config_change(const BoatConfig *nc)
     if (g_ng == 0) { g_ng = 1; g_routing = 0; live_seed(0, NULL); }
 }
 
-/* Source perdue (TCP fermé par la passerelle, adaptateur série débranché) : ce qui a été capté est
+/* Connexion TCP fermée ou morte (passerelle redémarrée, Wi-Fi coupé) : la capture continue, ce qui est
+ * nouveau est enregistré tout de suite, et live_tcp_tick() se reconnecte. L'assemblage des trames et la
+ * minute en cours repartent de zéro : pas de point à cheval sur la coupure. */
+static void live_tcp_lost(void)
+{
+    if (g_live_fd >= 0) sock_close(g_live_fd);
+    g_live_fd = -1; g_tcp_down = true;
+    g_live_next = g_get_monotonic_time();
+    g_tcp_next = g_tcp_since + TCP_RETRY_S * G_USEC_PER_SEC;    /* tout de suite, sauf passerelle qui accepte puis referme */
+    memset(&g_lnmea, 0, sizeof g_lnmea); g_live_engine_auto = 0; g_acclen = 0;
+    sustain_reset(&g_lsus); stw_sog_reset(&g_lfilt);
+    live_autosave();
+}
+
+/* Un pas de la reconnexion, sans jamais attendre (appelé à chaque tour de boucle). */
+static void live_tcp_tick(void)
+{
+    gint64 now = g_get_monotonic_time();
+    if (g_live_fd >= 0) {
+        if (now - MAX(g_live_rx, g_tcp_since) > TCP_SILENT_S * G_USEC_PER_SEC) live_tcp_lost();
+        return;
+    }
+    bool done = false;
+    if (g_tcp_fd < 0) {
+        if (now < g_tcp_next) return;
+        g_tcp_next = now + TCP_RETRY_S * G_USEC_PER_SEC;
+        g_tcp_fd = tcp_connect_begin(&done);
+        if (g_tcp_fd < 0) return;
+    }
+    int r = done ? 1 : tcp_connect_poll(g_tcp_fd, 0);
+    if (r == 0 && now < g_tcp_next) return;
+    if (r == 1) { g_live_fd = g_tcp_fd; sock_nonblock(g_live_fd, false); g_tcp_since = now; g_tcp_down = false; }
+    else sock_close(g_tcp_fd);
+    g_tcp_fd = -1;
+}
+
+/* Adaptateur série débranché : ce qui a été capté est
  * enregistré comme à l'arrêt, sinon le prochain Démarrer l'effacerait. */
 static void live_lost(const char *why)
 {
-    char w[sizeof g_live_err + 64];
+    char w[2 * sizeof g_live_err];
     g_live_err[0] = '\0';
     live_save(false); live_stop(); rescan_boat();
     snprintf(w, sizeof w, "%s%s%.150s", why, g_live_err[0] ? " — " : g_live_saved[0] ? " — enregistré : " : "",
@@ -1931,6 +1992,7 @@ static void serve_live(int fd)
     GString *o = g_string_new(NULL);
     g_string_append_printf(o, "{\"on\":%s,\"src\":%d,\"count\":%ld,\"err\":", g_live_on ? "true" : "false", g_live_src, g_live_count);
     js_str(o, g_live_err);
+    if (g_tcp_down) g_string_append_printf(o, ",\"down\":%.0f", (g_get_monotonic_time() - g_live_rx) / 1e6);
     g_string_append(o, ",\"addr\":"); js_str(o, g_live_addr);
     g_string_append(o, ",\"main\":"); js_str(o, g_cur_main);
     g_string_append(o, ",\"head\":"); js_str(o, g_cur_head);
@@ -2698,7 +2760,7 @@ static void live_socket_read(void)
         g_live_rx = g_get_monotonic_time();
         live_feed(b, (size_t)got);
         if (g_live_src == 2) live_feed("\n", 1);            /* UDP : certains émetteurs n'envoient pas de CR LF */
-    } else if (g_live_src == 1) live_lost("connexion TCP fermée par la source");
+    } else if (g_live_src == 1) live_tcp_lost();
 }
 
 /* Connexions acceptées qui n'ont encore rien envoyé. Un navigateur en ouvre d'avance sans s'en
@@ -2881,6 +2943,7 @@ int main(int argc, char **argv)
 
         /* Le live d'abord : une requête peut ensuite remplacer sa socket. */
         if (live && (p[1 + nw].revents & (POLLIN | POLLHUP | POLLERR))) live_socket_read();
+        if (g_live_on && g_live_src == 1) live_tcp_tick();      /* reconnexion */
         if (g_live_on && g_live_src == 3) live_vdr_tick();      /* tail VDR (~1/s) */
         if (g_live_on && g_live_src == 4) live_serial_tick();   /* passerelle Actisense */
         if (g_live_on) live_autosave();

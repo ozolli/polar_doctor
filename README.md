@@ -95,7 +95,8 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
   reconnu ligne par ligne : **NMEA 0183** ou **NMEA 2000** au format texte **YDRAW** — directement
   depuis [n2k-mux](https://github.com/ozolli/n2k-mux) (port TCP **2700**) — qui lit lui-même un
   adaptateur CAN (socketcan) ou une passerelle **Actisense NGX-1/NGT-1** — ou depuis une
-  passerelle réseau Yacht Devices (YDWG-02…)
+  passerelle réseau Yacht Devices (YDWG-02…). Une connexion TCP perdue est rétablie
+  automatiquement
 - ✅ **État du bateau en direct** (grand-voile, voile d'avant, mer) : chaque point est routé vers
   **toutes** les polaires dont les critères correspondent ; bouton **Moteur**
 - ✅ Nuage de points, point courant et **polaire qui se construit en direct**

@@ -14,6 +14,9 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   dont les mesures ne peuvent pas être écrites est refusé ; ouvrir un autre bateau les abandonne, et le dit.
 - 🔇 **Source live muette** : une passerelle éteinte ou un Wi-Fi coupé laissait la carte Live afficher une
   capture normale et le dernier point reçu. Elle signale « aucune donnée reçue depuis N s ».
+- 🔌 **Reconnexion TCP** : quand la source TCP se ferme (redémarrage de n2k-mux, Wi-Fi coupé) ou reste
+  muette 30 s, la capture continue et la connexion est rétablie toute seule, au lieu d'attendre un nouveau
+  Démarrer. Les points déjà captés sont enregistrés dès la coupure.
 - 🐌 **Client lent** : un appareil qui envoyait sa requête au compte-gouttes gelait la page et la
   capture live sans limite. Une requête doit être complète en 3 s (13 s avec son contenu, hors envoi de
   fichiers).
