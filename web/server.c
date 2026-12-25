@@ -254,6 +254,7 @@ static int def_index_for_selected(void);
 static void live_lost(const char *why);
 static void live_save(bool only_new);
 static void live_leave_boat(const char *newdir);
+static bool live_save_removed(const BoatConfig *nc);
 static void live_config_change(const BoatConfig *nc);
 
 /* ------------------------------------------------------------------ SPA --- */
@@ -365,8 +366,8 @@ static const char PAGE[] =
 "const _fetch=window.fetch;window.fetch=async(...a)=>{const r=await _fetch(...a);if(r.status===401)location.href='/';return r;};\n"  /* session expirée -> connexion */
 "let lang=localStorage.getItem('lang')||((navigator.language||'fr').toLowerCase().startsWith('fr')?'fr':'en');\n"
 "let theme=localStorage.getItem('theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');\n"
-"const L={fr:{silent:'aucune donnée reçue depuis %s s',conflict:'La polaire %n a changé depuis son affichage (capture live, import ou autre appareil). L’écraser avec ce tableau ?',dupname:'deux polaires portent le même nom',zin:'Zoom avant (molette, pincement)',zout:'Zoom arrière',zrst:'Diagramme entier (double-clic)',zoom:'zoom',boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case',fair1:'Combler les creux',dips:'%n creux (en orange)',fairdone:'%n creux comblés — vérifiez puis Enregistrer',engauto:'moteur détecté (%r tr/min) : points ignorés',anemo:'Anémomètre',windh:'Hauteur au-dessus de l’eau',windexp:'exposant',windhint:'0 = pas de correction. Sinon, le vent mesuré est ramené à 10 m, la hauteur de référence des polaires ORC et des fichiers GRIB : V10 = V × (10 / h)^a, la formule d’Expedition. L’exposant a vaut 0,11 par défaut (mesuré sur mer, NOAA) ; Expedition indique 0,11 à 0,14. À laisser à 0 si vos instruments donnent déjà le vent à 10 m, ou si la polaire a été apprise sans correction.',cellsum:'cases : %m mesurées, %k reprises, %f interpolées, %e vides',sides:'tribord − bâbord : %m nœud en médiane sur %n cases comparables (%b à plus de 0,5 nœud ; pire : %w)',typical:'typique',unread:'%n fichier(s) illisible(s) ou absent(s)',phfolder:'~/chemin/dossier',phname:'Nom',phpaths:'ou chemins sur le serveur, un par ligne : ~/nav/log.nmea',nfich:'fich.',pick:'Choisir des fichiers…',files:'%n fichier(s), %s : ',sending:'Envoi %i/%n : %f',upfail:'envoi impossible',upbig:'plus de 1 Gio',dropfiles:'ou déposez-les ici',cmpwith:'Comparer avec',cmpleg:'trait plein : %a · tirets : %b',cmpnote:'Sous les cases : écart avec %b à partir de 0,05 nœud (vert : %a plus rapide, rouge : plus lent).',nomatchimp:'aucune polaire du bateau ne correspond aux voiles/mer des fichiers',badname:'nom de polaire inutilisable comme nom de fichier',exists:'dossier existant ouvert, sa config est conservée',pctown:'Percentile propre à cette polaire (onglet Bateau)',pctglobal:'celui de l’onglet Données',pcthint:'Percentile : P90 = la vitesse atteignable, bien réglé ; P65 = polaire typique, la vitesse dépassée un tiers du temps, plus proche d’une croisière ordinaire pour un routage. Deux polaires aux mêmes critères apprennent ensemble en live, chacune à son percentile.'},\n"
-"en:{silent:'no data received for %s s',conflict:'Polar %n has changed since it was displayed (live capture, import or another device). Overwrite it with this table?',dupname:'two polars have the same name',zin:'Zoom in (mouse wheel, pinch)',zout:'Zoom out',zrst:'Whole diagram (double-click)',zoom:'zoom',boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell',fair1:'Fill dips',dips:'%n dips (orange)',fairdone:'%n dips filled — check, then Save',engauto:'engine detected (%r rpm): points ignored',anemo:'Anemometer',windh:'Height above water',windexp:'exponent',windhint:'0 = no correction. Otherwise measured wind is brought down to 10 m, the reference height of ORC polars and GRIB files: V10 = V × (10 / h)^a, the Expedition formula. The exponent a defaults to 0.11 (measured over the sea, NOAA); Expedition gives 0.11 to 0.14. Leave at 0 if your instruments already output 10 m wind, or if the polar was learned without correction.',cellsum:'cells: %m measured, %k kept, %f interpolated, %e empty',sides:'starboard − port: %m kn median over %n comparable cells (%b above 0.5 kn; worst: %w)',typical:'typical',unread:'%n unreadable or missing file(s)',phfolder:'~/path/folder',phname:'Name',phpaths:'or paths on the server, one per line: ~/nav/log.nmea',nfich:'files',pick:'Choose files…',files:'%n file(s), %s: ',sending:'Uploading %i/%n: %f',upfail:'upload failed',upbig:'over 1 GiB',dropfiles:'or drop them here',cmpwith:'Compare with',cmpleg:'solid: %a · dashed: %b',cmpnote:'Under the cells: difference with %b from 0.05 knot (green: %a faster, red: slower).',nomatchimp:'no boat polar matches the sails/sea of these files',badname:'polar name not usable as a file name',exists:'existing folder opened, its config is kept',pctown:'This polar’s own percentile (Boat tab)',pctglobal:'the Data tab one',pcthint:'Percentile: P90 = achievable speed, well trimmed; P65 = typical polar, the speed exceeded a third of the time, closer to everyday cruising for routing. Two polars with the same criteria learn together in live mode, each at its own percentile.'}};\n"
+"const L={fr:{cfgunsaved:'mesures d’une polaire retirée ou renommée impossibles à écrire, configuration inchangée',silent:'aucune donnée reçue depuis %s s',conflict:'La polaire %n a changé depuis son affichage (capture live, import ou autre appareil). L’écraser avec ce tableau ?',dupname:'deux polaires portent le même nom',zin:'Zoom avant (molette, pincement)',zout:'Zoom arrière',zrst:'Diagramme entier (double-clic)',zoom:'zoom',boat:'Bateau',range:'Plage TWS',from:'De',to:'à',legend:'Légende (TWS)',kn:'nœuds',empty:'Aucune polaire chargée.',max:'Vitesse max',dyn:'Mode dynamique',dyn_on:'Activer',tws1:'TWS',live:'Live',source:'Source',start:'Démarrer',stop:'Arrêter',moteur:'Moteur',main1:'GV',head1:'Voile av.',sea1:'Mer',tabdiag:'Diagramme',tabdata:'Données',save1:'Enregistrer',addtwa:'+ TWA',addtws:'+ TWS',import:'Import fichiers',create1:'Créer',update1:'Mettre à jour',tabvmg:'VMG',vmgup:'Près',vmgdn:'Portant',recent:'Récents',open1:'Ouvrir',new1:'Nouveau',tabcfg:'Bateau',addpolar:'+ Polaire',cfgname:'Nom',charge1:'Charge',polars1:'Polaires',orphan:'Absent de l’inventaire — décochez pour le retirer',orphhint:'⚠ En orange : critères absents de l’inventaire. Décochez-les pour les retirer, ou ajoutez-les à l’inventaire.',nomatch:'l’état (GV / voile d’avant / mer) ne correspond pas aux critères de la polaire affichée',nmatch1:'— les points vont dans %n autre(s) polaire(s)',firstmin:'premier point après une minute tenue',mincell:'Durée min. par case',fair1:'Combler les creux',dips:'%n creux (en orange)',fairdone:'%n creux comblés — vérifiez puis Enregistrer',engauto:'moteur détecté (%r tr/min) : points ignorés',anemo:'Anémomètre',windh:'Hauteur au-dessus de l’eau',windexp:'exposant',windhint:'0 = pas de correction. Sinon, le vent mesuré est ramené à 10 m, la hauteur de référence des polaires ORC et des fichiers GRIB : V10 = V × (10 / h)^a, la formule d’Expedition. L’exposant a vaut 0,11 par défaut (mesuré sur mer, NOAA) ; Expedition indique 0,11 à 0,14. À laisser à 0 si vos instruments donnent déjà le vent à 10 m, ou si la polaire a été apprise sans correction.',cellsum:'cases : %m mesurées, %k reprises, %f interpolées, %e vides',sides:'tribord − bâbord : %m nœud en médiane sur %n cases comparables (%b à plus de 0,5 nœud ; pire : %w)',typical:'typique',unread:'%n fichier(s) illisible(s) ou absent(s)',phfolder:'~/chemin/dossier',phname:'Nom',phpaths:'ou chemins sur le serveur, un par ligne : ~/nav/log.nmea',nfich:'fich.',pick:'Choisir des fichiers…',files:'%n fichier(s), %s : ',sending:'Envoi %i/%n : %f',upfail:'envoi impossible',upbig:'plus de 1 Gio',dropfiles:'ou déposez-les ici',cmpwith:'Comparer avec',cmpleg:'trait plein : %a · tirets : %b',cmpnote:'Sous les cases : écart avec %b à partir de 0,05 nœud (vert : %a plus rapide, rouge : plus lent).',nomatchimp:'aucune polaire du bateau ne correspond aux voiles/mer des fichiers',badname:'nom de polaire inutilisable comme nom de fichier',exists:'dossier existant ouvert, sa config est conservée',pctown:'Percentile propre à cette polaire (onglet Bateau)',pctglobal:'celui de l’onglet Données',pcthint:'Percentile : P90 = la vitesse atteignable, bien réglé ; P65 = polaire typique, la vitesse dépassée un tiers du temps, plus proche d’une croisière ordinaire pour un routage. Deux polaires aux mêmes critères apprennent ensemble en live, chacune à son percentile.'},\n"
+"en:{cfgunsaved:'measurements of a removed or renamed polar cannot be written, configuration unchanged',silent:'no data received for %s s',conflict:'Polar %n has changed since it was displayed (live capture, import or another device). Overwrite it with this table?',dupname:'two polars have the same name',zin:'Zoom in (mouse wheel, pinch)',zout:'Zoom out',zrst:'Whole diagram (double-click)',zoom:'zoom',boat:'Boat',range:'TWS range',from:'From',to:'to',legend:'Legend (TWS)',kn:'knots',empty:'No polar loaded.',max:'Max speed',dyn:'Dynamic mode',dyn_on:'Enable',tws1:'TWS',live:'Live',source:'Source',start:'Start',stop:'Stop',moteur:'Engine',main1:'Main',head1:'Headsail',sea1:'Sea',tabdiag:'Diagram',tabdata:'Data',save1:'Save',addtwa:'+ TWA',addtws:'+ TWS',import:'Import files',create1:'Create',update1:'Update',tabvmg:'VMG',vmgup:'Upwind',vmgdn:'Downwind',recent:'Recent',open1:'Open',new1:'New',tabcfg:'Boat',addpolar:'+ Polar',cfgname:'Name',charge1:'Charge',polars1:'Polars',orphan:'Not in the inventory — uncheck to remove it',orphhint:'⚠ In orange: criteria not in the inventory. Uncheck them to remove them, or add them to the inventory.',nomatch:'the state (main / headsail / sea) does not match the displayed polar’s criteria',nmatch1:'— points go to %n other polar(s)',firstmin:'first point after one steady minute',mincell:'Min. time per cell',fair1:'Fill dips',dips:'%n dips (orange)',fairdone:'%n dips filled — check, then Save',engauto:'engine detected (%r rpm): points ignored',anemo:'Anemometer',windh:'Height above water',windexp:'exponent',windhint:'0 = no correction. Otherwise measured wind is brought down to 10 m, the reference height of ORC polars and GRIB files: V10 = V × (10 / h)^a, the Expedition formula. The exponent a defaults to 0.11 (measured over the sea, NOAA); Expedition gives 0.11 to 0.14. Leave at 0 if your instruments already output 10 m wind, or if the polar was learned without correction.',cellsum:'cells: %m measured, %k kept, %f interpolated, %e empty',sides:'starboard − port: %m kn median over %n comparable cells (%b above 0.5 kn; worst: %w)',typical:'typical',unread:'%n unreadable or missing file(s)',phfolder:'~/path/folder',phname:'Name',phpaths:'or paths on the server, one per line: ~/nav/log.nmea',nfich:'files',pick:'Choose files…',files:'%n file(s), %s: ',sending:'Uploading %i/%n: %f',upfail:'upload failed',upbig:'over 1 GiB',dropfiles:'or drop them here',cmpwith:'Compare with',cmpleg:'solid: %a · dashed: %b',cmpnote:'Under the cells: difference with %b from 0.05 knot (green: %a faster, red: slower).',nomatchimp:'no boat polar matches the sails/sea of these files',badname:'polar name not usable as a file name',exists:'existing folder opened, its config is kept',pctown:'This polar’s own percentile (Boat tab)',pctglobal:'the Data tab one',pcthint:'Percentile: P90 = achievable speed, well trimmed; P65 = typical polar, the speed exceeded a third of the time, closer to everyday cruising for routing. Two polars with the same criteria learn together in live mode, each at its own percentile.'}};\n"
 "const T=k=>(L[lang]&&L[lang][k]!=null)?L[lang][k]:k;\n"
 "function i18n(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=T(e.dataset.i18n));document.querySelectorAll('[data-i18n-ph]').forEach(e=>e.placeholder=T(e.dataset.i18nPh));document.querySelectorAll('[data-i18n-ti]').forEach(e=>e.title=T(e.dataset.i18nTi));document.documentElement.lang=lang;}\n"
 "const $=s=>document.querySelector(s);\n"
@@ -625,7 +626,7 @@ static const char PAGE[] =
 " (CFG.polars||[]).forEach(p=>{s+=p.name+' = mains: '+(p.mains&&p.mains.length?p.mains.join(', '):'*')+' ; heads: '+(p.heads&&p.heads.length?p.heads.join(', '):'*')+' ; seas: '+(p.seas&&p.seas.length?p.seas.join(', '):'*')+(p.pct?' ; pct: '+p.pct:'')+'\\n';});return s;}\n"
 "$('#btnCfgSave').onclick=async()=>{if(!CFG)return;$('#cfgmsg').textContent='…';\n"
 " const r=await fetch('/api/config',{method:'POST',body:genCfg()});const d=await r.json().catch(()=>({}));\n"
-" if(d.ok){$('#cfgmsg').textContent='✓';await loadCfg();await loadBoat();loadPct();}else $('#cfgmsg').textContent='✗'+(d.err==='name'?' '+T('badname')+' : '+d.name:d.err==='dup'?' '+T('dupname')+' : '+d.name:'');};\n"
+" if(d.ok){$('#cfgmsg').textContent='✓';await loadCfg();await loadBoat();loadPct();}else $('#cfgmsg').textContent='✗'+(d.err==='name'?' '+T('badname')+' : '+d.name:d.err==='dup'?' '+T('dupname')+' : '+d.name:d.err==='unsaved'?' '+T('cfgunsaved'):'');};\n"
 "document.querySelectorAll('header nav button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;$('#mdiag').style.display=v==='diag'?'':'none';$('#mdata').style.display=v==='data'?'':'none';$('#mvmg').style.display=v==='vmg'?'':'none';$('#mcfg').style.display=v==='cfg'?'':'none';document.querySelectorAll('header nav button').forEach(x=>x.classList.toggle('on',x===b));if(v==='diag')draw();if(v==='data')renderTable();if(v==='vmg')renderVmg();if(v==='cfg')loadCfg();});\n"  /* draw() masqué = canevas 0×0 (import, polaire changée, live depuis un autre onglet) : on redessine au retour */
 "$('#prt').onclick=()=>window.print();\n"
 "const HELP={fr:`\n"
@@ -1286,7 +1287,9 @@ static void serve_config_post(int fd, char *body)
 
     static BoatConfig test;
     if (!g_file_set_contents(tmp, body, -1, NULL)) { send_err(fd, 500, "write"); return; }
-    if (boat_config_load(&test, tmp) && test.name[0] && g_rename(tmp, target) == 0) {
+    bool valid = boat_config_load(&test, tmp) && test.name[0];
+    if (valid && !live_save_removed(&test)) { g_unlink(tmp); send_err(fd, 409, "unsaved"); return; }
+    if (valid && g_rename(tmp, target) == 0) {
         live_config_change(&test);                /* avant de changer g_boat_config : grilles par nom */
         g_boat_config = test;
         g_disp = def_index_for_selected();
@@ -1831,8 +1834,14 @@ static void live_autosave(void)
  * finiraient sinon dans les .pol du même nom du nouveau), puis tout l'état live est oublié. */
 static void live_leave_boat(const char *newdir)
 {
-    if (g_live_on || g_live_unsaved) { live_save(false); live_stop(); }
+    if (g_live_on || g_live_unsaved) { g_live_err[0] = '\0'; live_save(false); live_stop(); }
     if (strcmp(newdir, g_boat_dir) == 0) return;
+    if (g_live_unsaved) {                        /* abandonnée ici : ne pas laisser « capture gardée » */
+        char w[sizeof g_live_err + 64];
+        const char *names = strstr(g_live_err, " : ");
+        snprintf(w, sizeof w, "écriture impossible, mesures du bateau quitté perdues%s", names ? names : "");
+        copy_utf8(g_live_err, sizeof g_live_err, w);
+    }
     for (int k = 0; k < g_ng; k++) free_polar_grid(&g_grids[k]);
     g_ng = 1; g_routing = g_disp = 0; g_live_unsaved = false;
     live_seed(0, NULL);
@@ -1840,9 +1849,27 @@ static void live_leave_boat(const char *newdir)
     g_cur_main[0] = g_cur_head[0] = g_cur_sea[0] = '\0';
 }
 
+/* Avant une nouvelle configuration : les polaires retirées ou renommées sont enregistrées sous leur
+ * ancien nom. false si l'une ne peut pas l'être : la configuration est refusée, les mesures restent. */
+static bool live_save_removed(const BoatConfig *nc)
+{
+    if (!(g_live_on || g_live_unsaved) || !g_routing) return true;
+    GString *saved = g_string_new(NULL), *failed = g_string_new(NULL);
+    for (int k = 0; k < g_ng; k++) {
+        bool kept = false;
+        for (int j = 0; j < nc->n_polars; j++)
+            if (strcmp(nc->polars[j].name, g_boat_config.polars[k].name) == 0) kept = true;
+        if (!kept) live_save_grid(k, false, saved, failed);
+    }
+    bool ok = failed->len == 0;
+    if (!ok) g_live_unsaved = true;
+    live_save_done(saved, failed);
+    return ok;
+}
+
 /* Nouvelle configuration pendant la capture : chaque grille suit sa polaire PAR SON NOM (rangées par
  * indice, elles seraient écrites dans une autre après un ajout ou un retrait). Polaire retirée ou
- * renommée : enregistrée sous son ancien nom. Nouvelle : repart de son .pol. */
+ * renommée : déjà enregistrée par live_save_removed(). Nouvelle : repart de son .pol. */
 static void live_config_change(const BoatConfig *nc)
 {
     if (!(g_live_on || g_live_unsaved) || !g_routing) return;
@@ -1854,12 +1881,7 @@ static void live_config_change(const BoatConfig *nc)
         for (int k = 0; k < nold; k++)
             if (strcmp(nc->polars[j].name, g_boat_config.polars[k].name) == 0) { from[j] = k; used[k] = true; }
     }
-    GString *saved = g_string_new(NULL), *failed = g_string_new(NULL);
-    for (int k = 0; k < nold; k++) if (!used[k]) {
-        live_save_grid(k, false, saved, failed);
-        free_polar_grid(&g_grids[k]); live_file_clear(&g_lfile[k]);
-    }
-    live_save_done(saved, failed);
+    for (int k = 0; k < nold; k++) if (!used[k]) { free_polar_grid(&g_grids[k]); live_file_clear(&g_lfile[k]); }
     polar_grid_t *old = g_new(polar_grid_t, nold);
     long gadd[BOAT_MAX_POLARS];
     live_file_t lfile[BOAT_MAX_POLARS];

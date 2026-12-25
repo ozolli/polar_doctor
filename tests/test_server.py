@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_server.py — essais du serveur en marche (Linux, ~2 min) : réglages conservés, client lent,
 source live muette, échec d'écriture. Lancer : make test-web"""
-import json, os, shutil, socket, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
+import json, os, shutil, socket, sqlite3, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 
 BIN = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "./polar_doctor_web")
 TMP = tempfile.mkdtemp(prefix="pd_web_")
@@ -37,9 +37,9 @@ def start():
     sys.exit("serveur non démarré")
 
 
-def get(url, timeout=20):
+def get(url, timeout=20, body=None):
     try:
-        return json.load(urllib.request.urlopen(f"http://127.0.0.1:{PORT}{url}", timeout=timeout))
+        return json.load(urllib.request.urlopen(f"http://127.0.0.1:{PORT}{url}", body, timeout))
     except urllib.error.HTTPError as e:
         return json.load(e)
 
@@ -107,6 +107,41 @@ try:
     d = get(live)
     pols = [f for f in os.listdir(BOAT) if f.startswith("live_")]
     check(d["on"] and d["count"] == 0 and len(pols) == 1, f"dossier revenu : capture écrite {pols}, nouvelle capture lancée")
+
+    # Polaire retirée de la configuration alors que ses mesures ne peuvent pas être écrites (VDR à une
+    # ligne par minute : chaque ligne donne un point)
+    get("/api/live/stop"); conn.close()
+    b2, cfg = os.path.join(TMP, "b2"), "[boat]\nname = b2\n\n[polars]\na = mains: *\nb = mains: *\n"
+    os.mkdir(b2)
+    with open(os.path.join(b2, "boat.cfg"), "w") as f:
+        f.write(cfg)
+    get("/api/open?folder=" + urllib.parse.quote(b2))
+    vdr = os.path.join(TMP, "v.db")
+    db = sqlite3.connect(vdr)
+    db.execute("create table VDR(TIME INTEGER primary key, SOG FLOAT, TWS FLOAT, TWA FLOAT, STW FLOAT, COMMENT TEXT)")
+    db.executemany("insert into VDR values(?,6,8,90,6,'')", [(60 * i,) for i in range(1, 7)]); db.commit()
+    get("/api/live/start?src=vdr&addr=" + urllib.parse.quote(vdr))
+    db.executemany("insert into VDR values(?,6,8,90,6,'')", [(60 * i,) for i in range(7, 15)]); db.commit()
+    time.sleep(3)
+    os.makedirs(os.path.join(b2, "a.pol", "x"))                # a.pol : dossier, donc impossible à écrire
+    d, less = get("/api/live/stop"), cfg.replace("a = mains: *\n", "").encode()
+    check(d["count"] == 8 and "gardée" in d["err"], f"polaire impossible à écrire : {d['count']} points, {d['err']}")
+    r = get("/api/config", body=less)
+    names = [p["name"] for p in get("/api/config")["polars"]]
+    check(r.get("err") == "unsaved" and names == ["a", "b"], f"retrait refusé, configuration inchangée : {r} {names}")
+    shutil.rmtree(os.path.join(b2, "a.pol"))
+    r = get("/api/config", body=less)
+    with open(os.path.join(b2, "a.pol")) as f:
+        check(r.get("ok") and "6.0" in f.read(), "écriture revenue : mesures écrites, polaire retirée")
+
+    # Autre bateau ouvert alors que l'écriture échoue : capture abandonnée, et annoncée comme telle
+    get("/api/live/start?src=vdr&addr=" + urllib.parse.quote(vdr))
+    db.executemany("insert into VDR values(?,6,8,90,6,'')", [(60 * i,) for i in range(15, 20)]); db.commit()
+    time.sleep(3)
+    os.remove(os.path.join(b2, "b.pol")); os.makedirs(os.path.join(b2, "b.pol", "x"))
+    get("/api/open?folder=" + urllib.parse.quote(BOAT))
+    d = get("/api/live")
+    check(d["count"] == 0 and "perdues" in d["err"] and "gardée" not in d["err"], f"bateau quitté : {d['err']}")
 finally:
     srv.terminate(); srv.wait()
     shutil.rmtree(TMP, ignore_errors=True)
