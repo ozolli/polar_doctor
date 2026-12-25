@@ -2,7 +2,7 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
-## [Non publié]
+## [2.8.0] - 2026-12-26
 
 ### Corrigé
 - `--port` invalide (`abc`, `99999`) : refusé avec un message, au lieu d'écouter sur un autre port

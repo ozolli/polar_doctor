@@ -477,7 +477,8 @@ conditions. Le réglage <strong>Durée min. par case</strong> de l'onglet Donné
 
 <p>Chaque case du tableau (5° d'angle × 2 nœuds de vent) reçoit de nombreux points. Pour n'en
 garder qu'une valeur, Polar Doctor prend un <strong>percentile haut</strong>, P90 par défaut,
-réglable de P50 à P95 dans l'onglet Données, pondéré par la durée que représente chaque point.</p>
+réglable de P50 à P95 dans l'onglet Données, pondéré par la durée que représente chaque point.
+Ce réglage et la durée minimale par case sont conservés au redémarrage du serveur.</p>
 
 <ul>
 <li>La <em>moyenne</em> serait tirée vers le bas par les manœuvres, les risées mal négociées ou
@@ -575,7 +576,8 @@ plutôt le flux réseau que ce programme publie.</div>
 <pre>sudo usermod -aG dialout $USER     # puis se reconnecter, ou redémarrer le service</pre>
 <p>Préférez un nom de port stable, du type
 <code>/dev/serial/by-id/usb-Actisense_NGX-1-...</code> : il ne change pas d'un branchement à
-l'autre, contrairement à <code>/dev/ttyUSB0</code>.</p>
+l'autre, contrairement à <code>/dev/ttyUSB0</code>. C'est aussi ce qui permet à la capture de
+reprendre toute seule quand l'adaptateur est rebranché (voir 7.4).</p>
 
 <h2>7.2 L'état du bateau</h2>
 
@@ -595,6 +597,10 @@ général que l'état choisi ne correspond à aucune polaire — ou seulement à
 celle affichée. La carte Live l'indique alors explicitement. Rappel : le compteur et le nuage de
 points ne montrent que la polaire <strong>affichée</strong>.</div>
 
+<p>Après un redémarrage du serveur, l'état du bateau est à indiquer de nouveau (« GV / voile
+d'avant / mer à indiquer ») : une voilure périmée fausserait une autre polaire. La source, son
+adresse et le bouton Moteur sont conservés ; il reste à cliquer sur <strong>Démarrer</strong>.</p>
+
 <p>Quand une case a 5 minutes de mesures de chaque bord et que les deux bords diffèrent de plus de
 0,3 nœud en médiane, la carte Live le signale (voir 6.5).</p>
 
@@ -609,7 +615,9 @@ tourne aussi à la voile.</p>
 
 <p>Sans ces informations, cliquez sur <strong>Moteur</strong> quand vous embrayez : la capture
 continue mais les points ne sont plus enregistrés. Recliquez en coupant. Sans cela, quelques
-heures de moteur suffisent à gonfler artificiellement la polaire dans le petit temps.</p>
+heures de moteur suffisent à gonfler artificiellement la polaire dans le petit temps. Tant que le
+bouton est enfoncé, la carte affiche « points ignorés » ; il le reste après un redémarrage :
+pensez à le relâcher en repartant.</p>
 
 <h2>7.4 Arrêt et enregistrement</h2>
 
@@ -620,9 +628,13 @@ repartant de son contenu existant (voir 6.2 : sa grille et ses valeurs sont cons
 les nouvelles mesures sont insuffisantes) ;</li>
 <li>sans bateau : un fichier horodaté <code>live_AAAAMMJJ_HHMMSS.pol</code> est créé.</li>
 </ul>
-<p>Les noms des fichiers écrits s'affichent sous la carte Live. Si la source se coupe (passerelle
-TCP arrêtée, adaptateur série débranché), la capture s'arrête et ce qui a été capté est enregistré
-de la même façon ; la carte Live l'indique.</p>
+<p>Les noms des fichiers écrits s'affichent sous la carte Live. Si l'écriture
+échoue (disque plein, support débranché), les mesures sont gardées et <strong>Démarrer</strong>
+réessaie de les écrire avant de repartir.</p>
+<p>Si la source se coupe (passerelle TCP arrêtée ou muette plus de 30 secondes, adaptateur série
+débranché), ce qui a été capté est enregistré, la capture <strong>reste en cours</strong> et la
+connexion est rétablie toute seule ; la carte Live affiche « connexion perdue, reconnexion
+automatique en cours ». L'adaptateur série doit revenir sous le même nom de port.</p>
 <p>Pendant la capture, les mêmes fichiers sont aussi écrits <strong>toutes les 10 minutes</strong>
 s'il y a de nouvelles mesures : la carte Live affiche 💾 et l'heure du dernier enregistrement. Une
 coupure de courant ne perd donc que les dernières minutes, plus les mesures des cases qui n'ont
@@ -899,6 +911,7 @@ du vent à 10 mètres.</p>
 <table>
 <tr><th>Symptôme</th><th>Cause probable et remède</th></tr>
 <tr><td>Le compteur live reste à 0</td><td>Normal pendant la première minute. Au-delà : l'état (GV, voile d'avant, mer) ne correspond à aucune polaire, ou pas à celle affichée, ou un moteur est détecté. La carte Live l'indique. Réglez l'état, ou décochez tous les critères d'une polaire pour qu'elle accepte tout.</td></tr>
+<tr><td>« Aucune donnée reçue » ou « connexion perdue »</td><td>La source ne répond plus : passerelle éteinte, Wi-Fi coupé, adaptateur débranché. La capture reprend seule au retour de la source. Sinon, son adresse ou son nom de port a changé : <strong>Arrêter</strong>, corriger l'adresse, <strong>Démarrer</strong>.</td></tr>
 <tr><td>Le live ne démarre pas</td><td>Le message affiché sous la carte Live donne la cause : connexion refusée, port série absent, fichier VDR illisible.</td></tr>
 <tr><td><code>Permission denied</code> sur le port série</td><td>L'utilisateur du serveur n'est pas dans le groupe <code>dialout</code>.</td></tr>
 <tr><td>Le port série est occupé</td><td>Un autre programme tient déjà la passerelle. Lisez son flux réseau plutôt que le port.</td></tr>

@@ -460,7 +460,8 @@ shorter gives a fuller but less reliable polar.</p>
 
 <p>Each cell of the table (5° of angle × 2 knots of wind) collects many points. To keep a single
 figure, Polar Doctor takes a <strong>high percentile</strong>, P90 by default, adjustable from P50
-to P95 in the Data tab, weighted by the time each point stands for.</p>
+to P95 in the Data tab, weighted by the time each point stands for. This setting and the
+minimum time per cell are kept when the server restarts.</p>
 
 <ul>
 <li>The <em>average</em> would be dragged down by manoeuvres, mishandled gusts or a hesitant
@@ -557,7 +558,8 @@ stream that program publishes instead.</div>
 <pre>sudo usermod -aG dialout $USER     # then log in again, or restart the service</pre>
 <p>Prefer a stable port name such as
 <code>/dev/serial/by-id/usb-Actisense_NGX-1-...</code>: unlike <code>/dev/ttyUSB0</code>, it does
-not change between plug-ins.</p>
+not change between plug-ins. It is also what lets the capture resume by itself when the adapter is
+plugged back in (see 7.4).</p>
 
 <h2>7.2 Boat state</h2>
 
@@ -576,6 +578,10 @@ usually matches no polar — or only polars other than the one displayed. The Li
 explicitly. Remember that the counter and the scatter only show the <strong>displayed</strong>
 polar.</div>
 
+<p>After a server restart the boat state must be set again ("main / headsail / sea to be set"): an
+outdated sail plan would spoil another polar. The source, its address and the Engine button are
+kept; all that remains is to click <strong>Start</strong>.</p>
+
 <p>When a cell has 5 minutes of data on each tack and the two tacks differ by more than 0.3 knot
 (median), the Live card says so (see 6.5).</p>
 
@@ -589,7 +595,9 @@ speed is ignored, since a freewheeling propeller also turns under sail.</p>
 
 <p>Without that information, click <strong>Engine</strong> when you engage the propeller: capture
 carries on but points are no longer recorded. Click again when you stop. Without this, a few hours
-of motoring are enough to inflate the light-wind part of the polar.</p>
+of motoring are enough to inflate the light-wind part of the polar. While the button is on, the card
+shows "points ignored"; it stays on after a restart, so remember to release it when you set off
+again.</p>
 
 <h2>7.4 Stopping and saving</h2>
 
@@ -600,9 +608,13 @@ from its existing content (see 6.2: its grid and values are kept while new data 
 insufficient);</li>
 <li>without a boat: a timestamped <code>live_YYYYMMDD_HHMMSS.pol</code> file is created.</li>
 </ul>
-<p>The names of the files written appear under the Live card. If the source drops (TCP gateway
-stopped, serial adapter unplugged), the capture stops and what was captured is saved the same way;
-the Live card says so.</p>
+<p>The names of the files written appear under the Live card. If writing fails
+(disk full, drive unplugged), the measurements are kept and <strong>Start</strong> tries to write
+them again before starting over.</p>
+<p>If the source drops (TCP gateway stopped or silent for more than 30 seconds, serial adapter
+unplugged), what was captured is saved, the capture <strong>stays on</strong> and the connection is
+restored by itself; the Live card shows "connection lost, reconnecting automatically". The serial
+adapter must come back under the same port name.</p>
 <p>During the capture, the same files are also written <strong>every 10 minutes</strong> when there
 are new measurements: the Live card shows 💾 and the time of the last save. A power cut therefore
 only loses the last minutes, plus the measurements of cells that have not reached the minimum
@@ -872,6 +884,7 @@ the Data tab one applies. Without a <code>[seastates]</code> section, the Dougla
 <table>
 <tr><th>Symptom</th><th>Likely cause and cure</th></tr>
 <tr><td>The live counter stays at 0</td><td>Normal during the first minute. After that: the state (main, headsail, sea) matches no polar, or not the displayed one, or an engine is detected. The Live card says so. Set the state, or untick every criterion of a polar so that it accepts everything.</td></tr>
+<tr><td>"No data received" or "connection lost"</td><td>The source no longer answers: gateway off, Wi-Fi down, adapter unplugged. The capture resumes by itself when the source is back. Otherwise its address or port name has changed: <strong>Stop</strong>, correct the address, <strong>Start</strong>.</td></tr>
 <tr><td>Live capture will not start</td><td>The message under the Live card gives the cause: connection refused, missing serial port, unreadable VDR file.</td></tr>
 <tr><td><code>Permission denied</code> on the serial port</td><td>The server's user is not in the <code>dialout</code> group.</td></tr>
 <tr><td>The serial port is busy</td><td>Another program already holds the gateway. Read its network stream instead of the port.</td></tr>
