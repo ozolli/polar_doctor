@@ -43,10 +43,10 @@ accumulez de données dans des conditions variées, plus la polaire est fidèle.
 | **VMG** | *Velocity Made Good* — composante de la vitesse dans l'axe du vent ; efficacité au près et au portant |
 | **AWA / AWS** | vent **apparent** ressenti à bord (vent réel combiné à la vitesse du bateau) |
 
-**Prise en main en 4 étapes :** ① ouvrir ou créer un bateau (carte *Bateau*) → ② régler
-son inventaire et ses polaires (onglet *Bateau*) → ③ **Créer** une polaire depuis des
-fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) → ④ lire
-(*Diagramme*, *VMG*), corriger (*Données*), imprimer en PDF.
+**Prise en main :** ① page *Bateau* : ouvrir ou créer le vôtre → ② *Enregistrer en mer* ou *Importer*
+une navigation passée (ou *Ajouter une polaire .pol* existante) → ③ page *Polaire* : lire la vitesse à
+viser et les meilleurs angles, corriger, télécharger. L'*Accueil* rappelle ces étapes et signale ce qui
+demande votre attention.
 
 ## 🌟 Fonctionnalités
 
@@ -54,11 +54,13 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
 - ✅ Import de logs **NMEA0183** et **NMEA2000 YDRAW** (.nmea, .log, .txt) et de bases **VDR SQLite**
   (.db) de qtVlm, **choisis sur l'appareil qui affiche la page** (fenêtre de sélection ou
   glisser-déposer, envoyés puis effacés du serveur) ou donnés par leur chemin sur le serveur
-- ✅ **Créer** une polaire neuve, ou **Mettre à jour** une polaire existante : sa grille et ses
-  valeurs sont conservées là où il n'y a pas de nouvelles mesures, les cases mesurées peuvent
-  monter **ou** baisser (utile pour ramener une polaire théorique VPP à la réalité du bateau) ;
-  sur un bateau à plusieurs polaires, **toutes** celles dont les critères correspondent sont
-  mises à jour (voiles/mer lues dans les commentaires VDR)
+- ✅ Destination au choix : **les polaires du bateau, selon les voiles** (lues dans les commentaires
+  VDR), **une seule polaire**, ou **une nouvelle polaire** que vous nommez. Une polaire complétée garde sa
+  grille et ses valeurs là où il n'y a pas de nouvelles mesures ; les cases mesurées peuvent monter **ou**
+  baisser (utile pour ramener une polaire théorique VPP à la réalité du bateau)
+- ✅ **Voiles** lues dans les commentaires qtVlm, ou **indiquées à l'import** pour tout le fichier
+- ✅ **Revenir en arrière** : la polaire est copiée avant chaque changement (tableau, import, enregistrement
+  en mer) ; toutes les **versions précédentes** restent récupérables dans le dossier `versions/` du bateau
 - ✅ Polaire écrite **sans faux zéros** : ligne 0° à zéro, trous intérieurs interpolés
 - ✅ **Comparaison bâbord / tribord** case par case, pour repérer un défaut d'étalonnage du vent
   ou du loch
@@ -75,7 +77,7 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
   loch sont rejetés, un courant lent est préservé)
 - ✅ **Filtre moteur** : points moteur exclus — régime moteur lu automatiquement (phrase `RPM` en
   NMEA 0183, PGN 127488 en NMEA 2000, colonne `RPM` des VDR), sauf inverseur au neutre (PGN 127493)
-  ou mot-clé `Charge` dans le commentaire VDR ; bouton **Moteur** en live si le régime n'arrive pas
+  ou mot-clé `Charge` dans le commentaire VDR ; case **Le moteur tourne** si le régime n'arrive pas
 - ✅ **Vent vrai rapporté à l'eau** (`MWV,T`) prioritaire ; `MWD` + cap en repli
 
 ### Le bateau
@@ -89,7 +91,7 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
   à P65 (vitesse dépassée un tiers du temps) qui apprend en même temps que la polaire P90, en live
   comme à l'import
 
-### Capture live
+### Enregistrer en mer
 - ✅ Sources **UDP**, **TCP**, **VDR qtVlm** (suivi de `vdr.db`) ou passerelle série **Actisense
   NGX-1/NGT-1** (NMEA 2000 lu directement, Linux et Windows). En UDP/TCP, le format est
   reconnu ligne par ligne : **NMEA 0183** ou **NMEA 2000** au format texte **YDRAW** — directement
@@ -98,23 +100,24 @@ fichiers de log (onglet *Données*) ou **capturer en direct** (carte *Live*) →
   passerelle réseau Yacht Devices (YDWG-02…). Une connexion TCP perdue ou un
   adaptateur série débranché est repris automatiquement
 - ✅ **État du bateau en direct** (grand-voile, voile d'avant, mer) : chaque point est routé vers
-  **toutes** les polaires dont les critères correspondent ; bouton **Moteur**
-- ✅ Nuage de points, point courant et **polaire qui se construit en direct**
+  **toutes** les polaires dont les critères correspondent ; case **Le moteur tourne**
+- ✅ **État en une phrase** : tout fonctionne, ou ce qu'il faut faire (voiles à indiquer, source
+  muette, moteur détecté…) ; vitesse en pourcentage de la cible, polaire qui se construit en direct
 - ✅ Chaque polaire alimentée est **enregistrée** toutes les 10 minutes et à l'arrêt : une coupure de
   courant ne perd que les dernières minutes
 
 ### Lire et corriger
+- ✅ **Quelle vitesse viser ?** Donnez la force et l'angle du vent : vitesse attendue, gain au vent, vent
+  apparent, meilleurs angles de près et de portant
 - ✅ **Diagramme** : courbes lissées (interpolation monotone PCHIP en fonction de l'angle : aucune
-  vitesse inventée entre deux angles), une couleur par TWS, **zones VMG** (plage utile / VMG
-  dégradé en rouge), plage de TWS réglable, **zoom** (molette, glisser, pincement sur tablette)
-- ✅ **Mode dynamique** : courbe interpolée pour une TWS quelconque, lecture TWA / AWA / AWS / BS /
-  VMG au survol
-- ✅ **Données** : tableau éditable, ajout/suppression de TWA et de TWS ; **creux** (case plus basse
-  qu'un vent plus faible, avant le maximum de la ligne) signalés en orange et comblés à la demande
-- ✅ **Comparer deux polaires** : une autre polaire du bateau superposée en tirets (par exemple la
-  polaire théorique et la polaire mise à jour), écart affiché sous chaque case de l'onglet Données
-- ✅ **VMG** : meilleurs angles au près et au portant par TWS, calculés sur la courbe tracée
-- ✅ **Export PDF** par l'impression du navigateur
+  vitesse inventée entre deux angles), du bleu clair au bleu foncé selon la force du vent, **angles peu
+  rentables en trait fin**, zones sans mesure en pointillé, plage de vents réglable, **zoom** (molette, glisser, pincement)
+- ✅ **Tableau** modifiable, ajout et retrait d'angles et de vents ; les vitesses **plus basses que par
+  vent plus faible** (avant le maximum de la ligne) sont signalées, et lissées une par une si vous le voulez
+- ✅ **Comparer deux polaires** : une autre polaire du bateau superposée en tirets, écart affiché sous
+  chaque case du tableau
+- ✅ **Meilleurs angles** au près et au portant par force de vent, calculés sur la courbe tracée
+- ✅ **Impression et PDF** par le navigateur
 - ✅ Français / anglais, thème clair / sombre, **aide intégrée**
 - ✅ **Icône** dans l'onglet du navigateur ; sur tablette ou téléphone, « Ajouter à l'écran
   d'accueil » crée un raccourci qui s'ouvre en plein écran, sans barre d'adresse
@@ -235,8 +238,9 @@ variable d'environnement `WEB_AUTH`. En cas de réglages multiples, l'ordre de p
 | `polar_doctor_web` | Linux : `/etc/default/polar_doctor_web` | réglages du **service systemd** (mêmes clés), root 0600. Créé par `sudo make install` |
 | `web_secret` | même dossier que `web.conf` | clé des cookies de connexion, créée automatiquement. **Le supprimer déconnecte tous les appareils** |
 | `recent_boats` | même dossier que `web.conf` | les 8 derniers bateaux ouverts, un chemin par ligne. Le premier est rouvert au démarrage |
-| `boat.cfg` | dans le **dossier du bateau** | nom, inventaire des voiles, états de mer, mots-clés moteur, polaires et leurs critères. Édité par l'onglet **Bateau** |
+| `boat.cfg` | dans le **dossier du bateau** | nom, inventaire des voiles, états de mer, mots-clés moteur, polaires et leurs critères. Édité par la page **Bateau** |
 | `*.pol` | dans le **dossier du bateau** | les polaires (format ci-dessous) ; `<nom>.pol` pour chaque polaire définie dans `boat.cfg` |
+| `versions/` | dans le **dossier du bateau** | copies des polaires avant chaque changement (`<nom>__<date>_<heure>__<cause>.pol`), jamais effacées par le programme |
 
 Le service systemd tourne sous votre utilisateur : ses `web_secret` et `recent_boats` sont
 donc dans votre `~/.config/polar_doctor/`. S'il existe aussi un `web.conf`, les valeurs de
@@ -245,8 +249,8 @@ du service).
 
 ### `boat.cfg`
 
-Format INI, écrit par l'onglet *Bateau* mais modifiable à la main (les lignes `#` ou `;` sont
-des commentaires, perdus si on enregistre ensuite depuis l'onglet) :
+Format INI, écrit par la page *Bateau* mais modifiable à la main (les lignes `#` ou `;` sont
+des commentaires, perdus si on enregistre ensuite depuis la page) :
 
 ```ini
 [boat]
@@ -284,9 +288,9 @@ Croisiere = mains: * ; heads: * ; seas: * ; pct: 65
   prochain commentaire qui cite une voile ou `charge`.
 - `[polars]` : `<nom> = mains: … ; heads: … ; seas: …`, `*` = tous. Chaque polaire est le
   fichier `<nom>.pol` du dossier. `pct: 65` (facultatif, 50 à 95) donne à la polaire son propre
-  percentile ; sans lui, c'est celui de l'onglet Données.
+  percentile ; sans lui, c'est le réglage général (en bas de la page Bateau).
 
-En capture live, chaque point alimente **toutes** les polaires dont les critères correspondent à
+En mer, chaque mesure alimente **toutes** les polaires dont les critères correspondent à
 l'état courant (grand-voile, voile d'avant, mer), sans distinction de majuscules.
 
 ## 📊 Format des fichiers
@@ -368,8 +372,10 @@ libpolar.h / libpolar.c   cœur métier : types, constantes, globals (glib + sql
 import.c                  NMEA / VDR, lissage, débruitage STW/SOG, filtre moteur, agrégation
 polar_data.c              modèle de polaire : .pol, interpolation, VMG
 boat_config.c             bateau : inventaire, polaires, boat.cfg (INI), bateaux récents
-web/server.c              serveur HTTP (mono-processus, boucle poll()), API JSON, interface
-                          embarquée (HTML/JS/Canvas), capture live, authentification
+web/server.c              serveur HTTP (mono-processus, boucle poll()), API JSON, capture live,
+                          versions des polaires, authentification
+web/ui/                   interface (HTML, CSS, JS, textes FR/EN, aide), embarquée dans le binaire :
+                          `make` l'assemble dans web/page.h
 web/polar_doctor_web.*    service systemd et réglages (/etc/default)
 web/icons/                icône (SVG source, PNG, .ico) ; make_icons.py régénère tout, y compris
                           web/icons.h (icônes embarquées) — Firefox, Pillow et numpy requis

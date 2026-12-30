@@ -2,6 +2,47 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
+## [2.9.0] - non publiée
+
+### Modifié
+- 🧭 **Interface refaite autour de ce que vous voulez faire** : *Accueil*, *Polaire*, *Enregistrer en mer*,
+  *Importer*, *Bateau*, au lieu de quatre onglets et cinq cartes. Toutes les fonctions sont conservées ; les
+  réglages d'expert sont repliés. Percentile et durée minimale par case passent dans la page *Bateau*.
+- **Accueil** : les tâches, la vitesse à viser, le dernier changement et de quoi le défaire, la mise en route.
+- **Quelle vitesse viser ?** remplace le mode dynamique : force et angle du vent, vitesse attendue, vent
+  apparent, meilleurs angles, sans rien activer. Pendant un enregistrement, il suit le vent du moment.
+- **Diagramme** : bleu clair à bleu foncé selon la force du vent, inscrite sur chaque courbe, au lieu de douze
+  couleurs à chercher dans une légende. Les angles peu rentables passent du **rouge au trait fin** ; plus de 25° sans mesure, en
+  **pointillé**. Il s'arrête à 20 nœuds de vent au départ ; « Tout afficher » montre le reste.
+- **Meilleurs angles** : « non déterminé » quand les mesures s'arrêtent avant le meilleur angle, au lieu de donner
+  le dernier angle mesuré comme s'il était le meilleur.
+- **Comparaison** : tirets pour le vent choisi seulement (une case les remet pour tous les vents) ; valeurs aussi
+  dans les meilleurs angles.
+- **Vitesses plus basses que par vent plus faible** : signalées dans le Tableau seulement, et lissées case par
+  case, avec la valeur proposée, au lieu de toutes d'un coup.
+- **Enregistrer en mer** : une phrase dit si tout fonctionne et, sinon, quoi faire ; les voiles se choisissent
+  en un clic, avec les polaires qui reçoivent les mesures ; votre vitesse et celle à viser en grand ; le
+  pourcentage de la cible porte sur la moyenne de la dernière minute, et nomme la polaire utilisée.
+- **Importer** : deux questions, quels fichiers et où ajouter les mesures. Un bateau à plusieurs polaires
+  peut désormais en compléter **une seule**, et une nouvelle polaire se nomme dès l'import.
+- Un import sans mesure exploitable ne réécrit plus le fichier, et la page en donne la cause.
+- Import et enregistrement en mer refusés tant qu'aucun bateau n'est ouvert (la polaire partait dans le dossier
+  courant du serveur).
+
+### Ajouté
+- ↩️ **Annuler** : la polaire est copiée avant chaque changement (tableau, import, enregistrement en mer) dans le
+  sous-dossier `versions/` du bateau. **Revenir en arrière** les liste et les rétablit ; l'Accueil
+  propose de défaire le dernier changement, même des jours après.
+- **Voiles indiquées à l'import** : pour un journal sans commentaires, les mêmes voiles pour tout le fichier.
+- **Renommer** une polaire : le fichier et ses versions précédentes suivent.
+- **Ajouter** une polaire .pol existante, **télécharger** la polaire affichée, **retirer** une polaire
+  (récupérable) depuis la page.
+- Avertissements avant de perdre des modifications non enregistrées.
+
+### Interne
+- La page est dans `web/ui/` au lieu de chaînes C ; `make` l'assemble dans `web/page.h`.
+- `docs/manual/captures.py` refait toutes les captures des manuels.
+
 ## [2.8.0] - 2026-12-26
 
 ### Corrigé

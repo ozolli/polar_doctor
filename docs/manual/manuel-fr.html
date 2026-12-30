@@ -56,7 +56,7 @@ logiciels de routage.</li>
 
 <figure>
 <img src="img/diagram-fr.png" alt="Fenêtre principale">
-<figcaption>La fenêtre principale : diagramme polaire, sélection du bateau, plage de vent, carte Live et légende.</figcaption>
+<figcaption>La page Polaire : le diagramme, et la vitesse à viser pour un vent donné.</figcaption>
 </figure>
 
 <h1>2. Installation</h1>
@@ -225,8 +225,7 @@ permet d'en désigner un autre.</p>
 
 <p>Après connexion, un cookie est déposé sur l'appareil (valable un an, non accessible aux
 scripts, non envoyé aux autres sites). Il n'y a donc pas à retaper le mot de passe à chaque
-visite. Changer le mot de passe déconnecte tous les appareils. Le bouton de déconnexion se
-trouve en haut à droite de l'interface.</p>
+visite. Changer le mot de passe déconnecte tous les appareils. <strong>Se déconnecter</strong> se trouve en bas à gauche de l'interface.</p>
 
 <div class="note">Pour les scripts, l'authentification HTTP classique reste acceptée :
 <code>curl -u moi:MonMotDePasse http://bateau:8081/api/polar</code>.</div>
@@ -241,84 +240,93 @@ trouve en haut à droite de l'interface.</p>
 <tr><td><code>recent_boats</code></td><td>à côté de <code>web.conf</code></td><td>les huit derniers bateaux ouverts</td></tr>
 <tr><td><code>boat.cfg</code></td><td>dossier du bateau</td><td>inventaire et définition des polaires</td></tr>
 <tr><td><code>*.pol</code></td><td>dossier du bateau</td><td>les polaires elles-mêmes</td></tr>
+<tr><td><code>versions/</code></td><td>dossier du bateau</td><td>les versions précédentes des polaires (voir 9.3)</td></tr>
 </table>
 
 <h1>4. Prise en main</h1>
 
-<p>Un <strong>bateau</strong>, pour Polar Doctor, est un simple <strong>dossier</strong>
-contenant un fichier de configuration <code>boat.cfg</code> et une ou plusieurs polaires
-<code>.pol</code>. Rien d'autre n'est nécessaire, et le dossier peut être copié ou sauvegardé
-comme n'importe quel dossier.</p>
+<p>Un <strong>bateau</strong>, pour Polar Doctor, est un simple <strong>dossier</strong> de l'ordinateur de bord,
+contenant ses réglages (<code>boat.cfg</code>) et une ou plusieurs polaires (<code>.pol</code>). Il peut être copié
+ou sauvegardé comme n'importe quel dossier.</p>
 
-<h2>4.1 Créer un bateau</h2>
+<h2>4.1 La page d'accueil</h2>
 
-<p>Dans la carte <strong>Bateau</strong>, en haut à droite :</p>
-<ol>
-<li>tapez le chemin du dossier à créer dans le champ de saisie — par exemple
-<code>/home/marin/Bateaux/Bon Vent</code> ou <code>C:\Bateaux\Bon Vent</code> ;</li>
-<li>indiquez le nom du bateau dans le champ <em>Nom</em> ;</li>
-<li>cliquez sur <strong>Nouveau</strong>.</li>
-</ol>
-<p>Le dossier est créé, avec un <code>boat.cfg</code> par défaut et une polaire vide. Le bateau
-est ouvert immédiatement. Si le dossier contient déjà une configuration, il est simplement
-ouvert : son inventaire et ses polaires ne sont pas écrasés.</p>
-
-<h2>4.2 Ouvrir un bateau existant</h2>
-
-<p>Saisissez son dossier puis <strong>Ouvrir</strong>, ou choisissez-le dans la liste
-<strong>Récents</strong>, qui garde les huit derniers. Le bateau ouvert est aussi celui que le
-serveur rouvrira à son prochain démarrage — pratique pour un service qui redémarre avec le
-bateau.</p>
-
-<p>On peut aussi ouvrir directement un fichier <code>.pol</code> isolé, sans dossier bateau :
-<code>./polar_doctor_web polaire.pol</code>. Les fonctions liées au bateau (inventaire,
-polaires multiples, routage en direct) ne sont alors pas disponibles.</p>
-
-<h2>4.3 L'écran en un coup d'œil</h2>
-
+<p>L'<strong>Accueil</strong> part de ce que vous voulez faire :</p>
 <ul>
-<li>En haut : le nom du fichier ouvert, les quatre onglets
-(<strong>Diagramme</strong>, <strong>Données</strong>, <strong>VMG</strong>,
-<strong>Bateau</strong>), et à droite les boutons <strong>?</strong> (aide),
-impression, <strong>FR/EN</strong> et thème clair/sombre.</li>
-<li>À gauche : la vue principale, selon l'onglet choisi.</li>
-<li>À droite : les cartes <strong>Bateau</strong>, <strong>Plage TWS</strong>,
-<strong>Mode dynamique</strong>, <strong>Live</strong> et <strong>Légende</strong>.</li>
+<li><strong>Savoir à quelle vitesse aller</strong> : la page Polaire (chapitre 8) ;</li>
+<li><strong>Enregistrer pendant que je navigue</strong> : la page Enregistrer en mer (chapitre 7) ;</li>
+<li><strong>Ajouter une navigation passée</strong> : la page Importer (chapitre 6) ;</li>
+<li><strong>Utiliser la polaire dans un autre logiciel</strong> : télécharge le fichier <code>.pol</code> affiché.</li>
 </ul>
 
-<p>La langue et le thème sont mémorisés par le navigateur, appareil par appareil : la tablette
-du cockpit peut être en thème sombre pendant que le PC de la table à carte reste en clair.</p>
+<figure>
+<img src="img/home-fr.png" alt="Page d'accueil">
+<figcaption>L'accueil : ce que vous pouvez faire, la vitesse à viser et le dernier changement.</figcaption>
+</figure>
 
-<p>Sur une tablette ou un téléphone, <strong>Ajouter à l'écran d'accueil</strong> (menu de
-partage de Safari, menu ⋮ de Chrome) crée un raccourci avec l'icône de Polar Doctor, qui s'ouvre
-en plein écran, sans barre d'adresse. Il peut demander de se reconnecter une fois.</p>
+<p>À droite, la <strong>vitesse à viser</strong> par le dernier vent regardé ou, pendant un enregistrement, par le vent du moment. Dessous, le <strong>dernier changement</strong> de vos polaires, que <strong>Revenir en arrière</strong> défait, même des jours après. Au-dessus des tâches, l'accueil signale ce qui presse : modifications non enregistrées, enregistrement en mer à vérifier. Tant que le bateau n'est pas
+prêt, il affiche les étapes de <strong>Mise en route</strong>.</p>
+
+<h2>4.2 Créer un bateau</h2>
+
+<ol>
+<li>Page <strong>Bateau</strong> (ou première étape de l'accueil), bouton <strong>Créer un bateau</strong>.</li>
+<li>Tapez son nom. Le dossier est proposé d'après le nom ; vous pouvez le changer, par exemple
+<code>/home/marin/Bateaux/Bon Vent</code> ou <code>C:\Bateaux\Bon Vent</code>.</li>
+<li>Cliquez sur <strong>Créer</strong>.</li>
+</ol>
+<p>Si le dossier contient déjà un bateau, il est simplement ouvert : ses réglages et ses polaires ne sont pas
+écrasés.</p>
+<p>Vous avez déjà une polaire, du constructeur ou d'un autre logiciel ? <strong>Reprendre une polaire
+existante</strong>, sur l'accueil, l'ajoute au bateau (voir 9.4).</p>
+
+<h2>4.3 Ouvrir un autre bateau</h2>
+
+<p><strong>Changer</strong>, à côté du nom du bateau en haut de l'écran, mène à la page Bateau. Les bateaux
+récents y sont listés (les huit derniers) ; <strong>Ouvrir un autre dossier</strong> demande un chemin. Le bateau
+ouvert est aussi celui que le serveur rouvrira à son prochain démarrage.</p>
+
+<p>On peut aussi ouvrir un fichier <code>.pol</code> isolé, sans dossier bateau :
+<code>./polar_doctor_web polaire.pol</code>. Les fonctions liées au bateau ne sont alors pas disponibles.</p>
+
+<h2>4.4 Se repérer</h2>
+
+<ul>
+<li><strong>À gauche</strong> : les cinq pages, puis l'aide, la langue et le thème. Un point rouge à côté
+d'<em>Enregistrer en mer</em> indique un enregistrement en cours ; « modifié » signale des changements non
+enregistrés.</li>
+<li><strong>En haut, sur toutes les pages</strong> : le bateau ouvert et la <strong>polaire affichée</strong>, suivie de ses voiles et de la vitesse retenue (« vitesse atteignable (P90) », « croisière ordinaire (P65) »).</li>
+<li><strong>En bas</strong> : quand vous modifiez le tableau ou les réglages du bateau, une barre propose
+<strong>Enregistrer</strong> ou <strong>Abandonner les modifications</strong>.</li>
+<li><strong>?</strong>, à côté d'un terme, en donne la définition.</li>
+</ul>
+
+<p>La langue et le thème sont mémorisés appareil par appareil. Sur une tablette ou un téléphone,
+<strong>Ajouter à l'écran d'accueil</strong> (menu de partage de Safari, menu ⋮ de Chrome) crée un raccourci qui
+s'ouvre en plein écran.</p>
 
 <h1>5. Décrire le bateau</h1>
 
-<p>L'onglet <strong>Bateau</strong> décrit l'inventaire du bord et les polaires que vous voulez
-tenir. C'est ce qui permet de ranger automatiquement chaque mesure dans la bonne polaire pendant
-une capture en direct.</p>
+<p>La page <strong>Bateau</strong> décrit les voiles du bord et les polaires que vous voulez tenir. C'est
+facultatif : avec une seule polaire, passez directement au chapitre 6 ou 7.</p>
 
 <figure>
-<img src="img/boat-fr.png" alt="Onglet Bateau">
-<figcaption>L'onglet Bateau : nom, inventaire (grand-voile, voiles d'avant, états de mer), mots-clés moteur, anémomètre et polaires.</figcaption>
+<img src="img/boat-fr.png" alt="Page Bateau">
+<figcaption>La page Bateau : le bateau ouvert, ses voiles et états de la mer, puis les polaires prévues.</figcaption>
 </figure>
 
-<h2>5.1 Inventaire</h2>
+<h2>5.1 Voiles et états de la mer</h2>
 
 <ul>
-<li><strong>GV</strong> : les états de grand-voile, un par ligne — par exemple
-<code>GV</code>, <code>1R</code>, <code>2R</code>, <code>3R</code>.</li>
-<li><strong>Voile av.</strong> : les voiles d'avant — <code>J1</code>, <code>J3</code>,
-<code>Code0</code>, <code>Spi</code>…</li>
-<li><strong>Mer</strong> : les états de mer. Par défaut, l'échelle Douglas en français
-(<em>Calme</em>, <em>Ridée</em>, <em>Belle</em>, <em>Peu agitée</em>, <em>Agitée</em>…).</li>
-<li><strong>Moteur</strong> : les deux mots-clés cherchés dans les commentaires d'une base VDR —
-l'un signifie que l'hélice est embrayée (les points sont écartés), l'autre que le moteur tourne
-au point mort pour charger les batteries (les points sont conservés, car le bateau avance bien à
-la voile).</li>
-<li><strong>Anémomètre</strong> : sa hauteur au-dessus de l'eau. Voir ci-dessous.</li>
+<li><strong>Grand-voile</strong> : ses états, par exemple <code>GV</code>, <code>1R</code>, <code>2R</code>.</li>
+<li><strong>Voile d'avant</strong> : <code>J1</code>, <code>J3</code>, <code>Code0</code>, <code>Spi</code>…</li>
+<li><strong>État de la mer</strong> : l'échelle Douglas par défaut (<em>Calme</em>, <em>Belle</em>, <em>Agitée</em>…).</li>
 </ul>
+<p>Tapez un nom puis <strong>Ajouter</strong> ; la croix le retire.</p>
+
+<p>Sous <strong>Instruments (réglages avancés)</strong> se trouvent la hauteur de l'anémomètre (5.2) et les deux
+mots-clés cherchés dans les commentaires de qtVlm : l'un signifie que l'hélice est embrayée (les mesures sont
+écartées), l'autre que le moteur tourne au point mort pour charger les batteries (elles sont gardées).</p>
 
 <h2>5.2 Vent ramené à 10 mètres</h2>
 
@@ -327,7 +335,7 @@ les vents des fichiers météo GRIB sont donnés <strong>à 10 mètres</strong>.
 avec le vent de tête de mât est donc décalée : le routage, qui lit la polaire avec le vent GRIB à
 10 mètres, sous-estime la vitesse du bateau.</p>
 
-<p>En indiquant la hauteur de l'anémomètre (carte <strong>Anémomètre</strong>), le vent mesuré est
+<p>En indiquant la hauteur de l'anémomètre (page <strong>Bateau</strong>, <em>Instruments (réglages avancés)</em>), le vent mesuré est
 ramené à 10 mètres par la formule d'Expedition :</p>
 <pre>V(10 m) = V(mesuré) × (10 / h) ^ a</pre>
 <p>où <em>h</em> est la hauteur de l'anémomètre en mètres et <em>a</em> un exposant, 0,11 par
@@ -339,64 +347,50 @@ mise à jour avec mélangerait deux références de vent : recréez-la. Laissez 
 instruments donnent déjà le vent à 10 mètres (c'est le cas de certains, comme Sailmon) : ce serait
 une double correction.</div>
 
-<h2>5.3 Polaires et critères</h2>
+<h2>5.3 Polaires prévues</h2>
 
-<p>Chaque polaire porte un nom — qui est aussi le nom de son fichier, <code>Pres.pol</code>,
-<code>Portant.pol</code> — et des <strong>critères</strong> sous forme de cases à cocher :
-quelles grand-voiles, quelles voiles d'avant, quels états de mer la concernent.</p>
+<p><strong>Prévoir une polaire</strong> ajoute une carte. Son nom est aussi celui de son fichier
+(<code>Pres.pol</code>). Cochez les voiles et les états de mer qui la concernent ; une phrase résume ce qu'elle
+recevra.</p>
 
-<div class="note"><strong>Ne rien cocher signifie « tout ».</strong> Une polaire sans aucun
-critère coché accepte toutes les conditions. C'est le bon réglage si vous ne tenez qu'une seule
-polaire pour le bateau.</div>
-
-<p>Un critère écrit dans <code>boat.cfg</code> mais absent de l'inventaire est affiché en
-orange : soit vous l'ajoutez à l'inventaire, soit vous le décochez pour le supprimer.</p>
-
-<p>Chaque polaire a enfin un réglage <strong>Percentile</strong> (voir 6.3). Par défaut, elle
-suit celui de l'onglet Données. Une polaire <strong>typique</strong> se crée en lui donnant
-<strong>P65</strong> : avec les mêmes critères qu'une polaire P90, elle apprend en même temps
-qu'elle, en capture live comme lors d'un import « Mettre à jour », chacune à son percentile.</p>
+<div class="note"><strong>Ne rien cocher signifie « tout ».</strong> C'est le bon réglage si vous ne tenez qu'une
+seule polaire pour le bateau.</div>
 
 <figure>
 <img src="img/polars-fr.png" alt="Polaire typique" style="width:80%">
-<figcaption>Une polaire « Croisiere » sans critère coché, au percentile P65 : elle reçoit tous les points, comme les autres polaires.</figcaption>
+<figcaption>Une polaire « Croisiere » sans rien de coché, en P65 : elle reçoit toutes les mesures.</figcaption>
 </figure>
-
-<p><strong>Enregistrer</strong> réécrit <code>boat.cfg</code>. Le fichier est d'abord relu et
-vérifié : s'il est incohérent, l'ancien est conservé. Deux polaires ne peuvent pas porter le même
-nom, qui est aussi celui de leur fichier. Les commentaires que vous auriez ajoutés à
-la main dans <code>boat.cfg</code> disparaissent lors d'un enregistrement depuis l'interface.</p>
-
-<h1>6. Construire une polaire depuis des fichiers</h1>
-
-<p>Onglet <strong>Données</strong>, cadre <strong>Import fichiers</strong>. Les fichiers à lire
-peuvent venir de deux endroits, et se combiner dans un même import :</p>
 
 <ul>
-<li><strong>De l'appareil qui affiche la page</strong> : <strong>Choisir des fichiers…</strong>
-ouvre la fenêtre de sélection de cet appareil (ordinateur, tablette, téléphone, à bord ou à
-distance) ; plusieurs fichiers peuvent être choisis à la fois, ou glissés-déposés sur le cadre.
-La liste et la taille totale s'affichent, <strong>✕</strong> la vide. Les fichiers sont envoyés
-au serveur au moment de <strong>Créer</strong> ou <strong>Mettre à jour</strong>, avec la
-progression de l'envoi, puis effacés du serveur une fois lus. Limite : 1 Gio par fichier.</li>
-<li><strong>Du serveur</strong> : un chemin par ligne dans la zone de texte, sans envoi. C'est le
-plus rapide pour les gros journaux déjà présents sur l'ordinateur de bord.</li>
+<li>Un terme absent de l'inventaire est affiché en orange : ajoutez-le à l'inventaire, ou décochez-le.</li>
+<li><strong>Vitesse retenue</strong> : par défaut, le réglage général. En choisissant <strong>P65</strong>, vous
+obtenez une polaire <strong>typique</strong> qui se remplit en même temps qu'une P90 (voir 6.3).</li>
+<li>Renommer une polaire renomme aussi son fichier et ses versions précédentes. Ce n'est pas possible pendant un enregistrement en mer. Une polaire non prévue se renomme dans la page Polaire, <strong>Autres actions</strong>.</li>
 </ul>
 
-<p>Une base VDR de qtVlm en cours d'enregistrement garde ses dernières minutes dans un fichier
-<code>-wal</code> à côté du <code>.db</code> : envoyée seule pendant que qtVlm tourne, elle peut
-ne pas les contenir. Fermez qtVlm avant, ou lisez-la par son chemin sur le serveur.</p>
+<p><strong>Enregistrer</strong> réécrit <code>boat.cfg</code>, après vérification. Les commentaires ajoutés à la
+main dans ce fichier disparaissent.</p>
 
-<p>Dans les chemins tapés, <code>~/</code> désigne le dossier personnel du compte qui fait tourner le serveur, par exemple
-<code>~/.qtVlm/vdrs/vdr.db</code>. Un chemin copié depuis un gestionnaire de fichiers convient
-aussi, même entre guillemets ou sous la forme <code>file:///…</code>. Un fichier absent ou
-illisible est signalé dans le message d'import ; si aucun n'a pu être lu, rien n'est écrit. La
-même écriture vaut pour le dossier d'un bateau (Ouvrir, Nouveau) et pour une source live VDR.</p>
+<h1>6. Importer une navigation passée</h1>
+
+<p>La page <strong>Importer</strong> pose deux questions : quels fichiers, et où ajouter les mesures.</p>
 
 <figure>
-<img src="img/data-fr.png" alt="Onglet Données" style="width:82%">
-<figcaption>L'onglet Données : import de fichiers, choix du percentile, et tableau modifiable de la polaire.</figcaption>
+<img src="img/import-fr.png" alt="Page Importer" style="width:86%">
+<figcaption>La page Importer : les fichiers, puis la destination des mesures.</figcaption>
 </figure>
+
+<p><strong>Quels fichiers ?</strong> <strong>Choisir des fichiers</strong> ouvre la fenêtre de l'appareil que vous
+utilisez ; vous pouvez aussi les déposer dans le cadre. Ils sont envoyés à l'ordinateur de bord, puis effacés
+de celui-ci une fois lus. Vos originaux ne changent pas. Limite : 1 Gio par fichier.</p>
+
+<p><strong>Le fichier est déjà sur l'ordinateur de bord</strong> : dépliez cette ligne et tapez un chemin par ligne.
+C'est le plus rapide pour les gros journaux. <code>~/</code> désigne le dossier personnel du compte qui fait
+tourner le serveur, par exemple <code>~/.qtVlm/vdrs/vdr.db</code>. Un chemin copié depuis un gestionnaire de
+fichiers convient, même entre guillemets ou sous la forme <code>file:///…</code>.</p>
+
+<p>Une base qtVlm en cours d'enregistrement garde ses dernières minutes dans un fichier <code>-wal</code> à côté du
+<code>.db</code>. Fermez qtVlm avant d'envoyer le fichier, ou lisez-le par son chemin sur l'ordinateur de bord.</p>
 
 <h2>6.1 Formats acceptés</h2>
 
@@ -417,38 +411,34 @@ brute du port série) ne s'importent pas ici : l'import de fichiers attend du te
 enregistrer une navigation en vue d'un import ultérieur, écrivez du NMEA 0183, du YDRAW, ou
 laissez qtVlm tenir son VDR.</div>
 
-<h2>6.2 Créer ou mettre à jour</h2>
+<h2>6.2 Où ajouter les mesures</h2>
 
 <ul>
-<li><strong>Créer</strong> fabrique une polaire neuve à partir des seuls fichiers indiqués. Elle
-est enregistrée sous un nom horodaté dans le dossier du bateau.</li>
-<li><strong>Mettre à jour</strong> repart de la polaire actuellement sélectionnée, telle quelle :
-sa grille (colonnes de 25 ou 35 nœuds, angles de 52°…), ses valeurs et ses zéros voulus (colonne
-de tempête) sont conservés partout où il n'y a pas assez de nouvelles mesures. Les cases
-nouvellement mesurées peuvent <strong>monter ou baisser</strong> : c'est ce qu'il faut pour
-ramener progressivement une polaire théorique à la réalité du bateau.</li>
+<li><strong>Dans les polaires du bateau, selon les voiles</strong> : chaque mesure va dans toutes les polaires
+prévues (5.3) qui acceptent les voiles et la mer du moment. <strong>Quelles voiles portiez-vous ?</strong> Deux réponses : <em>Notées dans les commentaires qtVlm</em>, qui doivent contenir les noms de l'inventaire (par exemple « GV + J1 ») ; ou <em>Les mêmes tout du long</em>, que vous indiquez. Un journal NMEA ou YDRAW n'a pas de commentaires : avec la première réponse, il n'alimente que les polaires où rien n'est coché. Si les voiles ont changé en route, préférez une nouvelle polaire.</li>
+<li><strong>Dans une seule polaire</strong> : toutes les mesures vont dans celle que vous choisissez, quelles que
+soient les voiles.</li>
+<li><strong>Dans une nouvelle polaire</strong> : vous lui donnez un nom. Pratique pour garder une navigation à part
+et la comparer.</li>
 </ul>
 
-<p>Si la polaire sélectionnée est l'une des polaires définies dans l'onglet Bateau (5.3),
-<strong>Mettre à jour</strong> alimente <strong>toutes</strong> les polaires dont les critères
-correspondent, comme la capture live : chacune repart de son fichier, est calculée à son propre
-percentile et est réécrite (créée si elle n'existait pas). L'état des voiles et de la mer est lu
-dans les commentaires de la base VDR, qui doivent contenir les noms de l'inventaire (par exemple
-« GV + J1 ») ; un log NMEA ou YDRAW n'a pas de commentaires et n'alimente que les polaires sans
-critère. Le message d'import liste chaque polaire mise à jour. Une polaire qui n'est pas une
-définition du bateau (une polaire théorique, un import horodaté) est mise à jour seule.</p>
+<p>Une polaire complétée garde sa grille (colonnes de 25 ou 35 nœuds, angles de 52°…), ses valeurs et ses zéros
+voulus partout où il n'y a pas assez de nouvelles mesures. Les cases mesurées peuvent <strong>monter ou
+baisser</strong> : c'est ainsi qu'une polaire théorique se rapproche de votre bateau. Une case existante garde sa
+valeur jusqu'à 5 minutes de nouvelles mesures ; si celles-ci sont moins bonnes, elle descend progressivement, entre
+8 et 19 minutes environ. Une mauvaise journée ne détruit pas une polaire établie.</p>
 
-<p>Une case existante garde sa valeur tant que les nouvelles mesures n'atteignent pas la durée
-minimale (5 minutes). Ensuite, si les mesures sont meilleures, la case monte ; si elles sont moins
-bonnes, elle descend progressivement, entre 8 et 19 minutes environ de navigation tenue : une
-mauvaise journée ne détruit pas une polaire établie.</p>
+<figure>
+<img src="img/result-fr.png" alt="Résultat d'un import" style="width:86%">
+<figcaption>Le résultat d'un import, polaire par polaire. « Annuler cet import » remet les polaires dans l'état précédent.</figcaption>
+</figure>
 
-<p>Après l'import, un message fait le bilan des cases : <strong>mesurées</strong>,
-<strong>reprises</strong> de la polaire existante, <strong>interpolées</strong> (un trou entre
-deux cases connues) et <strong>vides</strong> (hors des mesures : rien n'y est inventé). Il
-compare aussi les deux bords (voir 6.5).</p>
+<p>Le résultat donne, pour chaque polaire, le nombre de cases calculées avec ces mesures, inchangées, estimées entre
+leurs voisines, et encore vides : hors des mesures, rien n'est inventé. <strong>Détail</strong> donne la vitesse retenue pour chacune et la comparaison entre bâbord et tribord. <strong>Annuler cet import</strong> remet toutes les polaires comme avant (voir 9.3).</p>
 
-<h2>6.3 Le percentile</h2>
+<h2>6.3 Comment les vitesses sont calculées</h2>
+
+<p>Les réglages décrits ici sont en bas de la page <strong>Bateau</strong>, sous <em>Calcul des polaires</em>. Ils valent aussi pour l'enregistrement en mer, et sont conservés au redémarrage.</p>
 
 <h3>Vitesse tenue</h3>
 
@@ -470,15 +460,15 @@ mesure.</p>
 <h3>Durée minimale par case</h3>
 
 <p>Une case n'est publiée qu'après <strong>5 minutes</strong> de navigation tenue dans ces
-conditions. Le réglage <strong>Durée min. par case</strong> de l'onglet Données permet de choisir
+conditions. Le réglage <strong>Durée minimale par case</strong> permet de choisir
 1, 2, 5 ou 10 minutes : plus court donne une polaire plus complète mais moins fiable.</p>
 
-<h3>Le percentile</h3>
+<h3>Vitesse retenue (percentile)</h3>
 
 <p>Chaque case du tableau (5° d'angle × 2 nœuds de vent) reçoit de nombreux points. Pour n'en
 garder qu'une valeur, Polar Doctor prend un <strong>percentile haut</strong>, P90 par défaut,
-réglable de P50 à P95 dans l'onglet Données, pondéré par la durée que représente chaque point.
-Ce réglage et la durée minimale par case sont conservés au redémarrage du serveur.</p>
+réglable de P50 à P95, pondéré par la durée que représente chaque point.
+</p>
 
 <ul>
 <li>La <em>moyenne</em> serait tirée vers le bas par les manœuvres, les risées mal négociées ou
@@ -498,11 +488,8 @@ moins vite : pilote automatique, voilure prudente, équipage qui dort. Une polai
 <strong>typique</strong> au <strong>P65</strong> — la vitesse dépassée un tiers du temps, la valeur
 par défaut du Polar Recorder d'AvNav — donne des temps de routage plus proches de la réalité.</p>
 
-<p>Plutôt que de changer le réglage global, donnez le percentile à une polaire dans l'onglet
-Bateau (voir 5.3) : une « Croisière » P65 aux mêmes critères que votre polaire P90 apprend avec
-elle, en live comme à l'import, et chacune est enregistrée dans son fichier. Quand une telle polaire est
-sélectionnée, le choix du percentile de l'onglet Données est grisé : <strong>Mettre à
-jour</strong> utilise le percentile de la polaire, et le message d'import l'indique.</p>
+<p>Plutôt que de changer le réglage global, donnez le percentile à une polaire dans la page Bateau (voir 5.3) : une « Croisière » P65 aux mêmes critères que votre polaire P90 apprend avec
+elle, en mer comme à l'import, et chacune est enregistrée dans son fichier. Le réglage propre à une polaire l'emporte toujours sur le réglage général.</p>
 
 <h2>6.4 Ce qui est écarté automatiquement</h2>
 
@@ -535,28 +522,29 @@ la plus touchée.</p>
 défaut d'étalonnage de l'angle du vent (upwash) ou un loch décentré ; il peut aussi venir d'un
 courant ou d'une mer différents d'un bord à l'autre. C'est un indicateur, pas une correction.</p>
 
-<h1>7. Capture en direct</h1>
+<h1>7. Enregistrer en mer</h1>
 
-<p>La carte <strong>Live</strong> construit la polaire pendant que vous naviguez. Choisissez une
-source, une adresse, puis <strong>Démarrer</strong>.</p>
+<p>La page <strong>Enregistrer en mer</strong> complète vos polaires pendant que vous naviguez. Choisissez d'où
+viennent les données, indiquez vos voiles, puis <strong>Commencer l'enregistrement</strong>.</p>
 
 <figure>
-<img src="img/live-fr.png" alt="Capture live">
-<figcaption>Capture en cours : nuage de points, point courant en rouge, polaire qui se construit, et compteur en bas de la carte Live.</figcaption>
+<img src="img/live-fr.png" alt="Enregistrement en mer">
+<figcaption>Enregistrement en cours : l'état en une phrase, votre vitesse et celle à viser, les voiles portées. La courbe corail est la vitesse à viser, le point la vôtre.</figcaption>
 </figure>
 
-<h2>7.1 Les sources</h2>
+<h2>7.1 D'où viennent les données</h2>
+
+<p>La dernière source utilisée est proposée ; <strong>Changer de source</strong> montre les autres.</p>
 
 <table>
-<tr><th>Source</th><th>Adresse à saisir</th><th>Usage</th></tr>
-<tr><td><strong>UDP (0183 / N2K)</strong></td><td>un numéro de port, par exemple <code>10110</code></td><td>écoute les trames diffusées sur le réseau du bord</td></tr>
-<tr><td><strong>TCP (0183 / N2K)</strong></td><td><code>hôte:port</code>, par exemple <code>o3nav.local:2700</code></td><td>se connecte à un multiplexeur ou une passerelle</td></tr>
-<tr><td><strong>VDR qtVlm</strong></td><td>chemin du <code>vdr.db</code></td><td>suit le fichier que qtVlm est en train d'écrire</td></tr>
-<tr><td><strong>Actisense NGX-1 (série)</strong></td><td><code>/dev/ttyUSB0</code>, <code>COM3</code>, éventuellement suivi de <code>@230400</code></td><td>lit directement une passerelle NMEA 2000 branchée en USB</td></tr>
+<tr><th>Source</th><th>À saisir</th><th>Usage</th></tr>
+<tr><td><strong>Réseau du bord, en écoute</strong> (UDP)</td><td>un numéro de port, par exemple <code>10110</code></td><td>les instruments diffusent sur le réseau du bord</td></tr>
+<tr><td><strong>Réseau du bord, par connexion</strong> (TCP)</td><td>adresse et port, par exemple <code>192.168.1.10:10110</code></td><td>se connecte à une passerelle ou un multiplexeur</td></tr>
+<tr><td><strong>qtVlm, sur l'ordinateur de bord</strong></td><td>chemin du <code>vdr.db</code></td><td>suit le fichier que qtVlm est en train d'écrire</td></tr>
+<tr><td><strong>Passerelle USB NMEA 2000</strong></td><td><code>/dev/ttyUSB0</code>, <code>COM3</code>, éventuellement suivi de <code>@230400</code></td><td>lit directement une Actisense NGX-1 ou NGT-1</td></tr>
 </table>
 
-<p>En UDP et en TCP, le format est reconnu ligne par ligne : NMEA 0183 et NMEA 2000 (YDRAW)
-peuvent même se mélanger dans le même flux.</p>
+<p>Par le réseau, NMEA 0183 et NMEA 2000 (YDRAW) sont reconnus ligne par ligne et peuvent se mélanger.</p>
 
 <h3>Cas du NMEA 2000</h3>
 <p>Polar Doctor ne se branche pas sur le bus CAN lui-même. Il lui faut :</p>
@@ -579,224 +567,213 @@ plutôt le flux réseau que ce programme publie.</div>
 l'autre, contrairement à <code>/dev/ttyUSB0</code>. C'est aussi ce qui permet à la capture de
 reprendre toute seule quand l'adaptateur est rebranché (voir 7.4).</p>
 
-<h2>7.2 L'état du bateau</h2>
+<h2>7.2 Quelles voiles, quelle mer</h2>
 
-<p>Sous les boutons de la carte Live, trois listes indiquent la <strong>grand-voile</strong>, la
-<strong>voile d'avant</strong> et l'<strong>état de la mer</strong>. Chaque mesure est rangée
-dans <strong>toutes</strong> les polaires dont les critères correspondent à cet état. Changez
-ces listes à chaque manœuvre : la capture continue, et les points suivants vont dans la bonne
-polaire.</p>
+<p>Cliquez sur la <strong>grand-voile</strong>, la <strong>voile d'avant</strong> et l'<strong>état de la mer</strong> du
+moment, et mettez-les à jour à chaque changement de voiles. La ligne « <strong>Les mesures vont dans</strong> »
+indique aussitôt les polaires concernées. Changer de voiles abandonne la minute en cours.</p>
 
-<p>Le point courant (en rouge) suit les instruments en direct. La polaire, elle, reçoit un point
-tenu toutes les 10 secondes (la moyenne de la minute écoulée) : le premier arrive donc après une
-minute, et la carte l'indique (« premier point après une minute tenue »). Changer l'état du bateau
-abandonne la minute en cours.</p>
+<p>Après un redémarrage de l'ordinateur de bord, les voiles sont à indiquer de nouveau : des voiles périmées
+fausseraient une autre polaire. La source et l'état du moteur sont conservés.</p>
 
-<div class="warn"><strong>Si le compteur reste à 0</strong> au-delà de la première minute, c'est en
-général que l'état choisi ne correspond à aucune polaire — ou seulement à des polaires autres que
-celle affichée. La carte Live l'indique alors explicitement. Rappel : le compteur et le nuage de
-points ne montrent que la polaire <strong>affichée</strong>.</div>
+<h2>7.3 Suivre l'enregistrement</h2>
 
-<p>Après un redémarrage du serveur, l'état du bateau est à indiquer de nouveau (« GV / voile
-d'avant / mer à indiquer ») : une voilure périmée fausserait une autre polaire. La source, son
-adresse et le bouton Moteur sont conservés ; il reste à cliquer sur <strong>Démarrer</strong>.</p>
+<p>En haut, une phrase dit si tout va bien et, sinon, quoi faire :</p>
+<table>
+<tr><th>Message</th><th>Signification</th></tr>
+<tr><td>Les données arrivent</td><td>la première mesure compte après une minute de route stable, puis une toutes les 10 secondes</td></tr>
+<tr><td>Tout fonctionne</td><td>le nombre de mesures ajoutées et l'heure du dernier enregistrement</td></tr>
+<tr><td>Indiquez vos voiles</td><td>sans elles, une partie des polaires ne reçoit rien</td></tr>
+<tr><td>Rien n'est enregistré avec ces voiles</td><td>aucune polaire prévue ne correspond : changez les voiles, ou prévoyez une polaire (5.3)</td></tr>
+<tr><td>Aucune donnée reçue, connexion perdue</td><td>voir 7.5 ; la reprise est automatique</td></tr>
+<tr><td>En pause : moteur en marche</td><td>voir 7.4</td></tr>
+</table>
 
-<p>Quand une case a 5 minutes de mesures de chaque bord et que les deux bords diffèrent de plus de
-0,3 nœud en médiane, la carte Live le signale (voir 6.5).</p>
+<p>Dessous, en grand : <strong>Vous</strong>, votre vitesse, et <strong>À viser</strong>, celle que donne la polaire dans le vent du moment. La polaire utilisée est toujours nommée : celle affichée si elle reçoit les mesures, sinon une autre qui les reçoit. Le <strong>pourcentage</strong> compare votre moyenne de la dernière minute à la polaire, elle-même faite de telles moyennes ; il repart de zéro après un virement ou un changement de voiles. Si la hauteur de l'anémomètre est réglée (5.2), le vent est donné à 10 m, avec la valeur mesurée à côté.</p>
 
-<h2>7.3 Le bouton Moteur</h2>
+<p>Quand une case a 5 minutes de mesures de chaque bord et que les deux bords diffèrent nettement (0,3 nœud en médiane, ou un tiers des cases à plus de 0,5 nœud), la page le signale (voir 6.5).</p>
 
-<p>Si le régime moteur arrive par le réseau (phrase <code>RPM</code> en NMEA 0183, PGN 127488 en
-NMEA 2000), c'est automatique : au-delà de 100 tours par minute, la carte affiche « moteur
-détecté » avec le régime, et les points sont ignorés. Si l'inverseur est signalé au neutre (PGN
-127493), le moteur tourne pour charger les batteries et les points sont gardés. Jusqu'à quatre
-moteurs sont suivis (catamaran) ; le régime de l'arbre d'hélice est ignoré, car une hélice libre
-tourne aussi à la voile.</p>
+<h2>7.4 Le moteur</h2>
 
-<p>Sans ces informations, cliquez sur <strong>Moteur</strong> quand vous embrayez : la capture
-continue mais les points ne sont plus enregistrés. Recliquez en coupant. Sans cela, quelques
-heures de moteur suffisent à gonfler artificiellement la polaire dans le petit temps. Tant que le
-bouton est enfoncé, la carte affiche « points ignorés » ; il le reste après un redémarrage :
-pensez à le relâcher en repartant.</p>
+<p>Si le régime moteur arrive par le réseau (phrase <code>RPM</code> en NMEA 0183, PGN 127488 en NMEA 2000), la
+pause est automatique au-delà de 100 tours par minute. Si l'inverseur est signalé au neutre (PGN 127493), le
+moteur charge les batteries et les mesures sont gardées. Jusqu'à quatre moteurs sont suivis ; le régime de l'arbre
+d'hélice est ignoré, car une hélice libre tourne aussi à la voile.</p>
 
-<h2>7.4 Arrêt et enregistrement</h2>
+<p>Sinon, cochez <strong>Le moteur tourne</strong>, en bas de la page, quand vous embrayez, et décochez en coupant. Sans cela, quelques
+heures de moteur suffisent à gonfler la polaire dans le petit temps. La case reste cochée après un
+redémarrage.</p>
 
-<p><strong>Arrêter</strong> agrège les mesures et écrit les fichiers :</p>
+<h2>7.5 Terminer, coupures et enregistrement automatique</h2>
+
+<p><strong>Terminer et enregistrer</strong> complète chaque polaire qui a reçu des mesures (voir 6.2). Un bateau sans
+polaire prévue reçoit une nouvelle polaire datée. La page indique alors les polaires modifiées et propose <strong>Annuler cet enregistrement</strong>.</p>
+
 <ul>
-<li>avec un bateau et ses polaires : chaque polaire alimentée est mise à jour sur place, en
-repartant de son contenu existant (voir 6.2 : sa grille et ses valeurs sont conservées tant que
-les nouvelles mesures sont insuffisantes) ;</li>
-<li>sans bateau : un fichier horodaté <code>live_AAAAMMJJ_HHMMSS.pol</code> est créé.</li>
+<li>Les polaires sont aussi écrites <strong>toutes les 10 minutes</strong>. Une coupure de courant ne perd que les
+dernières minutes, et les mesures des cases qui n'ont pas atteint la durée minimale.</li>
+<li>Vous pouvez <strong>fermer la page</strong> : l'enregistrement continue sur l'ordinateur de bord.</li>
+<li>Si la source se coupe (passerelle arrêtée ou muette plus de 30 secondes, adaptateur débranché), les mesures
+déjà prises sont écrites et la connexion est rétablie toute seule. L'adaptateur doit revenir sous le même nom de
+port.</li>
+<li>Si l'écriture échoue (disque plein), les mesures sont gardées et réécrites au prochain essai.</li>
+<li>Une correction du tableau ou un import faits pendant l'enregistrement sont conservés, sauf dans les cases que
+l'enregistrement mesure lui-même.</li>
 </ul>
-<p>Les noms des fichiers écrits s'affichent sous la carte Live. Si l'écriture
-échoue (disque plein, support débranché), les mesures sont gardées et <strong>Démarrer</strong>
-réessaie de les écrire avant de repartir.</p>
-<p>Si la source se coupe (passerelle TCP arrêtée ou muette plus de 30 secondes, adaptateur série
-débranché), ce qui a été capté est enregistré, la capture <strong>reste en cours</strong> et la
-connexion est rétablie toute seule ; la carte Live affiche « connexion perdue, reconnexion
-automatique en cours ». L'adaptateur série doit revenir sous le même nom de port.</p>
-<p>Pendant la capture, les mêmes fichiers sont aussi écrits <strong>toutes les 10 minutes</strong>
-s'il y a de nouvelles mesures : la carte Live affiche 💾 et l'heure du dernier enregistrement. Une
-coupure de courant ne perd donc que les dernières minutes, plus les mesures des cases qui n'ont
-pas encore atteint la durée minimale (voir 6.2). Une correction enregistrée dans l'onglet Données
-ou un import fait pendant la capture sont conservés, sauf dans les cases que la capture mesure
-elle-même.</p>
 
-<h1>8. Lire le diagramme</h1>
+<h1>8. Lire une polaire</h1>
 
-<p>L'onglet <strong>Diagramme</strong> trace la polaire en demi-rose : l'étrave pointe vers le
-haut (0°), le vent arrière est en bas (180°), et les cercles concentriques donnent la vitesse du
-bateau en nœuds.</p>
+<p>Page <strong>Polaire</strong>, vue <strong>Diagramme</strong>. L'étrave pointe vers le haut (0°), le vent arrière est
+en bas (180°), et les cercles donnent la vitesse du bateau en nœuds.</p>
+
+<figure>
+<img src="img/diagram-fr.png" alt="Diagramme polaire">
+<figcaption>La vue Diagramme et son panneau « Quelle vitesse viser ? ».</figcaption>
+</figure>
 
 <ul>
-<li>Une <strong>courbe par force de vent</strong>, avec sa couleur, rappelée dans la légende.</li>
-<li>Les courbes passent par les angles du tableau. Entre deux angles, elles sont lissées sans
-jamais dépasser les valeurs voisines : aucune vitesse n'est inventée. Elles commencent au premier
-angle mesuré, pas au lit du vent.</li>
-<li>Les portions tracées en <strong>rouge</strong> signalent les zones où le VMG se dégrade :
-serrer davantage au près, ou abattre davantage au portant, y fait perdre du terrain même si la
-vitesse augmente. La limite est le point où la courbe touche une droite perpendiculaire au
-vent : le meilleur VMG, celui de la table VMG.</li>
-<li>La carte <strong>Plage TWS</strong> limite l'affichage à une fourchette de vent, pour ne pas
-noyer le diagramme sous vingt courbes.</li>
-<li><strong>Zoom</strong> : la molette agrandit autour du curseur, jusqu'à ×30 ; glissez pour vous
-déplacer, double-cliquez ou cliquez <strong>1:1</strong> pour revenir au diagramme entier. Les
-boutons <strong>+</strong> et <strong>−</strong>, en haut à droite, font de même autour du centre ;
-sur une tablette, pincez à deux doigts. Zoomé, les cercles passent à 1 nœud puis à 0,5 nœud et les
-rayons à 5°. Le zoom est conservé quand la polaire, la plage de vent ou la comparaison changent :
-pratique pour examiner une zone, par exemple un creux, d'une polaire à l'autre.</li>
+<li>Une <strong>courbe par force de vent</strong>, du bleu clair (vent faible) au bleu foncé (vent fort) ; en
+thème sombre, l'ordre s'inverse. La force est écrite sur la courbe ; des courbes trop proches partagent une étiquette (« 14–16 »).</li>
+<li>Au départ, le diagramme s'arrête à <strong>20 nœuds de vent</strong>, pour que la partie utile soit lisible. <strong>Tout afficher</strong>, en bas à droite, montre les vents plus forts. Le tableau, les meilleurs angles et l'impression sont toujours complets.</li>
+<li>Les courbes passent par les angles du tableau. Entre deux angles, elles sont lissées sans jamais dépasser les
+valeurs voisines : aucune vitesse n'est inventée.</li>
+<li>Un <strong>trait fin</strong> signale les angles peu rentables : serrer davantage au près, ou abattre davantage
+au portant, y fait perdre du terrain. La limite est le meilleur angle (8.2).</li>
+<li>Un <strong>pointillé</strong> signale plus de 25° sans aucune mesure : la courbe y est une supposition.</li>
+<li><strong>Légende et courbes affichées</strong>, à déplier, limite le diagramme à une plage de vents.</li>
+<li><strong>Zoom</strong> : molette, boutons <strong>+</strong> et <strong>−</strong> ou pincement, jusqu'à ×30 ; glissez
+pour vous déplacer, double-cliquez ou cliquez sur <strong>Tout voir</strong> pour revenir. Le zoom est conservé quand
+vous changez de polaire.</li>
 </ul>
 
 <figure>
 <img src="img/zoom-fr.png" alt="Diagramme zoomé" style="width:78%">
-<figcaption>Zoom ×5 sur le près par vent faible à moyen, en comparaison avec CM50 (tirets) : cercles tous les nœuds, rayons tous les 5°.</figcaption>
+<figcaption>Zoom ×5 sur le près, en comparaison avec CM50 (tirets) : cercles tous les nœuds, rayons tous les 5°.</figcaption>
 </figure>
 
-<h2>8.1 Mode dynamique</h2>
+<h2>8.1 Quelle vitesse viser ?</h2>
 
-<p>Cochez <strong>Activer</strong> dans la carte <em>Mode dynamique</em> et saisissez une force
-de vent, même absente du tableau : la courbe correspondante est calculée par interpolation.</p>
+<p>Dans le panneau de droite, donnez la <strong>force</strong> et l'<strong>angle</strong> du vent réel, au curseur ou au
+clavier, ou cliquez sur une courbe. Une force absente du tableau est calculée entre ses voisines. Le panneau
+donne la vitesse que le bateau sait tenir, le gain vers le vent (ou sous le vent), le vent apparent correspondant,
+et les meilleurs angles de près et de portant. La <strong>courbe corail</strong> du diagramme correspond au vent choisi. Pendant un enregistrement en mer, le panneau suit le vent du moment, jusqu'à ce que vous en choisissiez un autre.</p>
+
+<p>En survolant une courbe avec la souris, vous lisez la vitesse à cet endroit.</p>
+
+<h2>8.2 Meilleurs angles</h2>
+
+<p>La vue <strong>Meilleurs angles</strong> donne, pour chaque force de vent, l'angle et la vitesse à tenir pour
+progresser le plus vite vers le vent ou sous le vent (le meilleur VMG). Ils sont calculés sur la courbe tracée.
+Un tiret indique une force de vent sans mesure au près, ou au portant. <strong>Non déterminé : mesuré à partir de 60°</strong> signifie que les mesures s'arrêtent avant le meilleur angle : la page ne le devine pas. La ligne du vent choisi est surlignée.</p>
 
 <figure>
-<img src="img/dyn-fr.png" alt="Mode dynamique">
-<figcaption>Mode dynamique : une seule courbe, interpolée pour la force de vent demandée.</figcaption>
+<img src="img/vmg-fr.png" alt="Meilleurs angles">
+<figcaption>Les meilleurs angles de près et de portant pour chaque force de vent.</figcaption>
 </figure>
 
-<p>En promenant la souris sur le diagramme, une ligne suit l'angle visé et affiche l'angle du
-vent réel, l'angle et la vitesse du vent apparent, la vitesse du bateau et le VMG. C'est la
-façon rapide de répondre à « à cet angle, dans ce vent, que devrais-je faire ? ».</p>
-
-<h2>8.2 Table VMG</h2>
-
-<p>L'onglet <strong>VMG</strong> donne, pour chaque force de vent, le meilleur angle de près et
-le meilleur angle de portant, avec la vitesse correspondante. Ils sont calculés sur la courbe
-tracée, pas seulement aux angles du tableau. Un tiret indique une force de vent sans mesure au
-près, ou au portant.</p>
-
-<p>Près de l'optimum, le VMG varie très peu : un ou deux degrés d'écart ne coûtent presque
-rien. Prenez l'angle comme un repère, la vitesse comme l'objectif.</p>
-
-<figure>
-<img src="img/vmg-fr.png" alt="Table VMG">
-<figcaption>Les angles optimaux de près et de portant, calculés pour chaque force de vent.</figcaption>
-</figure>
-
-<p>Ce sont les angles à viser pour gagner au vent ou sous le vent le plus vite possible. En
-pratique : au près, on serre jusqu'à l'angle indiqué ; au portant, on abat jusqu'à lui. Ces deux
-colonnes sont souvent le résultat le plus utile de tout le programme.</p>
+<p>Près du meilleur angle, le gain varie très peu : un ou deux degrés ne coûtent presque rien. Prenez l'angle
+comme un repère, la vitesse comme l'objectif.</p>
 
 <h2>8.3 Comparer deux polaires</h2>
 
-<p>Pour voir ce qu'une mise à jour a changé, ou l'écart entre la polaire théorique et la polaire
-mesurée, choisissez une autre polaire du bateau dans <strong>Comparer avec</strong> (carte
-<em>Bateau</em>, sous le choix de la polaire). Elle est tracée en <strong>tirets</strong>, avec
-les couleurs de force de vent de la polaire affichée : là où les deux sont identiques, les tirets
-se confondent avec le trait plein, et seules les différences ressortent.</p>
+<p><strong>Comparer avec</strong>, en haut de la page Polaire, superpose une autre polaire du bateau en <strong>tirets</strong>, pour le vent choisi ; les autres courbes s'estompent. <strong>Comparer par tous les vents</strong>, sous la légende, montre les tirets de chaque vent.</p>
 
 <figure>
 <img src="img/compare-fr.png" alt="Comparaison de deux polaires">
-<figcaption>La polaire « Portant » après une mise à jour, comparée à CM50, sa polaire de départ (en tirets) : les mesures sont plus lentes au près par vent faible.</figcaption>
+<figcaption>La polaire « Portant » complétée, comparée à CM50, sa polaire de départ (en tirets).</figcaption>
 </figure>
 
 <ul>
-<li>La polaire comparée est lue aux forces de vent de la polaire affichée, par interpolation si
-ses colonnes diffèrent. Elle n'est pas tracée au-delà de sa force de vent maximale.</li>
-<li>En mode dynamique, sa courbe est tracée en gris et sa vitesse est rappelée entre parenthèses
-dans la lecture.</li>
-<li>Dans l'onglet <strong>Données</strong>, l'écart s'affiche sous chaque case dès 0,05 nœud :
-en vert si la polaire affichée est plus rapide, en rouge si elle est plus lente. Le survol de
-l'écart donne la valeur de la polaire comparée.</li>
+<li>La polaire comparée est lue aux forces de vent de la polaire affichée, par interpolation si ses colonnes
+diffèrent. Elle n'est pas tracée au-delà de sa force de vent maximale.</li>
+<li>Dans <strong>Quelle vitesse viser ?</strong>, l'écart avec elle s'affiche sous la vitesse.</li>
+<li>Dans les <strong>Meilleurs angles</strong>, ses valeurs sont en petit sous les autres.</li>
+<li>Dans le <strong>Tableau</strong>, l'écart s'affiche sous chaque case dès 0,05 nœud : vert si la polaire affichée
+est plus rapide, rouge si elle est plus lente.</li>
 </ul>
 
 <figure>
-<img src="img/comparedata-fr.png" alt="Écarts dans l'onglet Données">
-<figcaption>Onglet Données pendant la comparaison : l'écart avec CM50 sous chaque case qui a changé.</figcaption>
+<img src="img/comparedata-fr.png" alt="Écarts dans le tableau">
+<figcaption>Le tableau pendant une comparaison : l'écart avec CM50 sous chaque case qui a changé.</figcaption>
 </figure>
 
-<div class="note">Seules les polaires du dossier du bateau peuvent être comparées. Une mise à jour
-réécrit le fichier : pour garder la polaire de départ (une polaire théorique, par exemple),
-laissez-en une copie dans le dossier, sous un autre nom, avant de mettre à jour.</div>
+<h1>9. Corriger une polaire et revenir en arrière</h1>
 
-<h1>9. Corriger et enregistrer les données</h1>
+<p>La vue <strong>Tableau</strong> de la page Polaire est modifiable : une ligne par angle, une colonne par force de
+vent. Cliquez dans une case et tapez la valeur (<code>5.8</code> ou <code>5,8</code>) ; Entrée et les flèches passent
+d'une ligne à l'autre. <strong>Enregistrer</strong>, dans la barre du bas, écrit le fichier.</p>
 
-<p>L'onglet <strong>Données</strong> affiche la polaire sous forme de tableau modifiable : une
-ligne par angle, une colonne par force de vent. Cliquez dans une case pour corriger une valeur
-(<code>5.8</code> ou <code>5,8</code>).</p>
+<figure>
+<img src="img/data-fr.png" alt="Vue Tableau">
+<figcaption>La vue Tableau, avec une modification à enregistrer.</figcaption>
+</figure>
 
-<ul>
-<li><strong>+ TWA</strong> ajoute un angle, <strong>+ TWS</strong> une force de vent.</li>
-<li>La croix en tête de ligne ou de colonne supprime l'angle ou la force.</li>
-<li><strong>Enregistrer</strong> écrit le fichier <code>.pol</code>.</li>
-</ul>
+<p><strong>Ajouter ou retirer des lignes et des colonnes</strong> ajoute un angle ou une force de vent, et affiche une croix en tête de
+chaque ligne et colonne pour la retirer.</p>
 
-<p>L'enregistrement est protégé : le fichier est d'abord écrit à côté, relu et vérifié, puis mis
-en place d'un seul coup. Une coupure de courant ou une polaire incohérente ne peut donc pas
-détruire le fichier existant.</p>
+<p>Si la polaire a changé entre-temps (enregistrement en mer, import, autre appareil), une confirmation est
+demandée avant de la remplacer.</p>
 
-<p>Si la polaire a changé sur le disque depuis son affichage (capture en direct, import, autre
-appareil), une confirmation est demandée avant de l'écraser. Annuler garde le fichier ; rechargez
-alors la page pour voir la nouvelle version.</p>
+<h2>9.1 Les vitesses plus basses que par vent plus faible</h2>
 
-<h2>9.1 Les creux</h2>
-
-<p>Les cases en <strong>orange</strong> sont des creux : plus basses qu'une case de vent plus faible
-de la même ligne, avant le maximum de la ligne. C'est presque toujours un manque de données, par
-exemple une case mise à jour alors que sa voisine ne l'a pas été. Le bouton <strong>Combler les
-creux</strong> les remplace par une interpolation entre les cases qui les encadrent (la méthode
-de la Junk Rig Association). Une baisse <em>après</em> le maximum de la ligne (brise forte, toile
-réduite) est un vrai comportement du bateau : elle est laissée telle quelle. Rien n'est enregistré
-sans <strong>Enregistrer</strong>.</p>
+<p>Les cases en <strong>orange</strong> sont plus basses qu'une case de vent plus faible de la même ligne, avant le
+maximum de la ligne. L'onglet Tableau en indique le nombre. Ce peut être une mesure isolée, la mer, les voiles ou le réglage : regardez avant de corriger. <strong>Lisser…</strong> montre chaque case avec la valeur proposée, intermédiaire entre ses voisines (la méthode de la Junk Rig Association) ; seules celles que vous cochez changent. Une baisse <em>après</em> le
+maximum (brise forte, toile réduite) est un vrai comportement du bateau : elle est laissée telle quelle. Rien
+n'est écrit sans <strong>Enregistrer</strong>.</p>
 
 <h2>9.2 Les cases vides</h2>
 
-<p>À l'écriture, une case vide entre deux cases connues est interpolée, et la ligne 0° (vent
-debout) est toujours écrite à zéro. Une case hors des mesures (angle ou vent jamais rencontré)
-reste à 0, car rien ne permet de l'estimer. Le logiciel de routage lit ce 0 comme « bateau
-arrêté » : si vous comptez naviguer dans ces conditions, complétez-la à la main, en recopiant
-par exemple la valeur voisine.</p>
+<p>À l'écriture, une case vide entre deux cases connues est interpolée, et la ligne 0° (vent debout) est toujours
+écrite à zéro. Une case hors des mesures reste vide (0 dans le fichier). Le logiciel de routage lit ce 0 comme
+« bateau arrêté » : si vous comptez naviguer dans ces conditions, complétez-la à la main, en recopiant par exemple
+la valeur voisine.</p>
+
+<h2>9.3 Revenir en arrière</h2>
+
+<p>Avant chaque changement (tableau, import, enregistrement en mer), Polar Doctor copie la polaire dans le
+sous-dossier <code>versions</code> du bateau. Juste après, <strong>Défaire</strong>, <strong>Annuler cet import</strong> ou <strong>Annuler cet enregistrement</strong> remet cette copie en place. Des jours plus tard, l'<strong>Accueil</strong> propose encore de défaire le dernier changement, y compris une polaire créée par un import.</p>
+
+<figure>
+<img src="img/versions-fr.png" alt="Versions précédentes" style="width:78%">
+<figcaption>Les versions précédentes d'une polaire.</figcaption>
+</figure>
+
+<p>Pour remonter plus loin : page <strong>Polaire</strong>, bouton <strong>Revenir en arrière</strong>. Rétablir une version garde aussi la version actuelle : on peut toujours revenir. Pendant un enregistrement en mer, terminez-le d'abord : ses mesures seraient ajoutées de nouveau à la version rétablie.</p>
+
+<div class="note">Ces copies ne sont jamais effacées automatiquement. Elles pèsent quelques kilo-octets ; vous
+pouvez vider le dossier <code>versions</code> à la main. Un enregistrement en mer ne fait qu'une copie, à son
+premier enregistrement sur disque.</div>
+
+<h2>9.4 Ajouter, télécharger, renommer ou retirer une polaire</h2>
+
+<p>Dans <strong>Autres actions</strong> :</p>
+<ul>
+<li><strong>Télécharger le fichier .pol</strong>, pour votre logiciel de routage ;</li>
+<li><strong>Ajouter une polaire .pol</strong> : celle du constructeur, d'un VPP ou d'un autre logiciel ;</li>
+<li><strong>Renommer cette polaire</strong> : son fichier et ses versions précédentes suivent ;</li>
+<li><strong>Retirer cette polaire</strong> : elle quitte la liste, et son fichier est rangé dans
+<code>versions</code>, d'où il peut revenir.</li>
+</ul>
 
 <h1>10. Imprimer et exporter en PDF</h1>
 
-<p>Le bouton d'impression, en haut à droite, lance l'impression du navigateur. Choisissez
-« Enregistrer au format PDF » comme imprimante pour obtenir un fichier. Seule la vue affichée
-est imprimée — diagramme, tableau ou table VMG — sans les cartes latérales.</p>
-
-<p>Pratique pour afficher la table VMG à la table à carte, ou pour emporter le diagramme
-imprimé en cas de panne électronique.</p>
+<p>Page <strong>Polaire</strong>, <strong>Autres actions</strong>, <strong>Imprimer ou créer un PDF</strong>. Depuis le
+diagramme, vous obtenez le diagramme suivi des meilleurs angles ; depuis le tableau, le tableau seul.
+L'impression se fait toujours sur fond clair. Choisissez « Enregistrer au format PDF » comme imprimante pour
+obtenir un fichier.</p>
 
 <h1>11. Aide, langue et thème</h1>
 
-<p>Le bouton <strong>?</strong> ouvre l'aide intégrée, qui reprend l'essentiel de ce manuel en
-quelques écrans.</p>
+<p>En bas à gauche, <strong>Aide</strong> ouvre l'aide intégrée à la rubrique de la page en cours. Elle fonctionne
+sans connexion internet.</p>
 
 <figure>
 <img src="img/help-fr.png" alt="Aide intégrée">
-<figcaption>L'aide intégrée, disponible hors connexion internet, en français et en anglais.</figcaption>
+<figcaption>L'aide intégrée, en français et en anglais.</figcaption>
 </figure>
 
-<p>Le bouton <strong>FR/EN</strong> change la langue de l'interface et de l'aide. Le bouton
-suivant bascule entre thème clair et thème sombre — le thème sombre préserve la vision nocturne
-à la table à carte. Les deux réglages sont mémorisés par le navigateur.</p>
+<p>Dessous, le bouton <strong>English</strong> change de langue, et <strong>Thème sombre</strong> préserve la vision
+nocturne à la table à carte.</p>
 
 <h1>12. Formats de fichiers</h1>
 
@@ -885,9 +862,9 @@ Pres = mains: GV, 1R, 2R ; heads: J1, J3 ; seas: *
 Portant = mains: GV, 1R ; heads: Code0 ; seas: *
 Croisiere = mains: * ; heads: * ; seas: * ; pct: 65</pre>
 
-<p>Le fichier est écrit par l'onglet Bateau, mais reste modifiable à la main. L'astérisque
+<p>Le fichier est écrit par la page Bateau, mais reste modifiable à la main. L'astérisque
 signifie « tout ». <code>pct</code> (de 50 à 95, facultatif) donne à une polaire son propre
-percentile ; sans lui, c'est celui de l'onglet Données. Sans section <code>[seastates]</code>, l'échelle Douglas est utilisée.
+percentile ; sans lui, c'est le réglage général. Sans section <code>[seastates]</code>, l'échelle Douglas est utilisée.
 <code>wind_height</code> (et, facultatif, <code>wind_shear</code>, l'exposant) active la correction
 du vent à 10 mètres.</p>
 
@@ -910,18 +887,19 @@ du vent à 10 mètres.</p>
 
 <table>
 <tr><th>Symptôme</th><th>Cause probable et remède</th></tr>
-<tr><td>Le compteur live reste à 0</td><td>Normal pendant la première minute. Au-delà : l'état (GV, voile d'avant, mer) ne correspond à aucune polaire, ou pas à celle affichée, ou un moteur est détecté. La carte Live l'indique. Réglez l'état, ou décochez tous les critères d'une polaire pour qu'elle accepte tout.</td></tr>
-<tr><td>« Aucune donnée reçue » ou « connexion perdue »</td><td>La source ne répond plus : passerelle éteinte, Wi-Fi coupé, adaptateur débranché. La capture reprend seule au retour de la source. Sinon, son adresse ou son nom de port a changé : <strong>Arrêter</strong>, corriger l'adresse, <strong>Démarrer</strong>.</td></tr>
-<tr><td>Le live ne démarre pas</td><td>Le message affiché sous la carte Live donne la cause : connexion refusée, port série absent, fichier VDR illisible.</td></tr>
+<tr><td>Rien n'est enregistré en mer</td><td>Lisez la phrase en haut de la page Enregistrer en mer : elle donne la cause. Le plus souvent, les voiles indiquées ne correspondent à aucune polaire prévue, ou le moteur est détecté.</td></tr>
+<tr><td>« Aucune donnée reçue » ou « Connexion perdue »</td><td>Passerelle éteinte, Wi-Fi coupé, adaptateur débranché. La reprise est automatique. Si l'adresse ou le port a changé : <strong>Terminer et enregistrer</strong>, puis <strong>Changer de source</strong>.</td></tr>
+<tr><td>L'enregistrement ne démarre pas</td><td>Le message donne la cause : connexion refusée, port série absent, fichier illisible.</td></tr>
 <tr><td><code>Permission denied</code> sur le port série</td><td>L'utilisateur du serveur n'est pas dans le groupe <code>dialout</code>.</td></tr>
 <tr><td>Le port série est occupé</td><td>Un autre programme tient déjà la passerelle. Lisez son flux réseau plutôt que le port.</td></tr>
-<tr><td>Capture en cours, mais aucun point</td><td>Le flux ne contient peut-être pas de vent <em>vrai</em>, ou pas de vitesse surface. Les deux sont indispensables. Vérifiez que l'instrument publie bien le vent vrai, et que le loch fonctionne.</td></tr>
+<tr><td>Des données arrivent, mais pas le vent réel et la vitesse</td><td>Les deux sont indispensables. Vérifiez que l'instrument publie bien le vent réel, et que le loch fonctionne.</td></tr>
+<tr><td>Un import ou un enregistrement a abîmé une polaire</td><td><strong>Revenir en arrière</strong>, sur l'Accueil ou dans la page Polaire (9.3).</td></tr>
 <tr><td>Le serveur refuse de démarrer sur le réseau</td><td>Aucun mot de passe n'est défini : renseignez <code>WEB_AUTH</code>.</td></tr>
 <tr><td>Mot de passe oublié</td><td>Changez-le dans le fichier de réglages et redémarrez. Tous les appareils devront se reconnecter.</td></tr>
 <tr><td>Déconnecter tous les appareils</td><td>Supprimez le fichier <code>web_secret</code> et redémarrez le serveur.</td></tr>
-<tr><td>Cases vides dans la polaire</td><td>Moins de 5 minutes de navigation tenue dans la case, ou conditions jamais rencontrées. Naviguez davantage, réduisez la durée minimale, ou complétez à la main dans l'onglet Données.</td></tr>
-<tr><td>Cases en orange</td><td>Des creux : voir 9.1, bouton Combler les creux.</td></tr>
-<tr><td>Polaire bien trop optimiste</td><td>Du moteur a été compté : vérifiez que le régime moteur arrive par le réseau, utilisez le bouton Moteur, annotez vos VDR, ou abaissez le percentile.</td></tr>
+<tr><td>Cases vides dans la polaire</td><td>Moins de 5 minutes de navigation tenue dans la case, ou conditions jamais rencontrées. Naviguez davantage, réduisez la durée minimale, ou complétez à la main dans le Tableau.</td></tr>
+<tr><td>Cases en orange</td><td>Des vitesses plus basses que par vent plus faible : voir 9.1.</td></tr>
+<tr><td>Polaire bien trop optimiste</td><td>Du moteur a été compté : vérifiez que le régime moteur arrive par le réseau, cochez « Le moteur tourne », annotez vos VDR, ou abaissez le percentile.</td></tr>
 <tr><td>Bâbord et tribord diffèrent</td><td>Voir 6.5 : vérifiez l'étalonnage de l'angle du vent (upwash) et la position du loch.</td></tr>
 <tr><td>Page inaccessible depuis le réseau</td><td>Le serveur écoute sur <code>127.0.0.1</code> : mettez <code>BIND=0.0.0.0</code>. Vérifiez aussi le pare-feu.</td></tr>
 </table>

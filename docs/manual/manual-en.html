@@ -53,8 +53,8 @@ software.</li>
 </ol>
 
 <figure>
-<img src="img/diagram-en.png" alt="Main window">
-<figcaption>The main window: polar diagram, boat selector, wind range, Live card and legend.</figcaption>
+<img src="img/diagram-en.png" alt="Main page">
+<figcaption>The Polar page: the diagram, and the speed to aim for in a given wind.</figcaption>
 </figure>
 
 <h1>2. Installation</h1>
@@ -218,7 +218,7 @@ refuses to start.</p>
 
 <p>After signing in, a cookie is stored on the device (valid one year, not readable by scripts,
 not sent to other sites), so the password is not asked again on every visit. Changing the
-password signs every device out. The sign-out button is at the top right of the interface.</p>
+password signs every device out. <strong>Sign out</strong> is at the bottom left of the interface.</p>
 
 <div class="note">For scripts, plain HTTP authentication still works:
 <code>curl -u me:MyPassword http://boat:8081/api/polar</code>.</div>
@@ -233,79 +233,90 @@ password signs every device out. The sign-out button is at the top right of the 
 <tr><td><code>recent_boats</code></td><td>next to <code>web.conf</code></td><td>the last eight boats opened</td></tr>
 <tr><td><code>boat.cfg</code></td><td>boat folder</td><td>inventory and polar definitions</td></tr>
 <tr><td><code>*.pol</code></td><td>boat folder</td><td>the polars themselves</td></tr>
+<tr><td><code>versions/</code></td><td>boat folder</td><td>previous versions of the polars (see 9.3)</td></tr>
 </table>
 
 <h1>4. Getting started</h1>
 
-<p>For Polar Doctor a <strong>boat</strong> is simply a <strong>folder</strong> holding a
-<code>boat.cfg</code> configuration file and one or more <code>.pol</code> polars. Nothing else
-is needed, and the folder can be copied or backed up like any other.</p>
+<p>For Polar Doctor a <strong>boat</strong> is simply a <strong>folder</strong> on the boat computer, holding its settings
+(<code>boat.cfg</code>) and one or more polars (<code>.pol</code>). It can be copied or backed up like any other
+folder.</p>
 
-<h2>4.1 Creating a boat</h2>
+<h2>4.1 The home page</h2>
 
-<p>In the <strong>Boat</strong> card, top right:</p>
-<ol>
-<li>type the path of the folder to create — for instance
-<code>/home/sailor/Boats/Fair Wind</code> or <code>C:\Boats\Fair Wind</code>;</li>
-<li>type the boat's name in the <em>Name</em> field;</li>
-<li>click <strong>New</strong>.</li>
-</ol>
-<p>The folder is created, with a default <code>boat.cfg</code> and an empty polar, and the boat
-is opened straight away. If the folder already holds a configuration, it is simply opened: its
-inventory and polars are not overwritten.</p>
-
-<h2>4.2 Opening an existing boat</h2>
-
-<p>Type its folder and click <strong>Open</strong>, or pick it from the <strong>Recent</strong>
-list, which keeps the last eight. The boat you open is also the one the server will reopen next
-time it starts — handy for a service that restarts with the boat.</p>
-
-<p>A single <code>.pol</code> file can also be opened without a boat folder:
-<code>./polar_doctor_web polar.pol</code>. Boat-related features (inventory, multiple polars,
-live routing) are then unavailable.</p>
-
-<h2>4.3 The screen at a glance</h2>
-
+<p><strong>Home</strong> starts from what you want to do:</p>
 <ul>
-<li>Top: the name of the open file, the four tabs (<strong>Diagram</strong>,
-<strong>Data</strong>, <strong>VMG</strong>, <strong>Boat</strong>), and on the right the
-<strong>?</strong> (help), print, <strong>FR/EN</strong> and light/dark buttons.</li>
-<li>Left: the main view, depending on the selected tab.</li>
-<li>Right: the <strong>Boat</strong>, <strong>TWS range</strong>, <strong>Dynamic mode</strong>,
-<strong>Live</strong> and <strong>Legend</strong> cards.</li>
+<li><strong>Know what speed to aim for</strong>: the Polar page (chapter 8);</li>
+<li><strong>Record while I sail</strong>: the Record at sea page (chapter 7);</li>
+<li><strong>Add a past passage</strong>: the Import page (chapter 6);</li>
+<li><strong>Use the polar in another program</strong>: downloads the <code>.pol</code> file being shown.</li>
 </ul>
 
-<p>Language and theme are remembered by each browser separately: the cockpit tablet can be in
-dark theme while the chart-table PC stays light.</p>
+<figure>
+<img src="img/home-en.png" alt="Home page">
+<figcaption>Home: what you can do, the speed to aim for and the last change.</figcaption>
+</figure>
 
-<p>On a tablet or phone, <strong>Add to Home Screen</strong> (Safari's share menu, Chrome's ⋮
-menu) creates a shortcut with the Polar Doctor icon that opens full screen, without the address
-bar. It may ask you to log in once more.</p>
+<p>On the right, the <strong>speed to aim for</strong> in the last wind you looked at or, during a recording, in the current wind. Below it, the <strong>last change</strong> to your polars, which <strong>Go back</strong> undoes, even days later. Above the tasks, Home points out what is urgent: unsaved changes, a recording to check. Until the boat is ready, it shows the <strong>Getting started</strong>
+steps.</p>
+
+<h2>4.2 Creating a boat</h2>
+
+<ol>
+<li><strong>Boat</strong> page (or the first step on Home), <strong>Create a boat</strong> button.</li>
+<li>Type its name. The folder is suggested from the name; you can change it, for instance to
+<code>/home/sailor/Boats/Fair Wind</code> or <code>C:\Boats\Fair Wind</code>.</li>
+<li>Click <strong>Create</strong>.</li>
+</ol>
+<p>If the folder already holds a boat, it is simply opened: its settings and polars are not overwritten.</p>
+<p>Already have a polar, from the builder or another program? <strong>Bring in an existing polar</strong>, on Home, adds
+it to the boat (see 9.4).</p>
+
+<h2>4.3 Opening another boat</h2>
+
+<p><strong>Change</strong>, next to the boat's name at the top, leads to the Boat page. Recent boats are listed there (the
+last eight); <strong>Open another folder</strong> asks for a path. The boat you open is also the one the server will
+reopen next time it starts.</p>
+
+<p>A single <code>.pol</code> file can also be opened without a boat folder:
+<code>./polar_doctor_web polar.pol</code>. Boat-related features are then unavailable.</p>
+
+<h2>4.4 Finding your way</h2>
+
+<ul>
+<li><strong>On the left</strong>: the five pages, then help, language and theme. A red dot next to <em>Record at sea</em>
+means a recording is running; "edited" marks unsaved changes.</li>
+<li><strong>At the top of every page</strong>: the open boat and the <strong>polar shown</strong>, followed by its sails and the speed kept ("achievable speed (P90)", "ordinary cruising (P65)").</li>
+<li><strong>At the bottom</strong>: when you change the table or the boat settings, a bar offers <strong>Save</strong> or
+<strong>Discard changes</strong>.</li>
+<li><strong>?</strong> next to a term gives its definition.</li>
+</ul>
+
+<p>Language and theme are remembered by each device. On a tablet or phone, <strong>Add to Home Screen</strong> (Safari's
+share menu, Chrome's ⋮ menu) creates a shortcut that opens full screen.</p>
 
 <h1>5. Describing the boat</h1>
 
-<p>The <strong>Boat</strong> tab describes the sail inventory and the polars you want to keep.
-This is what lets the program file every measurement into the right polar during a live
-capture.</p>
+<p>The <strong>Boat</strong> page describes the sails and the polars you want to keep. It is optional: with a single
+polar, go straight to chapter 6 or 7.</p>
 
 <figure>
-<img src="img/boat-en.png" alt="Boat tab">
-<figcaption>The Boat tab: name, inventory (mainsail, headsails, sea states), engine keywords, anemometer and polars.</figcaption>
+<img src="img/boat-en.png" alt="Boat page">
+<figcaption>The Boat page: the open boat, its sails and sea states, then the planned polars.</figcaption>
 </figure>
 
-<h2>5.1 Inventory</h2>
+<h2>5.1 Sails and sea states</h2>
 
 <ul>
-<li><strong>Main</strong>: mainsail states, one per line — for instance <code>Full</code>,
-<code>R1</code>, <code>R2</code>, <code>R3</code>.</li>
-<li><strong>Headsail</strong>: the headsails — <code>J1</code>, <code>J3</code>,
-<code>Code0</code>, <code>Spi</code>…</li>
-<li><strong>Sea</strong>: sea states. The Douglas scale is used by default.</li>
-<li><strong>Engine</strong>: the two keywords looked for in the comments of a VDR database. One
-means the propeller is engaged (those points are dropped), the other means the engine is running
-in neutral to charge the batteries (those points are kept, because the boat is still sailing).</li>
-<li><strong>Anemometer</strong>: its height above the water. See below.</li>
+<li><strong>Mainsail</strong>: its states, for instance <code>Full</code>, <code>R1</code>, <code>R2</code>.</li>
+<li><strong>Headsail</strong>: <code>J1</code>, <code>J3</code>, <code>Code0</code>, <code>Spi</code>…</li>
+<li><strong>Sea state</strong>: the Douglas scale by default, with French names.</li>
 </ul>
+<p>Type a name then <strong>Add</strong>; the cross removes it.</p>
+
+<p><strong>Instruments (advanced settings)</strong> holds the wind sensor height (5.2) and the two keywords looked for in
+qtVlm comments: one means the propeller is engaged (measurements are dropped), the other that the engine runs in
+neutral to charge the batteries (they are kept).</p>
 
 <h2>5.2 Wind brought down to 10 metres</h2>
 
@@ -314,7 +325,7 @@ in GRIB weather files are given <strong>at 10 metres</strong>. A polar learned w
 therefore shifted: the router, which reads the polar with the 10-metre GRIB wind, underestimates
 the boat's speed.</p>
 
-<p>When the anemometer height is entered (<strong>Anemometer</strong> card), the measured wind is
+<p>When the anemometer height is entered (<strong>Boat</strong> page, <em>Instruments (advanced settings)</em>), the measured wind is
 brought down to 10 metres with the Expedition formula:</p>
 <pre>V(10 m) = V(measured) × (10 / h) ^ a</pre>
 <p>where <em>h</em> is the anemometer height in metres and <em>a</em> an exponent, 0.11 by default
@@ -325,64 +336,49 @@ brought down to 10 metres with the Expedition formula:</p>
 updated with it would mix two wind references: create it again. Leave the height at 0 if your
 instruments already output 10-metre wind (some do, such as Sailmon): it would be corrected twice.</div>
 
-<h2>5.3 Polars and criteria</h2>
+<h2>5.3 Planned polars</h2>
 
-<p>Each polar has a name — which is also its file name, <code>Upwind.pol</code>,
-<code>Downwind.pol</code> — and <strong>criteria</strong> as checkboxes: which mainsails, which
-headsails and which sea states it covers.</p>
+<p><strong>Plan a polar</strong> adds a card. Its name is also its file name (<code>Upwind.pol</code>). Tick the sails and
+sea states it covers; a sentence sums up what it will receive.</p>
 
-<div class="note"><strong>Checking nothing means "everything".</strong> A polar with no criterion
-ticked accepts every condition. That is the right setting if you keep a single polar for the
-boat.</div>
-
-<p>A criterion written in <code>boat.cfg</code> but missing from the inventory is shown in
-orange: either add it to the inventory, or untick it to remove it.</p>
-
-<p>Each polar also has a <strong>Percentile</strong> setting (see 6.3). By default it follows the
-Data tab one. A <strong>typical</strong> polar is made by giving it <strong>P65</strong>: with the
-same criteria as a P90 polar, it learns alongside it, in live capture as well as on an
-<strong>Update</strong> import, each at its own percentile.</p>
+<div class="note"><strong>Ticking nothing means "everything".</strong> That is the right setting if you keep a single
+polar for the boat.</div>
 
 <figure>
-<img src="img/polars-en.png" alt="Typical polar">
-<figcaption>A "Croisiere" polar with no criterion ticked, at P65: it receives every point, like the other polars.</figcaption>
+<img src="img/polars-en.png" alt="Typical polar" style="width:80%">
+<figcaption>A "Croisiere" (cruising) polar with nothing ticked, at P65: it receives every measurement.</figcaption>
 </figure>
-
-<p><strong>Save</strong> rewrites <code>boat.cfg</code>. The file is read back and checked first:
-if it is inconsistent, the old one is kept. Two polars cannot share a name, which is also their
-file name. Comments you may have added by hand to
-<code>boat.cfg</code> are lost when saving from the interface.</p>
-
-<h1>6. Building a polar from files</h1>
-
-<p><strong>Data</strong> tab, <strong>Import files</strong> box. Files can come from two places,
-and both can be combined in one import:</p>
 
 <ul>
-<li><strong>From the device showing the page</strong>: <strong>Choose files…</strong> opens that
-device's file picker (computer, tablet, phone, on board or remote); several files can be chosen
-at once, or dragged and dropped onto the box. The list and total size are shown,
-<strong>✕</strong> clears it. The files are uploaded to the server when you click
-<strong>Create</strong> or <strong>Update</strong>, with upload progress, then deleted from the
-server once read. Limit: 1 GiB per file.</li>
-<li><strong>From the server</strong>: one path per line in the text box, no upload. This is the
-fastest for large logs already on the on-board computer.</li>
+<li>A term missing from the inventory is shown in orange: add it to the inventory, or untick it.</li>
+<li><strong>Speed kept</strong>: the general setting by default. Choosing <strong>P65</strong> gives a
+<strong>typical</strong> polar that fills up alongside a P90 one (see 6.3).</li>
+<li>Renaming a polar also renames its file and its previous versions. This is not possible during a recording at sea. A polar that is not planned is renamed from the Polar page, <strong>More actions</strong>.</li>
 </ul>
 
-<p>A qtVlm VDR database being recorded keeps its last minutes in a <code>-wal</code> file next to
-the <code>.db</code>: uploaded alone while qtVlm runs, it may not contain them. Close qtVlm first,
-or read it through its path on the server.</p>
+<p><strong>Save</strong> rewrites <code>boat.cfg</code> after checking it. Comments added to that file by hand are
+lost.</p>
 
-<p>In typed paths, <code>~/</code> stands for the home folder of the account running the server, for instance
-<code>~/.qtVlm/vdrs/vdr.db</code>. A path copied from a file manager works too, even in quotes or
-as a <code>file:///…</code> URI. A missing or unreadable file is reported in the import message;
-if none could be read, nothing is written. The same applies to a boat folder (Open, New) and to a
-VDR live source.</p>
+<h1>6. Importing a past passage</h1>
+
+<p>The <strong>Import</strong> page asks two questions: which files, and where the measurements should go.</p>
 
 <figure>
-<img src="img/data-en.png" alt="Data tab" style="width:82%">
-<figcaption>The Data tab: file import, percentile selector, and the editable polar table.</figcaption>
+<img src="img/import-en.png" alt="Import page" style="width:86%">
+<figcaption>The Import page: the files, then where the measurements go.</figcaption>
 </figure>
+
+<p><strong>Which files?</strong> <strong>Choose files</strong> opens the file picker of the device you are using; you can
+also drop them on the box. They are uploaded to the boat computer, then deleted from it once read. Your originals do
+not change. Limit: 1 GiB per file.</p>
+
+<p><strong>The file is already on the boat computer</strong>: unfold that line and type one path per line. This is the
+fastest for large logs. <code>~/</code> stands for the home folder of the account running the server, for instance
+<code>~/.qtVlm/vdrs/vdr.db</code>. A path copied from a file manager works, even in quotes or as a
+<code>file:///…</code> URI.</p>
+
+<p>A qtVlm database being recorded keeps its last minutes in a <code>-wal</code> file next to the <code>.db</code>. Close
+qtVlm before uploading the file, or read it through its path on the boat computer.</p>
 
 <h2>6.1 Accepted formats</h2>
 
@@ -402,37 +398,31 @@ wind, speed, and possibly engine revolutions and comments.</li>
 port — cannot be imported here: file import expects text. To record a passage for later import,
 write NMEA 0183 or YDRAW, or let qtVlm keep its VDR.</div>
 
-<h2>6.2 Create or update</h2>
+<h2>6.2 Where the measurements go</h2>
 
 <ul>
-<li><strong>Create</strong> builds a brand-new polar from the listed files only. It is saved
-under a timestamped name in the boat folder.</li>
-<li><strong>Update</strong> starts from the currently selected polar as it is: its grid (25 or
-35-knot columns, 52° rows…), its values and its deliberate zeros (storm column) are kept wherever
-there are not enough new measurements. Newly measured cells can go <strong>up or down</strong>:
-this is what gradually brings a theoretical polar back to the reality of the boat.</li>
+<li><strong>To the boat's polars, by sails</strong>: each measurement goes to every planned polar (5.3) that accepts the
+sails and sea of the moment. <strong>Which sails were you using?</strong> has two answers: <em>Noted in the qtVlm comments</em>, which must contain the inventory names (for instance "Main + J1"); or <em>The same all the way</em>, which you then set. An NMEA or YDRAW log has no comments: with the first answer it only feeds polars where nothing is ticked. If the sails changed on the way, prefer a new polar.</li>
+<li><strong>To a single polar</strong>: all measurements go to the one you choose, whatever the sails.</li>
+<li><strong>To a new polar</strong>: you name it. Handy to keep a passage apart and compare it.</li>
 </ul>
 
-<p>If the selected polar is one of the polars defined in the Boat tab (5.3),
-<strong>Update</strong> feeds <strong>every</strong> polar whose criteria match, like live
-capture: each starts from its own file, is computed at its own percentile and is rewritten
-(created if it did not exist). The sail and sea state is read from the comments of the VDR
-database, which must contain the inventory names (for instance "Main + J1"); an NMEA or YDRAW log
-has no comments and only feeds the polars without criteria. The import message lists every
-updated polar. A polar that is not one of the boat's definitions (a theoretical polar, a
-timestamped import) is updated on its own.</p>
+<p>A completed polar keeps its grid (25 or 35-knot columns, 52° rows…), its values and its deliberate zeros wherever
+there are not enough new measurements. Measured cells can go <strong>up or down</strong>: that is how a theoretical polar
+gets closer to your boat. An existing cell keeps its value until 5 minutes of new measurements; if those are worse, it
+comes down gradually, between about 8 and 19 minutes. One bad day does not wreck an established polar.</p>
 
-<p>An existing cell keeps its value until the new measurements reach the minimum time (5 minutes).
-Then, if the measurements are better, the cell rises; if they are worse, it comes down gradually,
-between about 8 and 19 minutes of steady sailing: one bad day does not wreck an established
-polar.</p>
+<figure>
+<img src="img/result-en.png" alt="Import result" style="width:86%">
+<figcaption>The result of an import, polar by polar. "Undo this import" puts the polars back as they were.</figcaption>
+</figure>
 
-<p>After the import, a message sums up the cells: <strong>measured</strong>, <strong>kept</strong>
-from the existing polar, <strong>interpolated</strong> (a hole between two known cells) and
-<strong>empty</strong> (outside the measurements: nothing is invented there). It also compares the
-two tacks (see 6.5).</p>
+<p>The result gives, for each polar, how many cells were worked out from these measurements, left unchanged,
+estimated between their neighbours, or are still empty: outside the measurements, nothing is invented. <strong>Details</strong> gives the speed kept for each one and the comparison between port and starboard. <strong>Undo this import</strong> puts every polar back as it was (see 9.3).</p>
 
-<h2>6.3 The percentile</h2>
+<h2>6.3 How speeds are worked out</h2>
+
+<p>The settings described here are at the bottom of the <strong>Boat</strong> page, under <em>How polars are worked out</em>. They also apply to recording at sea, and are kept after a restart.</p>
 
 <h3>Sustained speed</h3>
 
@@ -453,15 +443,13 @@ per minute, or an NMEA log without time, is processed as before, measurement by 
 <h3>Minimum time per cell</h3>
 
 <p>A cell is published only after <strong>5 minutes</strong> of steady sailing in those conditions.
-The <strong>Min. time per cell</strong> setting in the Data tab offers 1, 2, 5 or 10 minutes:
+The <strong>Minimum time per cell</strong> setting offers 1, 2, 5 or 10 minutes:
 shorter gives a fuller but less reliable polar.</p>
 
-<h3>The percentile</h3>
+<h3>Speed kept (percentile)</h3>
 
 <p>Each cell of the table (5° of angle × 2 knots of wind) collects many points. To keep a single
-figure, Polar Doctor takes a <strong>high percentile</strong>, P90 by default, adjustable from P50
-to P95 in the Data tab, weighted by the time each point stands for. This setting and the
-minimum time per cell are kept when the server restarts.</p>
+figure, Polar Doctor takes a <strong>high percentile</strong>, P90 by default, adjustable from P50 to P95, weighted by the time each point stands for. </p>
 
 <ul>
 <li>The <em>average</em> would be dragged down by manoeuvres, mishandled gusts or a hesitant
@@ -481,11 +469,8 @@ autopilot, conservative sail plan, crew asleep. A <strong>typical</strong> polar
 <strong>P65</strong> — the speed exceeded a third of the time, the default of AvNav's Polar
 Recorder — gives routing times closer to reality.</p>
 
-<p>Rather than changing the global setting, give the percentile to a polar in the Boat tab (see
-5.3): a P65 "Cruising" polar with the same criteria as your P90 polar learns with it, live or on import,
-and each is saved to its own file. When such a polar is selected, the Data tab percentile
-selector is greyed out: <strong>Update</strong> uses the polar's own percentile, and the import
-message shows it.</p>
+<p>Rather than changing the global setting, give the percentile to a polar in the Boat page (see 5.3): a P65 "Cruising" polar with the same criteria as your P90 polar learns with it, live or on import,
+and each is saved to its own file. A polar's own setting always wins over the general one.</p>
 
 <h2>6.4 What is discarded automatically</h2>
 
@@ -517,28 +502,29 @@ median difference, number of cells more than half a knot apart, worst cell.</p>
 calibration error (upwash) or an off-centre log; it may also come from different current or sea
 state on each tack. It is an indicator, not a correction.</p>
 
-<h1>7. Live capture</h1>
+<h1>7. Recording at sea</h1>
 
-<p>The <strong>Live</strong> card builds the polar while you sail. Choose a source, an address,
-then click <strong>Start</strong>.</p>
+<p>The <strong>Record at sea</strong> page completes your polars while you sail. Choose where the data comes from, set your
+sails, then <strong>Start recording</strong>.</p>
 
 <figure>
-<img src="img/live-en.png" alt="Live capture">
-<figcaption>Capture running: scatter of points, current point in red, the polar being built, and the counter at the bottom of the Live card.</figcaption>
+<img src="img/live-en.png" alt="Recording at sea">
+<figcaption>Recording: the status in one sentence, your speed and the one to aim for, sails in use. The coral curve is the speed to aim for, the dot is yours.</figcaption>
 </figure>
 
-<h2>7.1 Sources</h2>
+<h2>7.1 Where the data comes from</h2>
+
+<p>The last source used is offered; <strong>Change source</strong> shows the others.</p>
 
 <table>
-<tr><th>Source</th><th>Address to type</th><th>Use</th></tr>
-<tr><td><strong>UDP (0183 / N2K)</strong></td><td>a port number, e.g. <code>10110</code></td><td>listens to frames broadcast on the boat network</td></tr>
-<tr><td><strong>TCP (0183 / N2K)</strong></td><td><code>host:port</code>, e.g. <code>nav.local:2700</code></td><td>connects to a multiplexer or a gateway</td></tr>
-<tr><td><strong>qtVlm VDR</strong></td><td>path to <code>vdr.db</code></td><td>follows the file qtVlm is writing</td></tr>
-<tr><td><strong>Actisense NGX-1 (serial)</strong></td><td><code>/dev/ttyUSB0</code>, <code>COM3</code>, optionally followed by <code>@230400</code></td><td>reads a USB NMEA 2000 gateway directly</td></tr>
+<tr><th>Source</th><th>To type</th><th>Use</th></tr>
+<tr><td><strong>Boat network, listening</strong> (UDP)</td><td>a port number, e.g. <code>10110</code></td><td>the instruments broadcast on the boat network</td></tr>
+<tr><td><strong>Boat network, connecting</strong> (TCP)</td><td>address and port, e.g. <code>192.168.1.10:10110</code></td><td>connects to a gateway or a multiplexer</td></tr>
+<tr><td><strong>qtVlm, on the boat computer</strong></td><td>path to <code>vdr.db</code></td><td>follows the file qtVlm is writing</td></tr>
+<tr><td><strong>NMEA 2000 USB gateway</strong></td><td><code>/dev/ttyUSB0</code>, <code>COM3</code>, optionally followed by <code>@230400</code></td><td>reads an Actisense NGX-1 or NGT-1 directly</td></tr>
 </table>
 
-<p>Over UDP and TCP the format is detected line by line: NMEA 0183 and NMEA 2000 (YDRAW) may
-even be mixed in the same stream.</p>
+<p>Over the network, NMEA 0183 and NMEA 2000 (YDRAW) are recognised line by line and may be mixed.</p>
 
 <h3>About NMEA 2000</h3>
 <p>Polar Doctor does not attach to the CAN bus itself. It needs either:</p>
@@ -561,215 +547,205 @@ stream that program publishes instead.</div>
 not change between plug-ins. It is also what lets the capture resume by itself when the adapter is
 plugged back in (see 7.4).</p>
 
-<h2>7.2 Boat state</h2>
+<h2>7.2 Which sails, what sea</h2>
 
-<p>Below the Live buttons, three lists give the <strong>mainsail</strong>, the
-<strong>headsail</strong> and the <strong>sea state</strong>. Every measurement is filed into
-<strong>all</strong> the polars whose criteria match that state. Change those lists at each
-manoeuvre: the capture carries on and the following points go to the right polar.</p>
+<p>Click the current <strong>mainsail</strong>, <strong>headsail</strong> and <strong>sea state</strong>, and update them at
+every sail change. The "<strong>Measurements go to</strong>" line immediately names the polars concerned. Changing
+sails drops the minute in progress.</p>
 
-<p>The current point (in red) follows the instruments live. The polar receives one sustained point
-every 10 seconds (the average of the last minute): the first one therefore comes after a minute,
-and the card says so ("first point after one steady minute"). Changing the boat state drops the
-minute in progress.</p>
+<p>After the boat computer restarts, the sails must be set again: outdated sails would spoil another polar. The source
+and the engine setting are kept.</p>
 
-<div class="warn"><strong>If the counter stays at 0</strong> after the first minute, the chosen state
-usually matches no polar — or only polars other than the one displayed. The Live card then says so
-explicitly. Remember that the counter and the scatter only show the <strong>displayed</strong>
-polar.</div>
+<h2>7.3 Following the recording</h2>
 
-<p>After a server restart the boat state must be set again ("main / headsail / sea to be set"): an
-outdated sail plan would spoil another polar. The source, its address and the Engine button are
-kept; all that remains is to click <strong>Start</strong>.</p>
+<p>At the top, one sentence says whether all is well and, if not, what to do:</p>
+<table>
+<tr><th>Message</th><th>Meaning</th></tr>
+<tr><td>Data is coming in</td><td>the first measurement counts after one steady minute, then one every 10 seconds</td></tr>
+<tr><td>All is well</td><td>how many measurements were added, and when they were last saved</td></tr>
+<tr><td>Set your sails</td><td>without them, some polars get nothing</td></tr>
+<tr><td>Nothing is recorded with these sails</td><td>no planned polar matches: change the sails, or plan a polar (5.3)</td></tr>
+<tr><td>No data received, connection lost</td><td>see 7.5; recovery is automatic</td></tr>
+<tr><td>Paused: engine running</td><td>see 7.4</td></tr>
+</table>
 
-<p>When a cell has 5 minutes of data on each tack and the two tacks differ by more than 0.3 knot
-(median), the Live card says so (see 6.5).</p>
+<p>Below, in large figures: <strong>You</strong>, your speed, and <strong>Aim for</strong>, the speed the polar gives in the current wind. The polar used is always named: the one shown if it receives the measurements, otherwise another that does. The <strong>percentage</strong> compares your average over the last minute with the polar, itself made of such averages; it starts again after a tack or a sail change. If the wind sensor height is set (5.2), the wind is given at 10 m, with the measured value next to it.</p>
 
-<h2>7.3 The Engine button</h2>
+<p>When a cell has 5 minutes of data on each tack and the two tacks clearly differ (0.3 knot median, or a third of the cells above 0.5 knot), the page says so (see 6.5).</p>
 
-<p>If engine speed comes over the network (<code>RPM</code> sentence in NMEA 0183, PGN 127488 in
-NMEA 2000), this is automatic: above 100 rpm the card shows "engine detected" with the engine
-speed, and points are ignored. If the gearbox reports neutral (PGN 127493), the engine is charging
-the batteries and points are kept. Up to four engines are tracked (catamaran); propeller-shaft
-speed is ignored, since a freewheeling propeller also turns under sail.</p>
+<h2>7.4 The engine</h2>
 
-<p>Without that information, click <strong>Engine</strong> when you engage the propeller: capture
-carries on but points are no longer recorded. Click again when you stop. Without this, a few hours
-of motoring are enough to inflate the light-wind part of the polar. While the button is on, the card
-shows "points ignored"; it stays on after a restart, so remember to release it when you set off
-again.</p>
+<p>If engine speed comes over the network (<code>RPM</code> sentence in NMEA 0183, PGN 127488 in NMEA 2000), the pause
+is automatic above 100 rpm. If the gearbox reports neutral (PGN 127493), the engine is charging the batteries and
+measurements are kept. Up to four engines are tracked; propeller-shaft speed is ignored, since a freewheeling propeller
+also turns under sail.</p>
 
-<h2>7.4 Stopping and saving</h2>
+<p>Otherwise, tick <strong>Engine running</strong>, at the bottom of the page, when you engage the propeller, and untick it when you stop. Without this,
+a few hours of motoring are enough to inflate the light-wind part of the polar. The box stays ticked after a
+restart.</p>
 
-<p><strong>Stop</strong> aggregates the measurements and writes the files:</p>
+<h2>7.5 Finishing, dropouts and automatic saving</h2>
+
+<p><strong>Finish and save</strong> completes every polar that received measurements (see 6.2). A boat without planned polars
+gets a new, dated one. The page then names the polars that changed and offers <strong>Undo this recording</strong>.</p>
+
 <ul>
-<li>with a boat and its polars: every polar that received points is updated in place, starting
-from its existing content (see 6.2: its grid and values are kept while new data are
-insufficient);</li>
-<li>without a boat: a timestamped <code>live_YYYYMMDD_HHMMSS.pol</code> file is created.</li>
+<li>Polars are also written <strong>every 10 minutes</strong>. A power cut only loses the last minutes, and the measurements
+of cells that have not reached the minimum time.</li>
+<li>You can <strong>close the page</strong>: the recording goes on on the boat computer.</li>
+<li>If the source drops (gateway stopped or silent for more than 30 seconds, adapter unplugged), the measurements already
+taken are written and the connection is restored by itself. The adapter must come back under the same port name.</li>
+<li>If writing fails (disk full), the measurements are kept and written at the next attempt.</li>
+<li>A table correction or an import made during the recording is kept, except in the cells the recording itself
+measures.</li>
 </ul>
-<p>The names of the files written appear under the Live card. If writing fails
-(disk full, drive unplugged), the measurements are kept and <strong>Start</strong> tries to write
-them again before starting over.</p>
-<p>If the source drops (TCP gateway stopped or silent for more than 30 seconds, serial adapter
-unplugged), what was captured is saved, the capture <strong>stays on</strong> and the connection is
-restored by itself; the Live card shows "connection lost, reconnecting automatically". The serial
-adapter must come back under the same port name.</p>
-<p>During the capture, the same files are also written <strong>every 10 minutes</strong> when there
-are new measurements: the Live card shows 💾 and the time of the last save. A power cut therefore
-only loses the last minutes, plus the measurements of cells that have not reached the minimum
-duration yet (see 6.2). A correction saved in the Data tab or an import made during the capture is
-kept, except in the cells that the capture itself measures.</p>
 
-<h1>8. Reading the diagram</h1>
+<h1>8. Reading a polar</h1>
 
-<p>The <strong>Diagram</strong> tab draws the polar as a half rose: the bow points up (0°), dead
-downwind is at the bottom (180°), and the concentric circles give boat speed in knots.</p>
+<p><strong>Polar</strong> page, <strong>Diagram</strong> view. The bow points up (0°), dead downwind is at the bottom (180°),
+and the circles give boat speed in knots.</p>
+
+<figure>
+<img src="img/diagram-en.png" alt="Polar diagram">
+<figcaption>The Diagram view and its "What speed to aim for?" panel.</figcaption>
+</figure>
 
 <ul>
-<li>One <strong>curve per wind strength</strong>, with its colour, repeated in the legend.</li>
-<li>Curves go through the angles of the table. Between two angles they are smoothed without ever
-exceeding the neighbouring values: no speed is invented. They start at the first measured angle,
-not head to wind.</li>
-<li>Stretches drawn in <strong>red</strong> mark the zones where VMG degrades: pinching further
-upwind, or bearing away further downwind, loses ground even if boat speed rises. The limit is
-where the curve touches a line square to the wind: the best VMG, the one in the VMG table.</li>
-<li>The <strong>TWS range</strong> card restricts the display to a band of wind strengths, so the
-diagram is not buried under twenty curves.</li>
-<li><strong>Zoom</strong>: the mouse wheel magnifies around the pointer, up to ×30; drag to move
-around, double-click or click <strong>1:1</strong> to return to the whole diagram. The
-<strong>+</strong> and <strong>−</strong> buttons at the top right do the same around the centre;
-on a tablet, pinch with two fingers. When zoomed, circles go to 1 knot then 0.5 knot and the rays
-to 5°. The zoom is kept when the polar, the wind range or the comparison changes: handy to examine
-one area, a dip for instance, from one polar to the next.</li>
+<li>One <strong>curve per wind strength</strong>, from light blue (light wind) to dark blue (strong wind); the order is
+reversed in dark theme. The wind strength is written on the curve; curves too close together share a label ("14–16").</li>
+<li>At first the diagram stops at <strong>20 knots of wind</strong>, so that the useful part is readable. <strong>Show all</strong>, at the bottom right, shows stronger winds. The table, best angles and printout are always complete.</li>
+<li>Curves go through the angles of the table. Between two angles they are smoothed without ever exceeding the
+neighbouring values: no speed is invented.</li>
+<li>A <strong>thin line</strong> marks poor angles: pinching further upwind, or bearing away further downwind, loses ground.
+The limit is the best angle (8.2).</li>
+<li>A <strong>dotted line</strong> marks more than 25° without any measurement: the curve is a guess there.</li>
+<li><strong>Legend and curves shown</strong>, once unfolded, restricts the diagram to a range of winds.</li>
+<li><strong>Zoom</strong>: mouse wheel, <strong>+</strong> and <strong>−</strong> buttons or pinch, up to ×30; drag to move,
+double-click or click <strong>Show all</strong> to return. The zoom is kept when you change polar.</li>
 </ul>
 
 <figure>
 <img src="img/zoom-en.png" alt="Zoomed diagram" style="width:78%">
-<figcaption>×5 zoom on upwind sailing in light to moderate air, compared with CM50 (dashed): circles every knot, rays every 5°.</figcaption>
+<figcaption>×5 zoom on upwind sailing, compared with CM50 (dashed): circles every knot, rays every 5°.</figcaption>
 </figure>
 
-<h2>8.1 Dynamic mode</h2>
+<h2>8.1 What speed to aim for?</h2>
 
-<p>Tick <strong>Enable</strong> in the <em>Dynamic mode</em> card and enter a wind strength, even
-one absent from the table: the matching curve is interpolated.</p>
+<p>In the right-hand panel, give the true wind <strong>speed</strong> and <strong>angle</strong>, with the sliders or the
+keyboard, or click a curve. A wind speed absent from the table is worked out between its neighbours. The panel gives the
+speed the boat can hold, the gain to windward (or leeward), the matching apparent wind, and the best upwind and
+downwind angles. The <strong>coral curve</strong> on the diagram is for the chosen wind. During a recording at sea, the panel follows the current wind until you choose another.</p>
+
+<p>Moving the mouse over a curve shows the speed at that point.</p>
+
+<h2>8.2 Best angles</h2>
+
+<p>The <strong>Best angles</strong> view gives, for each wind strength, the angle and speed that make the fastest progress to
+windward or to leeward (the best VMG). They are computed on the drawn curve. A dash marks a wind strength with no measurement upwind, or downwind. <strong>Unknown: measured from 60° only</strong> means the measurements stop before the best angle: the page does not guess it. The row of the chosen wind is highlighted.</p>
 
 <figure>
-<img src="img/dyn-en.png" alt="Dynamic mode">
-<figcaption>Dynamic mode: a single curve, interpolated for the requested wind strength.</figcaption>
+<img src="img/vmg-en.png" alt="Best angles">
+<figcaption>The best upwind and downwind angles for each wind strength.</figcaption>
 </figure>
 
-<p>Moving the mouse across the diagram, a line follows the aimed angle and shows the true wind
-angle, the apparent wind angle and speed, the boat speed and the VMG. This is the quick way to
-answer "at this angle, in this wind, what should I be doing?".</p>
-
-<h2>8.2 VMG table</h2>
-
-<p>The <strong>VMG</strong> tab gives, for each wind strength, the best upwind angle and the best
-downwind angle, with the matching boat speed. They are computed on the drawn curve, not only at
-the angles of the table. A dash marks a wind strength with no measurement upwind, or downwind.</p>
-
-<p>Near the optimum, VMG changes very little: a degree or two off costs almost nothing. Take the
-angle as a guide, the speed as the target.</p>
-
-<figure>
-<img src="img/vmg-en.png" alt="VMG table">
-<figcaption>Optimal upwind and downwind angles, computed for each wind strength.</figcaption>
-</figure>
-
-<p>These are the angles to aim for to gain to windward or to leeward as fast as possible. In
-practice: upwind, point up to the angle shown; downwind, bear away down to it. Those two columns
-are often the most useful output of the whole program.</p>
+<p>Near the best angle the gain changes very little: a degree or two costs almost nothing. Take the angle as a guide,
+the speed as the target.</p>
 
 <h2>8.3 Comparing two polars</h2>
 
-<p>To see what an update changed, or how far the measured polar is from the theoretical one, pick
-another polar of the boat in <strong>Compare with</strong> (<em>Boat</em> card, under the polar
-selector). It is drawn <strong>dashed</strong>, with the wind-speed colours of the displayed
-polar: where both are identical the dashes merge into the solid line, and only the differences
-stand out.</p>
+<p><strong>Compare with</strong>, at the top of the Polar page, overlays another polar of the boat as a <strong>dashed</strong> line, for the chosen wind; the other curves fade. <strong>Compare in all winds</strong>, under the legend, shows the dashes for every wind.</p>
 
 <figure>
 <img src="img/compare-en.png" alt="Comparing two polars">
-<figcaption>The "Portant" polar after an update, compared with CM50, its starting polar (dashed): the measurements are slower upwind in light air.</figcaption>
+<figcaption>The "Portant" polar once completed, compared with CM50, its starting polar (dashed).</figcaption>
 </figure>
 
 <ul>
-<li>The compared polar is read at the wind speeds of the displayed polar, interpolated if its
-columns differ. It is not drawn beyond its own highest wind speed.</li>
-<li>In dynamic mode its curve is drawn in grey and its speed is shown in brackets in the
-readout.</li>
-<li>In the <strong>Data</strong> tab, the difference is shown under each cell from 0.05 knot:
-green when the displayed polar is faster, red when it is slower. Hovering over the difference
-gives the compared polar's value.</li>
+<li>The compared polar is read at the wind speeds of the polar shown, interpolated if its columns differ. It is not drawn
+beyond its own highest wind speed.</li>
+<li>In <strong>What speed to aim for?</strong>, the difference with it appears under the speed.</li>
+<li>In <strong>Best angles</strong>, its values are in small print under the others.</li>
+<li>In the <strong>Table</strong>, the difference is shown under each cell from 0.05 knot: green when the polar shown is
+faster, red when it is slower.</li>
 </ul>
 
 <figure>
-<img src="img/comparedata-en.png" alt="Differences in the Data tab">
-<figcaption>The Data tab while comparing: the difference with CM50 under each cell that changed.</figcaption>
+<img src="img/comparedata-en.png" alt="Differences in the table">
+<figcaption>The table while comparing: the difference with CM50 under each cell that changed.</figcaption>
 </figure>
 
-<div class="note">Only polars in the boat folder can be compared. An update rewrites the file: to
-keep the starting polar (a theoretical one, for instance), leave a copy of it in the folder under
-another name before updating.</div>
+<h1>9. Correcting a polar and going back</h1>
 
-<h1>9. Editing and saving the data</h1>
+<p>The <strong>Table</strong> view of the Polar page is editable: one row per angle, one column per wind strength. Click a
+cell and type the value (<code>5.8</code> or <code>5,8</code>); Enter and the arrow keys move between rows.
+<strong>Save</strong>, in the bottom bar, writes the file.</p>
 
-<p>The <strong>Data</strong> tab shows the polar as an editable table: one row per angle, one
-column per wind strength. Click a cell to correct a value
-(<code>5.8</code> or <code>5,8</code>).</p>
+<figure>
+<img src="img/data-en.png" alt="Table view">
+<figcaption>The Table view, with a change to save.</figcaption>
+</figure>
 
-<ul>
-<li><strong>+ TWA</strong> adds an angle, <strong>+ TWS</strong> a wind strength.</li>
-<li>The cross at the head of a row or column deletes that angle or strength.</li>
-<li><strong>Save</strong> writes the <code>.pol</code> file.</li>
-</ul>
+<p><strong>Add or remove rows and columns</strong> adds an angle or a wind strength, and shows a cross at the head of each row and column
+to remove it.</p>
 
-<p>Saving is protected: the file is written alongside first, read back and checked, then moved
-into place in one step. A power cut or an inconsistent polar cannot destroy the existing file.</p>
+<p>If the polar has changed in the meantime (recording at sea, import, another device), a confirmation is asked before
+replacing it.</p>
 
-<p>If the polar has changed on disk since it was displayed (live capture, import, another device),
-a confirmation is asked before overwriting it. Cancel keeps the file; then reload the page to see
-the new version.</p>
+<h2>9.1 Speeds lower than in less wind</h2>
 
-<h2>9.1 Dips</h2>
-
-<p><strong>Orange</strong> cells are dips: lower than a lighter-wind cell of the same row, before the
-row's maximum. This is almost always missing data, for instance a cell updated while its
-neighbour was not. The <strong>Fill dips</strong> button replaces them by interpolating between the
-surrounding cells (the Junk Rig Association method). A drop <em>after</em> the row's maximum
-(strong wind, reduced sail) is genuine boat behaviour: it is left alone. Nothing is saved until
-<strong>Save</strong>.</p>
+<p><strong>Orange</strong> cells are lower than a lighter-wind cell of the same row, before the row's maximum. The Table tab shows how many there are. It may be an isolated measurement, the sea, the sails or the trim: look before correcting. <strong>Smooth…</strong> shows each cell with the suggested value, between its neighbours (the Junk Rig Association method); only the ones you tick change. A drop <em>after</em> the maximum (strong wind, reduced sail) is genuine boat behaviour: it is left
+alone. Nothing is written until <strong>Save</strong>.</p>
 
 <h2>9.2 Empty cells</h2>
 
-<p>When writing, an empty cell between two known cells is interpolated, and the 0° row (head to
-wind) is always written at zero. A cell outside the measurements (an angle or wind never met)
-stays at 0, as nothing allows an estimate. The router reads that 0 as "boat stopped": if you plan
+<p>When writing, an empty cell between two known cells is interpolated, and the 0° row (head to wind) is always written at
+zero. A cell outside the measurements stays empty (0 in the file). The router reads that 0 as "boat stopped": if you plan
 to sail in those conditions, fill it in by hand, for instance by copying the neighbouring value.</p>
+
+<h2>9.3 Going back</h2>
+
+<p>Before each change (table, import, recording at sea), Polar Doctor copies the polar to the boat's
+<code>versions</code> subfolder. Right after, <strong>Undo</strong>, <strong>Undo this import</strong> or <strong>Undo this recording</strong> puts that copy back. Days later, <strong>Home</strong> still offers to undo the last change, including a polar created by an import.</p>
+
+<figure>
+<img src="img/versions-en.png" alt="Previous versions" style="width:78%">
+<figcaption>The previous versions of a polar.</figcaption>
+</figure>
+
+<p>To go further back: <strong>Polar</strong> page, <strong>Go back</strong> button. Bringing a version back also keeps the current one: you can always return. During a recording at sea, finish it first: its measurements would be added again to the restored version.</p>
+
+<div class="note">These copies are never deleted automatically. They weigh a few kilobytes; you can empty the
+<code>versions</code> folder by hand. A recording at sea makes a single copy, when it first writes to disk.</div>
+
+<h2>9.4 Adding, downloading, renaming or removing a polar</h2>
+
+<p>Under <strong>More actions</strong>:</p>
+<ul>
+<li><strong>Download the .pol file</strong>, for your routing software;</li>
+<li><strong>Add a .pol polar</strong>: from the builder, a VPP or another program;</li>
+<li><strong>Rename this polar</strong>: its file and previous versions follow;</li>
+<li><strong>Remove this polar</strong>: it leaves the list, and its file moves to <code>versions</code>, from where it can
+come back.</li>
+</ul>
 
 <h1>10. Printing and exporting to PDF</h1>
 
-<p>The print button at the top right starts the browser's print dialogue. Choose "Save as PDF" as
-the printer to get a file. Only the displayed view is printed — diagram, table or VMG table —
-without the side cards.</p>
-
-<p>Handy to pin the VMG table at the chart table, or to carry a printed diagram in case of an
-electronics failure.</p>
+<p><strong>Polar</strong> page, <strong>More actions</strong>, <strong>Print or make a PDF</strong>. From the diagram you get the
+diagram followed by the best angles; from the table, the table alone. Printing is always on a light background. Choose
+"Save as PDF" as the printer to get a file.</p>
 
 <h1>11. Help, language and theme</h1>
 
-<p>The <strong>?</strong> button opens the built-in help, which covers the essentials of this
-manual in a few screens.</p>
+<p>At the bottom left, <strong>Help</strong> opens the built-in help at the topic of the current page. It works without an
+internet connection.</p>
 
 <figure>
 <img src="img/help-en.png" alt="Built-in help">
-<figcaption>The built-in help, available without an internet connection, in French and English.</figcaption>
+<figcaption>The built-in help, in French and English.</figcaption>
 </figure>
 
-<p>The <strong>FR/EN</strong> button switches the language of the interface and of the help. The
-next button toggles light and dark themes — the dark theme preserves night vision at the chart
-table. Both settings are remembered by the browser.</p>
+<p>Below it, the <strong>Français</strong> button switches language, and <strong>Dark theme</strong> preserves night vision at
+the chart table.</p>
 
 <h1>12. File formats</h1>
 
@@ -858,9 +834,8 @@ Upwind = mains: Full, R1, R2 ; heads: J1, J3 ; seas: *
 Downwind = mains: Full, R1 ; heads: Code0 ; seas: *
 Cruising = mains: * ; heads: * ; seas: * ; pct: 65</pre>
 
-<p>The file is written by the Boat tab but stays editable by hand. An asterisk means
-"everything". <code>pct</code> (50 to 95, optional) gives a polar its own percentile; without it,
-the Data tab one applies. Without a <code>[seastates]</code> section, the Douglas scale is used.
+<p>The file is written by the Boat page but stays editable by hand. An asterisk means
+"everything". <code>pct</code> (50 to 95, optional) gives a polar its own percentile; without it, the general setting applies. Without a <code>[seastates]</code> section, the Douglas scale is used.
 <code>wind_height</code> (and, optionally, <code>wind_shear</code>, the exponent) enables the
 10-metre wind correction.</p>
 
@@ -883,18 +858,19 @@ the Data tab one applies. Without a <code>[seastates]</code> section, the Dougla
 
 <table>
 <tr><th>Symptom</th><th>Likely cause and cure</th></tr>
-<tr><td>The live counter stays at 0</td><td>Normal during the first minute. After that: the state (main, headsail, sea) matches no polar, or not the displayed one, or an engine is detected. The Live card says so. Set the state, or untick every criterion of a polar so that it accepts everything.</td></tr>
-<tr><td>"No data received" or "connection lost"</td><td>The source no longer answers: gateway off, Wi-Fi down, adapter unplugged. The capture resumes by itself when the source is back. Otherwise its address or port name has changed: <strong>Stop</strong>, correct the address, <strong>Start</strong>.</td></tr>
-<tr><td>Live capture will not start</td><td>The message under the Live card gives the cause: connection refused, missing serial port, unreadable VDR file.</td></tr>
+<tr><td>Nothing is recorded at sea</td><td>Read the sentence at the top of the Record at sea page: it gives the cause. Most often the sails set match no planned polar, or an engine is detected.</td></tr>
+<tr><td>"No data received" or "Connection lost"</td><td>Gateway off, Wi-Fi down, adapter unplugged. Recovery is automatic. If the address or port has changed: <strong>Finish and save</strong>, then <strong>Change source</strong>.</td></tr>
+<tr><td>The recording will not start</td><td>The message gives the cause: connection refused, missing serial port, unreadable file.</td></tr>
 <tr><td><code>Permission denied</code> on the serial port</td><td>The server's user is not in the <code>dialout</code> group.</td></tr>
 <tr><td>The serial port is busy</td><td>Another program already holds the gateway. Read its network stream instead of the port.</td></tr>
-<tr><td>Capture running, but no points</td><td>The stream may carry no <em>true</em> wind, or no speed through water. Both are required. Check that the instrument publishes true wind and that the log works.</td></tr>
+<tr><td>Data is coming in, but not true wind and speed</td><td>Both are required. Check that the instrument publishes true wind and that the log works.</td></tr>
+<tr><td>An import or a recording spoiled a polar</td><td><strong>Go back</strong>, on Home or in the Polar page (9.3).</td></tr>
 <tr><td>The server refuses to start on the network</td><td>No password is set: fill in <code>WEB_AUTH</code>.</td></tr>
 <tr><td>Forgotten password</td><td>Change it in the settings file and restart. Every device will have to sign in again.</td></tr>
 <tr><td>Sign every device out</td><td>Delete the <code>web_secret</code> file and restart the server.</td></tr>
-<tr><td>Empty cells in the polar</td><td>Less than 5 minutes of steady sailing in the cell, or conditions never met. Sail more, shorten the minimum time, or fill them in by hand in the Data tab.</td></tr>
-<tr><td>Orange cells</td><td>Dips: see 9.1, Fill dips button.</td></tr>
-<tr><td>The polar is far too optimistic</td><td>Motoring was counted: check that engine speed comes over the network, use the Engine button, annotate your VDR files, or lower the percentile.</td></tr>
+<tr><td>Empty cells in the polar</td><td>Less than 5 minutes of steady sailing in the cell, or conditions never met. Sail more, shorten the minimum time, or fill them in by hand in the Table.</td></tr>
+<tr><td>Orange cells</td><td>Speeds lower than in less wind: see 9.1.</td></tr>
+<tr><td>The polar is far too optimistic</td><td>Motoring was counted: check that engine speed comes over the network, tick "Engine running", annotate your VDR files, or lower the percentile.</td></tr>
 <tr><td>Port and starboard differ</td><td>See 6.5: check the wind-angle calibration (upwash) and the log's position.</td></tr>
 <tr><td>The page is unreachable from the network</td><td>The server listens on <code>127.0.0.1</code>: set <code>BIND=0.0.0.0</code>. Check the firewall too.</td></tr>
 </table>

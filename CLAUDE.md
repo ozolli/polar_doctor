@@ -24,9 +24,11 @@ sudo make install                      # binary + systemd service (see web/polar
   `--allow-anonymous`. Settings precedence: command line > environment > `web.conf`
   (`g_get_user_config_dir()/polar_doctor/web.conf`, i.e. `%LOCALAPPDATA%` on Windows where a
   commented template is created on first run; `--config FILE`; must be 0600 on POSIX).
-- The UI JavaScript lives in C string literals in `web/server.c`: after editing it, extract the
-  `<script>` from the served page and run `node --check` on it. French text with apostrophes
-  goes in backtick template literals (help) or uses `’`; `\n` inside JS strings is `\\n` in C.
+- The UI lives in `web/ui/` (plain HTML/CSS/JS). `make` concatenates `head.html style.css body.html texts.js help.js
+  app.js tail.html` (and `login.html`) and turns them into C strings in the generated `web/page.h` (git-ignored).
+  After editing: `cat web/ui/{texts,help,app}.js > /tmp/x.js && node --check /tmp/x.js`, then `make` (the page is
+  embedded in the binary). ES2018 at most (no `?.`, `??`): old MFD browsers. Every visible text is in `texts.js`
+  as `key:[fr, en]`, inserted with `T(key, {x:…})`; data shown through `innerHTML` goes through `esc()`.
 
 ## Source Layout
 
@@ -36,8 +38,10 @@ sudo make install                      # binary + systemd service (see web/polar
 - `polar_data.c` — `PolarData` model: .pol load/save, interpolation, display curve (PCHIP) and VMG
   optimal angles
 - `boat_config.c` — boat inventory, polar definitions and routing, `boat.cfg` INI, recent boats
-- `web/server.c` — HTTP server, JSON API, embedded UI, live capture, authentication,
+- `web/server.c` — HTTP server, JSON API, live capture, previous versions, authentication,
   POSIX/Windows portability layer
+- `web/ui/` — the page: `texts.js` (all labels FR/EN, `QX` = definitions behind the `?` buttons), `help.js` (built-in
+  help by page), `app.js`, `body.html`, `style.css`, `login.html`
 - `web/polar_doctor_web.service`, `web/polar_doctor_web.default` — systemd unit and settings
 - `web/icons/` — app icon (sail at the pole of its half polar): `make_icons.py` writes the SVGs,
   PNGs, `favicon.ico`, `polar_doctor.ico` (Windows exe, `web/polar_doctor.rc` + windres in the
@@ -50,7 +54,25 @@ sudo make install                      # binary + systemd service (see web/polar
 Single process, single thread, one `poll()` loop over the HTTP listening socket, the live
 capture socket and a ~1 s tick (VDR tail). Requests are handled sequentially
 (accept → read → respond → close); state (loaded polar, boat, live grids) is in globals.
-The UI polls `/api/live` every second (no SSE/WebSocket). Main endpoints: `/api/polar`,
+The UI polls `/api/live` every second (no SSE/WebSocket).
+Page = 5 hash routes (`#home`, `#polar[/tab|/ang]`, `#live`, `#import`, `#boat`), one task each, for people who open it
+rarely: plain words first, expert settings folded, a message says what to do next. Diagram: capped to `CAP` (20 kn)
+until the user asks for more; > `GAP` (25°) without a row is dotted; best angle at the edge of the measurements = unknown
+(`edgeOf()`); the comparison is dashed for the chosen wind only.
+**Previous versions**: every rewrite of an existing polar first copies the file as is to
+`<boat>/versions/<name>__YYYYMMDD_HHMMSS__<why>.pol` (`polar_backup()`, why = save|import|live|restore|retire), never purged;
+one copy per capture. A failed copy refuses save/import (`err:"backup"`) but not live (`bakerr` in `/api/live`).
+Replies carry `bak` (id, "" = the polar did not exist) so the page can offer Undo: `POST /api/restore?id=` (byte for byte,
+itself backed up) or `POST /api/retire?name=` (moves the file to `versions/`, 409 `live` during a capture).
+`versions/last_change` records the last operation (`change_note()`, `last:{t,why,polars:[{name,bak}]}` in `/api/boat`) for
+the Home page's go-back; several restore/retire calls sharing `op=<digits>` count as one. `POST /api/rename?name=&to=`
+renames the file, its versions, its definition in `boat.cfg` and `last_change` (409 `live`/`exists`). `GET
+/api/versions`, `POST /api/addpolar?name=` (body = .pol text). `/api/import?mode=create[&name=]|update|one&name=|boat`:
+`one` = that polar alone, `boat` = routed whatever is selected (`&main=&head=&sea=` = the same sails for the whole
+import, `polar_router_t.fixed`, comments ignored), `update` = pre-2.9 behaviour, kept for scripts. Failure causes in `err`:
+`nodata|nomatch|few|write|backup|noboat`. Import and live start are refused (400 `noboat`) without a boat or a polar.
+`/api/live` also has `mean` (`[twa,bsp,tws]`, 1-min mean: the only speed comparable with the polar), `total` (points over
+all polars) and `wf` (factor to 10 m wind). Main endpoints: `/api/polar`,
 `/api/curve`, `/api/boat`, `/api/boats`, `/api/open`, `/api/newboat`, `/api/select`,
 `/api/config` (GET JSON / POST INI), `/api/save` (POST .pol text), `/api/import`,
 `/api/percentile`, `/api/live*`, `/api/upload?name=` (POST from the browser's file picker: `serve_upload()` is
@@ -82,7 +104,7 @@ keeps the grids (`g_live_unsaved`): Stop, Start and shutdown retry it, Start is 
 `boat.cfg` that drops or renames a polar whose points cannot be written (`live_save_removed()`, 409 `err:"unsaved"`);
 opening another boat drops them and says so. Repeated saves
 must equal a single one: each grid keeps in `g_lfile[k]` the polar it started from (`base`, the `orig` of
-`build_output_polar()`), never the file it wrote itself; if someone else changed the file (`rev`: Data tab, import,
+`build_output_polar()`), never the file it wrote itself; if someone else changed the file (`rev`: table edit, import,
 by hand), `live_rebase()` makes it the new base and replaces the seed points.
 Core file I/O uses `g_fopen` (UTF-8 paths on Windows), never `fopen`.
 Paths typed in the UI (import list, Open/New boat folder, VDR live source) go through
@@ -159,7 +181,7 @@ whole (400): a truncated body must never replace a polar. Names inserted with `i
    RMC) and a `seed` flag (value taken from the existing .pol on update, weight `SEED_SECONDS`
    per bucket, shared by the values of a finer polar that fall in it).
    A new cell is published only with ≥ `g_min_cell_seconds` (default 300 s, `/api/mincell`, 1–10 min
-   in the Data tab); a seeded cell keeps its value until new data reach that duration, then the
+   in the Boat page); a seeded cell keeps its value until new data reach that duration, then the
    percentile is computed over all points. Both settings survive a restart
    (`~/.config/polar_doctor/data_settings`, with the last live source and the Engine button; the sail/sea
    state deliberately does not: the page follows the server's and asks for it). Percentile `g_polar_percentile` (default P90, P50–P95 via
@@ -168,14 +190,14 @@ whole (400): a truncated body must never replace a polar. Names inserted with `i
    higher existing value yields to worse new data between ~8 and ~19 min of sustained data.
 5. **Output**: `.pol`, semicolon-separated; header `TWA\TWS;0;<tws…>` — the **TWS 0 column is
    a sentinel**, always present and never displayed. Built by `build_output_polar()`: row 0° always
-   written at zero; with `orig` (update: import "Mettre à jour", live stop with routing) the existing
+   written at zero; with `orig` (import into an existing polar, live stop with routing) the existing
    polar's grid and values are kept exactly where no bucket has `g_min_cell_seconds` of new data
    (odd columns, 52° rows, zero storm column survive), new buckets outside its grid add rows/cols;
    interior holes are interpolated (TWS first, then TWA, never from the 0° row), exterior ones stay 0.
    `load_polar_from_grid()` = create mode (no orig).
-6. **Dips** (UI only, Data tab, `rowScan()` in the page JS): a cell lower (by > 0.05 kn) than a
-   lighter-wind cell of its row, before the row's maximum, is highlighted; "Combler les creux"
-   linearly interpolates between the surrounding cells (Junk Rig Association method). Drops after
+6. **Dips** (UI only, Table view, `rowScan()` in `web/ui/app.js`): a cell lower (by > 0.05 kn) than a
+   lighter-wind cell of its row, before the row's maximum, is highlighted; “Lisser…”
+   lists them, none ticked, and linearly interpolates the ticked ones between the surrounding cells (Junk Rig Association method). Drops after
    the maximum (storm, reefs) are left alone. Never automatic, never saved without Save.
 7. **Port/starboard check** (`side_compare()`): each point keeps its tack (`data_point_t.side`, window
    side for sustained points); for cells with ≥ `g_min_cell_seconds` on both tacks, weighted P90
@@ -187,8 +209,8 @@ whole (400): a truncated body must never replace a polar. Names inserted with `i
    0° row is never a knot. Between knots: monotone cubic Hermite of BSP vs TWA (PCHIP, Fritsch-Carlson,
    scipy's slopes) — never above/below the neighbouring rows. `polar_curve_vmg()` maximises
    BSP·cos(TWA) on that curve (0.1° scan + golden section); no extrapolation outside the knots.
-   JSON `pts` = `[twa, bsp, slope]`; the page evaluates the same Hermite (`hermAt()`), so the red
-   (degraded VMG) limit is the curve's tangent point and the VMG table matches the drawing.
+   JSON `pts` = `[twa, bsp, slope]`; the page evaluates the same Hermite (`hermAt()`), so the start of the thin
+   (degraded VMG) line is the curve's tangent point and the VMG table matches the drawing.
 
 ### Update mode
 "Update" seeds the grid from the existing polar and adds the new data, then re-aggregates at
@@ -198,14 +220,14 @@ the percentile: the polar can go up or down (no "keep only better" filter since 
 A boat folder holds `boat.cfg` and its `.pol` files. Each polar definition has criteria
 (mainsail / headsail / sea state; empty = any). During live capture every point goes to all
 matching polars (`polar_def_matches`, case-insensitive), each grid seeded from its `.pol`.
-Import "Mettre à jour" does the same when the selected polar is one of the definitions
+Import "Dans les polaires du bateau" (`mode=boat`) does the same, as does `mode=update` when the selected polar is one of the definitions
 (`selected_def()` ≥ 0): `serve_import()` sets `g_polar_router` (import.c routes VDR rows by the
 sail/sea state read from comments, NMEA/YDRAW only to criteria-free defs), then aggregates each
 grid that received points at `def_pct(k)` and rewrites/creates `<name>.pol` (1.x GTK behaviour,
 lost in 2.0). A selected polar outside the definitions (CM50, `import_*`) is updated alone.
 A definition may carry its own percentile (`; pct: 65` in `[polars]`, `PolarDef.pct`, 0 = global):
 a "typical" P65 polar with the same criteria as a P90 one learns alongside it (`def_pct()` in live,
-`selected_own_pct()` for "Mettre à jour", which then locks the Data tab selector).
+`selected_own_pct()` for an import into that polar alone).
 
 ### Key Data Structures
 - `polar_grid_t`: `PG_MAX_ANGLES (181) × PG_MAX_SPEEDS (100)` linked lists of `data_point_t`
@@ -227,4 +249,4 @@ Under `Test/`:
   wind, STW, SOG, heading), 150 s: 11 sustained points.
 
 Unit tests: `tests/*.c`, run with `make test` (link the core modules, not the server).
-Server tests: `tests/test_server.py` and `tests/test_reconnect.py` (TCP or serial source lost and back), run together with `make test-web` (Linux, python3, ~2 min, not run by CI).
+Server tests: `tests/test_versions.py` (copies, undo, add/remove, import destinations), `tests/test_server.py` and `tests/test_reconnect.py` (TCP or serial source lost and back), run together with `make test-web` (Linux, python3, ~2 min, not run by CI).
