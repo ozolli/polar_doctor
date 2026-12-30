@@ -10,12 +10,13 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   réglages d'expert sont repliés. Percentile et durée minimale par case passent dans la page *Bateau*.
 - **Accueil** : les tâches, le dernier changement et de quoi le défaire, la mise en route ; pendant un enregistrement,
   votre vitesse et celle à viser.
-- **Quelle vitesse viser ?** remplace le mode dynamique : force et angle du vent, vitesse attendue, vent
+- **À quelle vitesse aller ?** remplace le mode dynamique : force et angle du vent, vitesse attendue, vent
   apparent, meilleurs angles, sans rien activer. Pendant un enregistrement, il suit le vent du moment. L'angle
-  se règle aussi en tournant la ligne corail du diagramme, à la souris ou au doigt.
+  se règle aussi en tournant la ligne corail du diagramme, à la souris ou au doigt ; en mer, cela ne fige que l'angle. Sans mesure à cet angle, il propose d'autres
+  polaires du bateau, sans jamais en changer de lui-même. Le survol donne la vitesse partout sur le diagramme.
 - **Diagramme** : bleu clair à bleu foncé selon la force du vent, inscrite sur chaque courbe, au lieu de douze
   couleurs à chercher dans une légende. Les angles peu rentables passent du **rouge au trait fin** ; plus de 25° sans mesure, en
-  **pointillé**. Il s'arrête à 20 nœuds de vent au départ ; « Tout afficher » montre le reste.
+  **pointillé**. Il s'arrête à 20 nœuds de vent au départ ; « Afficher tous les vents » montre le reste.
 - **Meilleurs angles** : « non déterminé » quand les mesures s'arrêtent avant le meilleur angle, au lieu de donner
   le dernier angle mesuré comme s'il était le meilleur.
 - **Comparaison** : tirets pour le vent choisi seulement (une case les remet pour tous les vents) ; valeurs aussi
@@ -30,6 +31,13 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 - Un import sans mesure exploitable ne réécrit plus le fichier, et la page en donne la cause.
 - Import et enregistrement en mer refusés tant qu'aucun bateau n'est ouvert (la polaire partait dans le dossier
   courant du serveur).
+
+### Corrigé
+- Une page restée ouverte sur un bateau ne peut plus écrire dans celui qu'un autre appareil vient d'ouvrir
+  (`boat.cfg`, polaires) : refusé, rien n'est changé.
+- Plus de vitesse à viser au moteur, ni de chiffres figés quand l'ordinateur de bord ne répond plus.
+- Fin d'enregistrement : « Mesures ajoutées » seulement si une case a été calculée ; dit aussi quand l'enregistrement
+  a été terminé depuis un autre appareil.
 
 ### Ajouté
 - ↩️ **Annuler** : la polaire est copiée avant chaque changement (tableau, import, enregistrement en mer) dans le

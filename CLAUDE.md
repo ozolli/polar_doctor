@@ -58,7 +58,10 @@ The UI polls `/api/live` every second (no SSE/WebSocket).
 Page = 5 hash routes (`#home`, `#polar[/tab|/ang]`, `#live`, `#import`, `#boat`), one task each, for people who open it
 rarely: plain words first, expert settings folded, a message says what to do next. Diagram: capped to `CAP` (20 kn)
 until the user asks for more; > `GAP` (25°) without a row is dotted; best angle at the edge of the measurements = unknown
-(`edgeOf()`); the comparison is dashed for the chosen wind only.
+(`edgeOf()`); the comparison is dashed for the chosen wind only. A click acts only within `NEAR` px of a curve, a drag turns the target
+angle, a double-click only resets the zoom. During a capture `FOLLOW` = true (wind and angle), `'w'` (wind only) or false. The page never
+switches polar by itself: `others()` suggests those that have a value. Coral = target, `--ink` = own boat. No target under engine
+(`sailing()`) nor once the server is silent (`lostNet()`).
 **Previous versions**: every rewrite of an existing polar first copies the file as is to
 `<boat>/versions/<name>__YYYYMMDD_HHMMSS__<why>.pol` (`polar_backup()`, why = save|import|live|restore|retire), never purged;
 one copy per capture. A failed copy refuses save/import (`err:"backup"`) but not live (`bakerr` in `/api/live`).
@@ -69,7 +72,9 @@ the Home page's go-back; several restore/retire calls sharing `op=<digits>` coun
 renames the file, its versions, its definition in `boat.cfg` and `last_change` (409 `live`/`exists`). `GET
 /api/versions`, `POST /api/addpolar?name=` (body = .pol text). `/api/import?mode=create[&name=]|update|one&name=|boat`:
 `one` = that polar alone, `boat` = routed whatever is selected (`&main=&head=&sea=` = the same sails for the whole
-import, `polar_router_t.fixed`, comments ignored), `update` = pre-2.9 behaviour, kept for scripts. Failure causes in `err`:
+import, `polar_router_t.fixed`, comments ignored), `update` = pre-2.9 behaviour, kept for scripts. Every POST accepts `&dir=<boat folder the page shows>`: 409 `otherboat` if another one is open (`jpost()` always sends it);
+`/api/curve` and `/api/compare` take `&name=` for the same reason. `undo[].cells` in `/api/live` = cells computed with the capture's data.
+Failure causes in `err`:
 `nodata|nomatch|few|write|backup|noboat`. Import and live start are refused (400 `noboat`) without a boat or a polar.
 `/api/live` also has `mean` (`[twa,bsp,tws]`, 1-min mean: the only speed comparable with the polar), `total` (points over
 all polars) and `wf` (factor to 10 m wind). Main endpoints: `/api/polar`,

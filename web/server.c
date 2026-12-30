@@ -1155,7 +1155,17 @@ static int polar_tws_max(const PolarData *pd)
     return m;
 }
 
-/* GET /api/curve?tws=X[&i=N] : une courbe interpolée pour une TWS quelconque (mode dynamique),
+/* Polaire visée par &name=X ou &i=N ; -1 = aucune indiquée (la courante), hors liste si le nom est inconnu.
+ * La page nomme la sienne : un autre appareil a pu changer la polaire courante. */
+static int query_polar(const char *path)
+{
+    char n[128];
+    if (!query_str(path, "name", n, sizeof n)) return query_int(path, "i");
+    int i = polar_index(n);
+    return i < 0 ? INT_MAX : i;
+}
+
+/* GET /api/curve?tws=X[&name=P|&i=N] : une courbe interpolée pour une TWS quelconque (mode dynamique),
  * de la polaire courante ou de la polaire N du bateau (comparaison, au plus sa TWS maxi). */
 static void serve_curve(int fd, double tws, int pi)
 {
@@ -1257,6 +1267,8 @@ typedef struct {
     long gadd;                              /* g_gadd à la dernière écriture */
     bool fresh;                             /* fichier en place pas encore copié dans versions/ */
     bool wrote;                             /* écrit depuis Démarrer */
+    bool noted;                             /* capture inscrite comme dernier changement */
+    int cells;                              /* cases calculées avec ses mesures, à la dernière écriture */
     char bak[400];                          /* version d'avant la capture ("" = fichier créé par elle) */
 } live_file_t;
 static live_file_t g_lfile[BOAT_MAX_POLARS];
@@ -1330,10 +1342,11 @@ static void live_add(double twa, double tws, double bsp, double secs, int side)
         add_data_point_w(&g_grids[0], twa, tws, bsp, secs, false, side); g_gadd[0]++; disp_hit = 1;
     }
     g_live_total += hit;
-    if (!disp_hit) return;
-    g_lpt[g_lpt_head][0] = (float)twa; g_lpt[g_lpt_head][1] = (float)bsp;
-    g_lpt_head = (g_lpt_head + 1) % LIVE_PTS; if (g_lpt_n < LIVE_PTS) g_lpt_n++;
-    g_live_count++;
+    if (hit) {                                 /* points dessinés : tous ceux de la voilure en cours, quelle que soit la polaire affichée */
+        g_lpt[g_lpt_head][0] = (float)twa; g_lpt[g_lpt_head][1] = (float)bsp;
+        g_lpt_head = (g_lpt_head + 1) % LIVE_PTS; if (g_lpt_n < LIVE_PTS) g_lpt_n++;
+    }
+    if (disp_hit) g_live_count++;
 }
 
 static void live_mean(double twa, double tws, double bsp)
@@ -1655,7 +1668,8 @@ static void live_save_grid(int k, bool only_new, GString *saved, GString *failed
     if (!lf->path[0]) new_polar_path("live", lf->path, sizeof lf->path);
     live_rebase(k);
     compute_polar_pct(&g_grids[k], res, g_routing ? def_pct(k) : g_polar_percentile);
-    build_output_polar(&lp, &g_grids[k], res, lf->base, NULL);
+    polar_build_stats_t st;
+    build_output_polar(&lp, &g_grids[k], res, lf->base, &st);
     if (lf->fresh) {                            /* une copie par capture, pas une par enregistrement automatique */
         char id[sizeof lf->bak];
         if (!polar_backup(lf->path, "live", id, sizeof id)) g_live_bakerr = true;   /* les mesures passent avant */
@@ -1663,7 +1677,8 @@ static void live_save_grid(int k, bool only_new, GString *saved, GString *failed
     }
     bool ok = save_polar_file(lf->path, &lp);
     if (ok) {
-        if (!lf->wrote) change_note(lf->path, "live", lf->bak, g_live_op);
+        lf->cells = st.measured;
+        if (!lf->noted && (lf->cells > 0 || !lf->bak[0])) { change_note(lf->path, "live", lf->bak, g_live_op); lf->noted = true; }   /* sans case calculée, rien n'a changé */
         lf->fresh = false; lf->wrote = true;
         lf->gadd = g_gadd[k];
         if (load_polar_file(lf->path, &lp)) { g_free(lf->rev); lf->rev = polar_rev(&lp); }
@@ -1884,7 +1899,7 @@ static void serve_live(int fd)
         char nm[128]; base_no_ext(g_lfile[k].path, nm, sizeof nm);
         g_string_append(o, n++ ? ",{\"name\":" : "{\"name\":"); js_str(o, nm);
         g_string_append(o, ",\"bak\":"); js_str(o, g_lfile[k].bak);
-        g_string_append_c(o, '}');
+        g_string_append_printf(o, ",\"cells\":%d}", g_lfile[k].cells);
     }
     g_string_append(o, "],\"serial_default\":"); js_str(o, SERIAL_DEFAULT);
     g_string_append_printf(o, ",\"engine\":{\"auto\":%s,\"rpm\":%.0f},", g_live_engine_auto ? "true" : "false",
@@ -2182,7 +2197,7 @@ static void serve_import(int fd, char *body, const char *path)
         if (!(lp.num_angles >= 1 && lp.num_speeds >= 2) || !polar_has_speed(&lp)) continue;
         if (!polar_backup(path, "import", bak, sizeof bak)) { bakerr = true; continue; }
         if (!save_polar_file(path, &lp)) { werr = true; continue; }
-        change_note(path, "import", bak, g_change_op);
+        if (st.measured > 0 || !bak[0]) change_note(path, "import", bak, g_change_op);
 
         char nm[700]; base_no_ext(path, nm, sizeof nm);
         g_string_append(list, nsaved ? ",{\"name\":" : "{\"name\":");
@@ -2611,6 +2626,8 @@ static void handle_client(int fd)
     }
 
     if (strcmp(method, "POST") == 0) {
+        char bd[BOAT_PATH_LEN];                /* la page dit de quel bateau elle parle : un autre appareil a pu en ouvrir un autre */
+        if (query_str(path, "dir", bd, sizeof bd) && bd[0] && strcmp(bd, g_boat_dir) != 0) { send_err(fd, 409, "otherboat"); return; }
         if (!body) send_text(fd, 400, "400\n");
         else if (route(path, "/api/save")) serve_save(fd, path, body);
         else if (route(path, "/api/config")) serve_config_post(fd, body);
@@ -2629,9 +2646,9 @@ static void handle_client(int fd)
     else if (route(path, "/api/polar")) serve_polar(fd);
     else if (route(path, "/api/curve")) {
         query_str(path, "tws", v, sizeof v);
-        serve_curve(fd, g_ascii_strtod(v, NULL), query_int(path, "i"));
+        serve_curve(fd, g_ascii_strtod(v, NULL), query_polar(path));
     }
-    else if (route(path, "/api/compare")) serve_compare(fd, query_int(path, "i"));
+    else if (route(path, "/api/compare")) serve_compare(fd, query_polar(path));
     else if (route(path, "/api/boat")) serve_boat(fd);
     else if (route(path, "/api/boats")) serve_boats(fd);
     else if (route(path, "/api/versions")) serve_versions(fd);
@@ -2678,6 +2695,7 @@ static void handle_client(int fd)
         query_str(path, "main", g_cur_main, sizeof g_cur_main);
         query_str(path, "head", g_cur_head, sizeof g_cur_head);
         query_str(path, "sea", g_cur_sea, sizeof g_cur_sea);
+        g_lpt_n = g_lpt_head = 0;                 /* les points dessinés étaient ceux de l'autre voilure */
         g_mean_at = 0; sustain_reset(&g_lsus);   /* autre voilure : la minute en cours n'est pas comptée */
         serve_live(fd);
     }

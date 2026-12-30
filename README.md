@@ -107,7 +107,7 @@ demande votre attention.
   courant ne perd que les dernières minutes
 
 ### Lire et corriger
-- ✅ **Quelle vitesse viser ?** Donnez la force et l'angle du vent : vitesse attendue, gain au vent, vent
+- ✅ **À quelle vitesse aller ?** Donnez la force et l'angle du vent : vitesse attendue, gain au vent, vent
   apparent, meilleurs angles de près et de portant
 - ✅ **Diagramme** : courbes lissées (interpolation monotone PCHIP en fonction de l'angle : aucune
   vitesse inventée entre deux angles), du bleu clair au bleu foncé selon la force du vent, **angles peu

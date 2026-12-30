@@ -115,6 +115,18 @@ try:
     check(st == 200 and gone and st2 == 200 and "VPP" in names(), "polaire retirée puis remise")
     check(call("/api/retire", "", name="absente")[0] == 400, "retrait d'une polaire absente refusé")
 
+    # La page parle d'un autre bateau (ouvert depuis par un autre appareil) : rien n'est écrit
+    cfg0, a1 = read(os.path.join(BOAT, "boat.cfg")), read(path("a"))
+    ailleurs = urllib.parse.quote(os.path.join(TMP, "autre"))
+    st, r = call(f"/api/config?dir={ailleurs}", "[boat]\nname = X\n")
+    st2, r2 = call(f"/api/retire?name=a&dir={ailleurs}", "")
+    check(st == st2 == 409 and r["err"] == r2["err"] == "otherboat" and read(os.path.join(BOAT, "boat.cfg")) == cfg0
+          and read(path("a")) == a1, "écriture pour un autre bateau refusée")
+    st, r = call(f"/api/config?dir={urllib.parse.quote(BOAT)}", cfg0.decode())
+    check(r["ok"], "écriture pour le bateau ouvert acceptée")
+    st, r = call("/api/curve?tws=8&name=a"); st, r2 = call("/api/curve?tws=8&name=inconnue")
+    check(len(r["pts"]) > 1 and not r2["pts"], "courbe demandée par le nom de la polaire")
+
     # Import : une seule polaire
     call("/api/percentile?p=90"); call("/api/mincell?s=60")
     a0, s0 = read(path("a")), read(path("spi"))

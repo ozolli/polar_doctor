@@ -3,7 +3,8 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}};
 const _fetch=window.fetch;window.fetch=async(...a)=>{const r=await _fetch(...a);if(r.status===401)location.href='/';return r;};   /* session expirée -> connexion */
 const jget=u=>fetch(u).then(r=>r.json());
-const jpost=(u,b)=>fetch(u,{method:'POST',body:b||''}).then(r=>r.json()).catch(()=>({}));
+/* dir : le bateau dont parle la page ; refusé (409 otherboat) si un autre appareil en a ouvert un autre entre-temps */
+const jpost=(u,b,dir)=>{const d=dir||BOAT.dir;return fetch(u+(d?(u.indexOf('?')<0?'?':'&')+'dir='+encodeURIComponent(d):''),{method:'POST',body:b||''}).then(r=>r.json()).catch(()=>({}));};
 let lang=store('lang')||((navigator.language||'fr').toLowerCase().startsWith('fr')?'fr':'en');
 let theme=store('theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');
 const nb=s=>lang==='fr'?s.replace(/ ([:;?!»])/g,'\u00a0$1').replace(/« /g,'«\u00a0'):s;
@@ -17,7 +18,7 @@ const quot=n=>lang==='fr'?'«\u00a0'+n+'\u00a0»':'“'+n+'”';
 const day=d=>d.toLocaleDateString(lang,{day:'numeric',month:'long',year:'numeric'}),hour=d=>d.toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'});
 const errT=e=>TX['e_'+e]?T('e_'+e):T('e_other');
 const put=(s,h)=>{const e=$(s);if(e._h!==h){e._h=h;e.innerHTML=h;}};   /* ne redessine que ce qui change : sinon la page, relue chaque seconde en mer, avale des clics et le focus */
-const qb=k=>'<button class="q" type="button" data-q="'+k+'">?</button>';
+const qb=k=>'<button class="q" type="button" data-q="'+k+'" aria-label="'+esc(QX[k][lang==='fr'?0:1][0])+'">?</button>';
 
 /* P : polaire affichée. BOAT : /api/boat. CFG : réglages du bateau (en cours d'édition). LIVE : /api/live. */
 let P=null,DIRTY=false,BOAT={polars:[],files:[]},BOATS={recent:[]},CFG=null,SCFG=null,CDIRTY=false,LIVE=null,VIEW='home',SUB='diag',GRID=false;
@@ -81,63 +82,71 @@ function col(i,n){const r=RAMP[theme==='light'?'light':'dark'],t=n>1?i/(n-1)*2:1
 const colOf=t=>{const i=P.tws.indexOf(t);return col(i<0?0:i,P.tws.length);};
 function shownIdx(){let a=+$('#from').value,b=+$('#to').value;if(a>b){const t=a;a=b;b=t;}const r=[];for(let i=a;i<=b;i++)r.push(i);return r;}
 const cssv=n=>getComputedStyle(document.body).getPropertyValue(n).trim();
-let G={cx:0,cy:0,R:0,top:1},HOV=null;
+let G={cx:0,cy:0,R:0,top:1},HOV=null,LTOP=0,LAB={};   /* LTOP : échelle en mer ; LAB : place des étiquettes, gardée pendant qu'on tourne la ligne */
 let Z={k:1,x:0,y:0},ZOTH={k:1,x:0,y:0};   /* ZOTH : zoom de l'autre page qui montre le diagramme (Polaire ou En mer), chacune garde le sien. zoom ×k, à l'échelle t (nœuds) du moment où il a été choisi : en mer, les courbes changent avec le vent ; (x, y) = point (en nœuds, repère du pôle) placé à la position du pôle sans zoom : ancré dans les données */
 /* Demi-polaire dans le canevas c. o : items [{c, color, tws, w, al}], cmps (tirets), pts (mesures), cur, ray. Renvoie le repère. */
 function paint(c,o){const x=c.getContext('2d'),W=c.clientWidth,H=c.clientHeight,dpr=window.devicePixelRatio||1;c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
  const bd=cssv('--line'),mu=cssv('--muted'),bg=cssv('--bg'),coral=cssv('--coral'),z=Z;
  let mx=0;o.items.concat(o.cmps||[]).forEach(it=>it.c.pts.forEach(q=>{mx=Math.max(mx,q[1]);}));
  (o.pts||[]).forEach(q=>{mx=Math.max(mx,q[1]);});if(o.cur)mx=Math.max(mx,o.cur[1]);if(mx<=0)mx=8;
- const ring=mx>24?4:2,top=Math.max(ring,Math.ceil(mx/ring)*ring),tz=z.k>1&&z.t||top,by=H*.5,R=Math.min(H*.5-24,W-104),bx=54+Math.max(0,(W-94-R)*.4),s0=R/tz,s=s0*z.k,cx=bx-s*z.x,cy=by+s*z.y,zm=z.k>1;   /* (cx, cy) = pôle à l'écran */
+ const ring=mx>24?4:2,up=v=>Math.max(ring,Math.ceil(v/ring)*ring);let top=up(mx);if(o.live){if(top<LTOP&&up(mx*1.15)>=LTOP&&LTOP%ring===0)top=LTOP;LTOP=top;}   /* en mer, l'échelle ne se resserre qu'avec de la marge */
+ const tz=z.k>1&&z.t||top,by=H*.5,R=Math.min(H*.5-24,W-104),bx=54+Math.max(0,(W-94-R)*.4),s0=R/tz,s=s0*z.k,cx=bx-s*z.x,cy=by+s*z.y,zm=z.k>1;   /* (cx, cy) = pôle à l'écran */
  const g={cx:cx,cy:cy,R:R,top:top,tz:tz,s:s,s0:s0,bx:bx,by:by,W:W,H:H},rad=Math.PI/180;
  const px=(twa,bsp)=>[cx+s*bsp*Math.sin(twa*rad),cy-s*bsp*Math.cos(twa*rad)];
  x.strokeStyle=bd;x.fillStyle=mu;x.font='13px system-ui,sans-serif';x.textAlign='left';x.textBaseline='middle';x.lineWidth=1;
  let rs=ring;if(zm)for(const r of [.5,1])if(s*r>=40){rs=r;break;}   /* zoomé : cercles plus serrés (≥ 40 px) */
  const la=zm?Math.max(0,Math.min(180,Math.atan2(W/2-cx,cy-H/2)/rad)):0;   /* zoomé : graduations le long du rayon qui passe par le centre de la vue */
  for(let r=rs;r<=top+.001;r+=rs){x.beginPath();for(let t=0;t<=180;t+=zm?.5:2){const p=px(t,r);t===0?x.moveTo(p[0],p[1]):x.lineTo(p[0],p[1]);}x.stroke();
-  const lp=px(la,r);if(zm)x.fillText(fmtw(r),lp[0]+3,lp[1]+3);else{x.textAlign='right';x.fillText(fmtw(r),lp[0]-6,lp[1]);x.textAlign='left';}}
+  const lp=px(la,r);if(zm){if(lp[0]<W-62)x.fillText(fmtw(r),lp[0]+3,lp[1]+3);}else{x.textAlign='right';x.fillText(fmtw(r),lp[0]-6,lp[1]);x.textAlign='left';}}
  const edge=t=>{const d=[Math.sin(t*rad),-Math.cos(t*rad)],q0=[cx,cy],lim=[W,H];let lo=0,hi=s*top*1.06;   /* zoomé : étiquette d'angle au bord de la vue */
   for(let i=0;i<2;i++){if(Math.abs(d[i])<1e-9){if(q0[i]<16||q0[i]>lim[i]-16)return null;continue;}let a=(16-q0[i])/d[i],b=(lim[i]-16-q0[i])/d[i];if(a>b){const q=a;a=b;b=q;}lo=Math.max(lo,a);hi=Math.min(hi,b);}
   return lo<=hi?[q0[0]+d[0]*hi,q0[1]+d[1]*hi]:null;};
  const lab=[];   /* zoomé : pas d'étiquette sous les boutons ni à moins de 34 px d'une autre */
  for(let t=0;t<=180;t+=z.k>=3?5:15){x.beginPath();x.moveTo(cx,cy);const p=px(t,top);x.lineTo(p[0],p[1]);x.stroke();
   const lp=zm?edge(t):[cx+(R+9)*Math.sin(t*rad),cy-(R+13)*Math.cos(t*rad)];
-  if(lp&&(!zm||(!(lp[0]>W-170&&lp[1]<60)&&lab.every(q=>Math.hypot(q[0]-lp[0],q[1]-lp[1])>34)))){x.fillText(t+'°',lp[0]-(t===0||t===180?5:0),lp[1]);lab.push(lp);}}
+  if(lp&&(!zm||(!(lp[0]>W-170&&lp[1]<60)&&lab.every(q=>Math.hypot(q[0]-lp[0],q[1]-lp[1])>34)))){const e=zm&&lp[0]>W-44;x.textAlign=e?'right':'left';x.fillText(t+'°',e?W-6:lp[0]-(t===0||t===180?5:0),lp[1]);x.textAlign='left';lab.push(lp);}}
  x.setLineDash([7,5]);(o.cmps||[]).forEach(q=>{x.strokeStyle=q.color;x.lineWidth=1.6;strokePart(x,q.c.pts,px,0,180);});x.setLineDash([]);
  const it=o.items.filter(q=>q.c.pts.length>1);it.forEach(q=>drawCurve(x,q.c,px,q.color,q.w||2,q.al));
- if(o.ray){const p=px(o.ray[0],o.ray[1]),e=px(o.ray[0],top);x.strokeStyle=coral;x.lineWidth=1.5;x.beginPath();x.moveTo(cx,cy);x.lineTo(e[0],e[1]);x.stroke();if(o.ray[1]>0)dot(x,p,8,coral,bg);}
- if(!zm){windLabels(x,it,o,px,s,bg);x.save();x.translate(cx-36,cy);x.rotate(-Math.PI/2);x.fillStyle=mu;x.font='13px system-ui,sans-serif';x.textAlign='center';x.fillText(T('axis'),0,0);x.restore();}
+ if(o.ray){const p=px(o.ray[0],o.ray[1]),e=px(o.ray[0],top);x.strokeStyle=coral;x.lineWidth=1.5;x.beginPath();x.moveTo(cx,cy);x.lineTo(e[0],e[1]);x.stroke();if(o.ray[1]>0)dot(x,p,8,coral,bg);if(!zm&&!PRT){dot(x,e,7,coral,bg);x.fillStyle=bg;x.beginPath();x.arc(e[0],e[1],4,0,7);x.fill();}}   /* poignée : la ligne se tourne */
+ windLabels(x,it,o,px,s,bg,zm?{W:W,H:H,la:la,lab:lab}:null);if(!zm){x.save();x.translate(cx-36,cy);x.rotate(-Math.PI/2);x.fillStyle=mu;x.font='13px system-ui,sans-serif';x.textAlign='center';x.fillText(T('axis'),0,0);x.restore();}
  if(o.pts){x.fillStyle=mu;x.globalAlpha=.6;o.pts.forEach(q=>{const p=px(q[0],q[1]);x.beginPath();x.arc(p[0],p[1],2,0,7);x.fill();});x.globalAlpha=1;}
- if(o.cur&&o.cur[1]>0)dot(x,px(o.cur[0],o.cur[1]),7,coral,bg);
+ if(o.cur&&o.cur[1]>0)dot(x,px(o.cur[0],o.cur[1]),7,cssv('--ink'),bg);
  return g;}
 function dot(x,p,r,c,bg){x.fillStyle=bg;x.beginPath();x.arc(p[0],p[1],r+2,0,7);x.fill();x.fillStyle=c;x.beginPath();x.arc(p[0],p[1],r,0,7);x.fill();}
 /* Force du vent écrite sur les courbes, toutes le long du même angle : celui où elles s'écartent le plus.
    Des courbes trop proches pour deux nombres en partagent un (« 16–20 »). Le vent choisi a le sien, à côté. */
-function windLabels(x,it,o,px,s,bg){const rad=Math.PI/180,named=it.filter(q=>q.tws!=null),sel=named.find(q=>q.w>3),oth=named.filter(q=>q!==sel),ray=o.ray?o.ray[0]:-99;let A=100,best=-1;
+function windLabels(x,it,o,px,s,bg,zm){const rad=Math.PI/180,named=it.filter(q=>q.tws!=null),sel=named.find(q=>q.w>3),oth=named.filter(q=>q!==sel),hold=DRAG==='on'&&LAB.A!=null&&!zm,ray=o.ray&&!hold?o.ray[0]:-99;let A=100,best=-1;
+ /* zoomé : seulement là où la courbe est dans la vue, loin des boutons et des autres étiquettes */
+ const at=(c,a)=>{const v=curveAt(c,a);if(!(v>0)||!zm)return v;const p=px(a,v);return p[0]>22&&p[0]<zm.W-50&&p[1]>18&&p[1]<zm.H-18&&!(p[0]>zm.W-190&&p[1]<64)&&zm.lab.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>30)&&Math.abs(Math.sin((a-zm.la)*rad))*v*s>28?v:0;};
+ const near=a=>zm?false:Math.abs(a-ray)<10;
  x.textAlign='center';x.font='600 14px system-ui,sans-serif';
- for(let a=50;a<=145;a+=5){if(Math.abs(a-ray)<10)continue;const v=named.map(q=>curveAt(q.c,a)).filter(z=>z>0),k=v.length?v.length*100+Math.max(...v)-Math.min(...v):0;if(k>best){best=k;A=a;}}
+ for(let a=zm?1:50;a<=(zm?179:145);a+=zm?1:5){if(near(a))continue;const v=named.map(q=>at(q.c,a)).filter(z=>z>0),k=v.length?v.length*100+Math.max(...v)-Math.min(...v):0;if(k>best){best=k;A=a;}}
+ if(hold)A=LAB.A;
  const txt=l=>{const a=Math.min(...l),b=Math.max(...l);return a===b?fmtw(a):fmtw(a)+'–'+fmtw(b);},wd=l=>x.measureText(txt(l)).width+8,sn=Math.max(.2,Math.abs(Math.sin(A*rad))),cs=Math.max(.01,Math.abs(Math.cos(A*rad)));
  const put=(a,v,t,c)=>{const p=px(a,v),w=x.measureText(t).width+7;x.fillStyle=bg;x.fillRect(p[0]-w/2,p[1]-9,w,18);x.fillStyle=c;x.fillText(t,p[0],p[1]);};
- const g=oth.map(q=>({v:curveAt(q.c,A),l:[q.tws]})).filter(z=>z.v>0).sort((a,b)=>a.v-b.v);
+ const g=oth.map(q=>({v:at(q.c,A),l:[q.tws]})).filter(z=>z.v>0).sort((a,b)=>a.v-b.v);
  for(let i=1;i<g.length;){const p=g[i-1],q=g[i];if((q.v-p.v)*s<Math.min((wd(p.l)+wd(q.l))/2/sn,18/cs)){p.v=(p.v*p.l.length+q.v*q.l.length)/(p.l.length+q.l.length);p.l=p.l.concat(q.l);g.splice(i,1);i=Math.max(1,i-1);}else i++;}
  g.forEach(z=>put(A,z.v,txt(z.l),cssv('--ink')));
- oth.filter(q=>!(curveAt(q.c,A)>0)).forEach(q=>{const a=(q.c.pts[0][0]+q.c.pts[q.c.pts.length-1][0])/2;put(a,curveAt(q.c,a),fmtw(q.tws),cssv('--ink'));});
- if(sel){const a=[A+16,A-16,A+28,A-28,A].find(b=>curveAt(sel.c,b)>0&&Math.abs(b-ray)>7);x.font='700 15px system-ui,sans-serif';if(a!=null)put(a,curveAt(sel.c,a),T('windkn',{n:fmtw(sel.tws)}),cssv('--coralt'));}
+ oth.filter(q=>!(at(q.c,A)>0)).forEach(q=>{let a=(q.c.pts[0][0]+q.c.pts[q.c.pts.length-1][0])/2;if(zm){const l=[];for(let t=1;t<180;t++)if(at(q.c,t)>0)l.push(t);if(!l.length)return;a=l[l.length>>1];}put(a,curveAt(q.c,a),fmtw(q.tws),cssv('--ink'));});
+ if(sel){const v0=at(sel.c,A)||1,d=zm?Math.max(1,60/(s*v0)/rad):16,ok=b=>at(sel.c,b)>0&&(zm||Math.abs(b-ray)>7);let a=hold?LAB.S:[A+d,A-d,A+d*1.75,A-d*1.75,A].find(ok);
+  if(a==null&&zm)for(let t=1;t<180;t++)if(ok(t)&&Math.abs(t-A)*rad*curveAt(sel.c,t)*s>50){a=t;break;}
+  x.font='700 15px system-ui,sans-serif';if(a!=null)put(a,curveAt(sel.c,a),T('windkn',{n:fmtw(sel.tws)}),cssv('--coralt'));if(!hold)LAB.S=a;}
+ if(!hold)LAB.A=zm?null:A;
  x.textAlign='left';}
 /* Courbes du fichier affiché, dans la plage de vents choisie */
 const fileItems=()=>has()?(PRT?P.tws.map((t,i)=>i):shownIdx()).map(s=>({c:P.curves[s],color:col(s,P.tws.length),tws:P.tws[s]})).filter(o=>o.c&&o.c.pts.length>1):[];   /* imprimé : tous les vents */
 const cmpCurve=t=>CMP&&CMP.curves.find(c=>c.tws===t);
 let ITEMS=[];
 function draw(){const cv=$('#cv');if(!cv.clientWidth)return;const live=VIEW==='live';let o;
- if(live){if(!LIVE||!LIVE.on)return;const N=TGL.now,w=N&&N.c?N.w:LIVE.cur?LIVE.cur[2]:0,same=tgPolar()===livePolar()||!LIVE.routing,t=LIVE.tws||[];   /* en mer : la courbe à viser et les deux vents voisins */
+ if(live){if(!LIVE||!LIVE.on)return;const N=TGL.now,w=N&&N.c?N.w:LIVE.cur?LIVE.cur[2]:0,same=refIsShown(),t=LIVE.tws||[];   /* en mer : la courbe à viser et les deux vents voisins */
   const lo=t.filter(v=>v<=w-1).pop(),hi=t.find(v=>v>=w+1);
-  o={items:same&&LIVE.curves?LIVE.curves.map((c,i)=>({c:c,color:col(i,t.length),tws:t[i]})).filter(q=>!w||q.tws===lo||q.tws===hi):[],pts:same?LIVE.pts:null,cur:LIVE.cur};
+  o={items:same&&LIVE.curves?LIVE.curves.map((c,i)=>({c:c,color:col(i,t.length),tws:t[i]})).filter(q=>w?q.tws===lo||q.tws===hi:q.tws<=CAP):['lo','hi'].map((k,i)=>({k:TGL[k],i:i})).filter(q=>w&&q.k&&q.k.c).map(q=>({c:q.k.c,color:col(q.i*2,3),tws:q.k.w})),pts:LIVE.pts,cur:LIVE.cur,live:true};
   if(N&&N.c&&LIVE.cur)o.items.push({c:N.c,color:cssv('--coral'),tws:N.w,w:3.5});
  }else{if(!has())return;const sel=!PRT&&TG.c&&TG.c.pts.length>1,one=CMP&&!CMPALL&&!PRT,items=fileItems().filter(q=>!sel||q.tws!==TG.w),cmps=CMP&&!one?items.map(it=>({c:cmpCurve(it.tws),color:it.color})):[];
   if(one)items.forEach(q=>{q.al=.3;});
   if(sel){items.push({c:TG.c,color:cssv('--coral'),tws:TG.w,w:3.5});if(CMPD&&CMPD.pts&&CMPD.pts.length>1)cmps.push({c:CMPD,color:cssv('--coral')});}
   if(HOV){const h=items.find(it=>it.tws===HOV&&!it.w);if(h){h.w=3;h.al=1;}}
-  o={items:items,cmps:cmps.filter(q=>q.c&&q.c.pts.length>1),ray:sel?[TG.a,curveAt(TG.c,TG.a)]:null};}
+  o={items:items,cmps:cmps.filter(q=>q.c&&q.c.pts.length>1),ray:sel?[TG.a,curveAt(TG.c,TG.a)]:null,cur:!PRT&&FOLLOW&&sailing()?LIVE.cur:null};}
  ITEMS=o.items;G=paint(cv,o);const zm=Z.k>1;cv.classList.toggle('zoomed',zm);$('#zrst').hidden=!zm;
  cv.setAttribute('aria-label',(live?T('lvcv',{p:tgPolar()}):quot(pname()))+' · '+o.items.map(i=>T('windn',{n:fmtw(i.tws)})).join(', '));}
 /* Vents masqués par défaut au-delà de CAP nœuds : l'échelle se règle sur la partie utile. Toujours dit, réversible, mémorisé. */
@@ -147,7 +156,7 @@ const capIdx=()=>{const b=lastCurve();if(ALLW||P.tws[b]<=CAP+4)return b;let i=b;
 function legend(){if(!has())return;const s=shownIdx(),mid=col(s[s.length>>1],P.tws.length),l=(k,st)=>'<div class="lg"><i style="'+st+'"></i><span>'+esc(k)+'</span></div>',b=lastCurve(),to=s[s.length-1];
  $('#leg').innerHTML=l(T('lgtarget'),'border-top-color:var(--coral);border-top-width:4px')+l(T('lgpoor'),'border-top-color:'+mid+';border-top-width:1px')+l(T('lggap'),'border-top:2px dotted '+mid)+(CMP?l(T('lgcmp',{p:CMP.name}),'border-top:2px dashed var(--coral)'):'');
  $('#cmpallbox').hidden=!CMP;$('#cmpall').checked=CMPALL;
- put('#capnote',to<b?'<span>'+esc(T('capped',{a:P.tws[to],b:P.tws[b]}))+'</span> <button class="lnk" data-cap="1">'+esc(T('capall'))+'</button>':P.tws[b]>CAP+4?'<button class="lnk" data-cap="0">'+esc(T('caplim',{a:CAP}))+'</button>':'');}
+ put('#capnote','<span>'+esc(T('tghint'))+'</span>'+(to<b?'<span>'+esc(T('capped',{a:P.tws[to],b:P.tws[b]}))+' <button class="lnk" data-cap="1">'+esc(T('capall'))+'</button></span>':P.tws[b]>CAP+4?'<button class="lnk" data-cap="0">'+esc(T('caplim',{a:CAP}))+'</button>':''));}
 $('#capnote').onclick=e=>{const c=e.target.dataset.cap;if(!c)return;ALLW=c==='1';store('allwinds',c);$('#to').value=capIdx();if(+$('#from').value>+$('#to').value)$('#from').value=0;legend();draw();};
 $('#cmpall').onchange=e=>{CMPALL=e.target.checked;draw();};
 
@@ -160,72 +169,94 @@ function zoomAt(mx,my,f){if(!G.s0)return;const k=Math.max(1,Math.min(30,Z.k*f)),
 function zPan(ddx,ddy){if(Z.k<=1||!G.s)return;Z.x-=ddx/G.s;Z.y+=ddy/G.s;zClamp();draw();}
 function zReset(){Z={k:1,x:0,y:0};draw();}
 cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&Z.k<=1&&e.deltaY>0)return;e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)));},{passive:false});
-cv.addEventListener('dblclick',zReset);$('#zin').onclick=()=>zoomAt(G.W/2,G.H/2,1.5);$('#zout').onclick=()=>zoomAt(G.W/2,G.H/2,1/1.5);$('#zrst').onclick=zReset;
+let PRE=null;   /* réglage d'avant un double clic : il annule le zoom, sans choisir un vent au passage */
+cv.addEventListener('dblclick',()=>{if(Z.k<=1)return;if(PRE&&VIEW==='polar'){const p=PRE;setTarget(p.w,p.a);FOLLOW=p.f;follow();showTarget();}PRE=null;zReset();});$('#zin').onclick=()=>zoomAt(G.W/2,G.H/2,1.5);$('#zout').onclick=()=>zoomAt(G.W/2,G.H/2,1/1.5);$('#zrst').onclick=zReset;
 /* La ligne corail se tourne à la souris ou au doigt : elle change l'angle choisi (TWA). Sans zoom, la souris peut partir de n'importe où. */
 let DRAG=null;   /* null, 'soon' (bouton enfoncé, pas encore bougé) ou 'on' */
 const twaAt=e=>{const r=cv.getBoundingClientRect(),dx=e.clientX-r.left-G.cx,dy=G.cy-(e.clientY-r.top);return dx<0?(dy>0?0:180):Math.max(0,Math.min(180,Math.round(Math.atan2(dx,dy)*180/Math.PI)));};
 function onRay(e,tol){if(VIEW!=='polar'||!TG.c||!G.s)return false;const r=cv.getBoundingClientRect(),dx=e.clientX-r.left-G.cx,dy=G.cy-(e.clientY-r.top),t=TG.a*Math.PI/180,al=dx*Math.sin(t)+dy*Math.cos(t);
  return al>25&&al<G.s*G.top+20&&Math.abs(dx*Math.cos(t)-dy*Math.sin(t))<=tol;}
-function turn(e){const a=twaAt(e),t=$('#tip');if(a!==TG.a)setTarget(TG.w,a);const v=curveAt(TG.c,TG.a),q=TG.a*Math.PI/180,d=G.s*(v>0?v:G.top*.6),x=G.cx+d*Math.sin(q),y=G.cy-d*Math.cos(q);
- t.hidden=false;t.innerHTML='<b>'+TG.a+'°</b>'+(v>0?'<br>'+fmt(v)+' '+T('kn'):'');t.style.left=Math.max(4,Math.min(x+18,G.W-t.offsetWidth-4))+'px';t.style.top=Math.max(4,Math.min(y-t.offsetHeight-10,G.H-t.offsetHeight-4))+'px';}
+function turn(e){const a=twaAt(e),t=$('#tip');if(a!==TG.a)setAngle(a);const v=curveAt(TG.c,TG.a),q=TG.a*Math.PI/180,d=G.s*G.top+16,x=G.cx+d*Math.sin(q),y=G.cy-d*Math.cos(q);
+ t.hidden=false;t.innerHTML='<b>'+TG.a+'°</b>'+(v>0?'<br>'+fmt(v)+' '+T('kn'):'');t.style.left=Math.max(4,Math.min(x,G.W-t.offsetWidth-4))+'px';t.style.top=Math.max(4,Math.min(y-t.offsetHeight/2,G.H-t.offsetHeight-4))+'px';}
 cv.addEventListener('touchstart',e=>{if(e.touches.length===1&&onRay(e.touches[0],24))e.preventDefault();},{passive:false});   /* sinon le doigt fait défiler la page */
 const PTR=new Map();let PIN=null,MOVED=0;   /* glisser (souris, 1 doigt) = déplacer ; 2 doigts = pincer */
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;PTR.set(e.pointerId,[e.clientX,e.clientY]);if(PTR.size===1){MOVED=0;const m=e.pointerType==='mouse';DRAG=onRay(e,m?12:24)||m&&Z.k<=1&&VIEW==='polar'&&TG.c?'soon':null;}
- if(PTR.size===2){DRAG=null;MOVED=99;const [a,b]=[...PTR.values()];PIN={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
+ if(PTR.size===2){if(DRAG==='on')$('#tip').hidden=true;DRAG=null;cv.classList.remove('turning');MOVED=99;const [a,b]=[...PTR.values()];PIN={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
  if(DRAG||Z.k>1||PTR.size===2)try{cv.setPointerCapture(e.pointerId);}catch(_){}});
 cv.addEventListener('pointermove',e=>{const pv=PTR.get(e.pointerId);if(!pv)return;if(e.pointerType==='mouse'&&!e.buttons){PTR.delete(e.pointerId);return;}const cu=[e.clientX,e.clientY];PTR.set(e.pointerId,cu);MOVED+=Math.hypot(cu[0]-pv[0],cu[1]-pv[1]);
- if(DRAG){if(DRAG==='soon'&&MOVED>5){DRAG='on';HOV=null;cv.classList.add('turning');}if(DRAG==='on')turn(e);return;}
+ if(DRAG){if(DRAG==='soon'&&MOVED>5){DRAG='on';HOV=null;cv.classList.add('turning');const f=document.activeElement;if(f&&f.closest&&f.closest('.pair'))f.blur();}if(DRAG==='on')turn(e);return;}
  if(PTR.size===1){zPan(cu[0]-pv[0],cu[1]-pv[1]);return;}
  if(PTR.size===2&&PIN){const [a,b]=[...PTR.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],r=cv.getBoundingClientRect();
   zPan(m[0]-PIN.m[0],m[1]-PIN.m[1]);if(PIN.d>0&&d>0)zoomAt(m[0]-r.left,m[1]-r.top,d/PIN.d);PIN={d:d,m:m};}});
-const ptrUp=e=>{PTR.delete(e.pointerId);PIN=null;if(DRAG==='on')$('#tip').hidden=true;DRAG=null;cv.classList.remove('turning');};
+const ptrUp=e=>{PTR.delete(e.pointerId);PIN=null;const on=DRAG==='on',tap=DRAG==='soon'&&e.type==='pointerup'&&e.pointerType!=='mouse'&&MOVED<=5;if(on)$('#tip').hidden=true;DRAG=null;cv.classList.remove('turning');if(on){draw();follow();}if(tap)choose(e,24);};   /* sur la ligne, touchstart a supprimé le clic du doigt */
 cv.addEventListener('pointerup',ptrUp);cv.addEventListener('pointercancel',ptrUp);
-/* survol : la courbe la plus proche et sa valeur ; clic : elle devient le vent et l'angle choisis */
-function under(e){if(!G.s||!ITEMS.length)return null;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,dx=mx-G.cx,dy=G.cy-my;if(dx<-8)return null;
- const a=Math.max(0,Math.min(180,Math.round(Math.atan2(dx,dy)*180/Math.PI))),d=Math.hypot(dx,dy)/G.s;let b=null;ITEMS.forEach(it=>{const v=curveAt(it.c,a);if(v>0&&(!b||Math.abs(v-d)<Math.abs(b.v-d)))b={v:v,w:it.tws,a:a};});
- if(!b||Math.abs(b.v-d)*G.s>70)return null;b.x=mx;b.y=my;return b;}
-cv.addEventListener('mousemove',e=>{if(DRAG)return;cv.classList.toggle('onray',onRay(e,12));const h=e.buttons?null:under(e),t=$('#tip'),w=h?h.w:null;t.hidden=!h;
+/* survol : à moins de NEAR px d'une courbe, sa valeur ; ailleurs, celle du vent choisi sous l'angle de la souris.
+   clic : seulement là où le survol désigne une courbe ; elle devient le vent et l'angle choisis */
+const NEAR=12;let TOUCH=false;cv.addEventListener('pointerdown',e=>{TOUCH=e.pointerType!=='mouse';},true);
+function under(e,tol){if(!G.s||!ITEMS.length)return null;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,dx=mx-G.cx,dy=G.cy-my;if(dx<-8)return null;
+ const a=Math.max(0,Math.min(180,Math.round(Math.atan2(dx,dy)*180/Math.PI))),d=Math.hypot(dx,dy)/G.s;let b=null;ITEMS.forEach(it=>{const v=curveAt(it.c,a);if(v>0&&(!b||Math.abs(v-d)<=Math.abs(b.v-d)))b={v:v,w:it.tws,a:a};});
+ if(!b||Math.abs(b.v-d)*G.s>tol){const v=VIEW==='polar'&&d<=G.top&&d*G.s>25?curveAt(TG.c,a):0;b=v>0?{v:v,w:TG.w,a:a,far:1}:null;}if(b){b.x=mx;b.y=my;}return b;}
+function choose(e,tol){const h=under(e,tol);if(h&&!h.far)setTarget(h.w,h.a);}
+cv.addEventListener('mousemove',e=>{if(DRAG||TOUCH)return;const h=e.buttons?null:under(e,NEAR),t=$('#tip'),w=h&&!h.far?h.w:null;cv.classList.toggle('onray',w==null&&onRay(e,12));cv.classList.toggle('oncurve',w!=null&&VIEW==='polar');t.hidden=!h;
  if(h){t.innerHTML='<b>'+fmt(h.v)+' '+T('kn')+'</b><br>'+esc(T('tiph',{w:fmtw(h.w),a:h.a}));t.style.left=Math.min(h.x+16,G.W-t.offsetWidth-4)+'px';t.style.top=Math.max(4,h.y-t.offsetHeight-10)+'px';}
  if(w!==HOV){HOV=w;draw();}});
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')TOUCH=false;},true);
 cv.addEventListener('mouseleave',()=>{if(DRAG)return;$('#tip').hidden=true;if(HOV!=null){HOV=null;draw();}});
-cv.addEventListener('click',e=>{if(MOVED>5||VIEW==='live')return;const h=under(e);if(h)setTarget(h.w,h.a);});
+cv.addEventListener('click',e=>{if(MOVED>5||VIEW==='live')return;if(e.detail<2)PRE={w:TG.w,a:TG.a,f:FOLLOW};choose(e,TOUCH?24:NEAR);});
 
 /* ------------------------------------------------ vitesse visée */
 const polMax=()=>{let m=0;P.curves.forEach((c,i)=>{if(c.pts.length>1)m=P.tws[i];});return m;};
-let tgSeq=0,FOLLOW=true;   /* FOLLOW : pendant une capture, le panneau suit le vent du moment, jusqu'à ce qu'on y touche */
+let tgSeq=0,FOLLOW=true;   /* pendant une capture : true = le panneau suit le vent et l'angle du moment, 'w' = le vent seul (angle choisi), false = rien */
+/* La polaire de la page, par son nom : un autre appareil a pu changer celle du serveur */
+const curveUrl=(n,w)=>'/api/curve?tws='+w+(BOAT.polars.indexOf(n)>=0?'&name='+encodeURIComponent(n):'');
 async function loadTarget(){const q=++tgSeq;let c=null,d=null;
- if(has()&&TG.w>0&&TG.w<=polMax()){try{c=await jget('/api/curve?tws='+TG.w);const i=BOAT.polars.indexOf(CMPN);if(CMP&&i>=0)d=await jget('/api/curve?tws='+TG.w+'&i='+i);}catch(e){}}
+ if(has()&&TG.w>0&&TG.w<=polMax()){try{c=await jget(curveUrl(pname(),TG.w));if(CMP&&BOAT.polars.indexOf(CMPN)>=0)d=await jget(curveUrl(CMPN,TG.w));}catch(e){}}
  if(q!==tgSeq)return;TG.c=c&&c.pts&&c.pts.length>1?c:null;CMPD=d;
  if(TG.c&&!store('target')&&!curveAt(TG.c,TG.a))TG.a=Math.round(TG.c.b_dn>0?TG.c.a_dn:TG.c.b_up>0?TG.c.a_up:TG.c.pts[0][0]);   /* premier affichage : un angle mesuré */
  showTarget();draw();}
 function setTarget(w,a){FOLLOW=false;const nw=w!==TG.w;TG.w=w;TG.a=a;store('target',JSON.stringify({w:w,a:a}));if(nw)loadTarget();else{showTarget();draw();}}
+function setAngle(a){const f=FOLLOW&&nowOn()?'w':false;setTarget(TG.w,a);FOLLOW=f;showTarget();}   /* tourner la ligne garde le vent du moment */
 const nowOn=()=>!!(LIVE&&LIVE.on&&LIVE.cur&&LIVE.cur[2]>0);
-function follow(){if(!FOLLOW||!nowOn()||!has())return;const w=Math.max(.5,Math.round(LIVE.cur[2]*2)/2),a=Math.round(LIVE.cur[0]),nw=w!==TG.w;if(!nw&&a===TG.a)return;TG.w=w;TG.a=a;if(nw)loadTarget();else if(VIEW==='polar'&&SUB==='diag'){showTarget();draw();}}
+const engineOn=()=>!!(LIVE&&(LIVE.moteur||LIVE.engine&&LIVE.engine.auto)),sailing=()=>nowOn()&&!engineOn();   /* au moteur, rien à viser */
+/* Autres polaires qui ont une vitesse à ce vent et à cet angle : deux au plus, jamais choisies d'office (autres voiles, autre exigence).
+   Pendant une capture, seulement celles qui reçoivent les mesures. redraw : rappelé quand leurs courbes arrivent. */
+let ALT={};
+function others(w,a,but,redraw){const u=usable(),k=Math.round(w*2)/2,L=(nowOn()&&LIVE.routing?destOf():defs().length?defs().map(d=>d.name):u).filter(n=>n!==but&&u.indexOf(n)>=0),r=[];L.sort((x,y)=>(y===CMPN)-(x===CMPN));
+ L.forEach(n=>{const key=n+'|'+k;if(!(key in ALT)){ALT[key]=null;const A=ALT;jget(curveUrl(n,k)).then(c=>{if(A===ALT&&c&&c.pts&&c.pts.length>1){ALT[key]=c;redraw();}}).catch(()=>{});}const v=ALT[key]?curveAt(ALT[key],a):0;if(v>0)r.push({n:n,v:v});});return r.slice(0,2);}
+const showBtn=n=>' <button class="lnk" data-show="'+esc(n)+'">'+esc(T('showit'))+'</button>';
+/* Voiles de la polaire, et son exigence si elle diffère de celle de l'affichée : « GV ; Code0 ; vitesse atteignable » */
+const pctOf=n=>{const d=defs().find(x=>x.name===n);return d&&d.pct||GP;},sailsOf=(n,but)=>{const d=defs().find(x=>x.name===n);if(!d)return '';return ['mains','heads','seas'].map(k=>(d[k]||[]).join(', ')).filter(Boolean).concat(pctOf(n)!==pctOf(but)?[pctName(pctOf(n)).replace(/ *\(.*\)/,'')]:[]).join(' ; ');};
+const othersHtml=(l,but)=>l.map(x=>{const c=sailsOf(x.n,but);return '<p class="alt">'+esc(quot(x.n)+(c?' ('+c+')':'')+(lang==='fr'?'\u00a0: ':': ')+fmt(x.v)+' '+T('kn')+'.')+showBtn(x.n)+'</p>';}).join('');
+document.addEventListener('click',async e=>{const n=e.target.dataset&&e.target.dataset.show;if(n&&await keepTable())await pick(n);});
+function follow(){if(!FOLLOW||!nowOn()||!has()||DRAG==='on')return;const w=Math.max(.5,Math.round(LIVE.cur[2]*2)/2),a=FOLLOW==='w'?TG.a:Math.round(LIVE.cur[0]),nw=w!==TG.w;if(!nw&&a===TG.a)return;TG.w=w;TG.a=a;if(nw)loadTarget();else if(VIEW==='polar'&&SUB==='diag'){showTarget();draw();}}
 function showTarget(){const set=(s,v)=>{if(document.activeElement!==$(s))$(s).value=v;};set('#tgws',TG.w);set('#tgwr',TG.w);set('#tgwa',TG.a);set('#tgar',TG.a);if(!has())return;
- put('#tgnow',!nowOn()?'':FOLLOW?'<span>'+esc(T('tgfollow'))+'</span> <button class="lnk" data-fol="0">'+esc(T('tgother'))+'</button>':'<button class="lnk" data-fol="1">'+esc(T('tgback',{w:fmt(LIVE.cur[2]),a:Math.round(LIVE.cur[0])}))+'</button>');
+ put('#tgnow',!nowOn()?'':FOLLOW==='w'?'<span>'+esc(T('tgfolloww'))+'</span> <button class="lnk" data-fol="1">'+esc(T('tgfollowa'))+'</button>':FOLLOW?'<span>'+esc(T('tgfollow')+(sailing()?' '+T('ans_you',{v:fmt(LIVE.cur[1])}):''))+'</span> <button class="lnk" data-fol="0">'+esc(T('tgother'))+'</button>':'<button class="lnk" data-fol="1">'+esc(T('tgback',{w:fmt(LIVE.cur[2]),a:Math.round(LIVE.cur[0])}))+'</button>');
+ {const p=tgPolar(),N=TGL.now,x=sailing()&&FOLLOW&&LIVE.routing&&p!==pname()&&destOf().indexOf(p)>=0,v=x&&N&&N.n===p&&N.c?curveAt(N.c,LIVE.cur[0]):0;put('#tgsail',x?'<p class="alt">'+esc(v>0?T('yoursails',{p:p,v:fmt(v)}):T('yoursails0',{p:p}))+showBtn(p)+'</p>':'');}   /* jamais deux chiffres différents sans explication */
  $('#tgwr').max=Math.max(1,polMax());const c=TG.c,o=$('#tgout');if(nowOn()&&FOLLOW)o.removeAttribute('aria-live');else o.setAttribute('aria-live','polite');
- if(!c){o.innerHTML='<p class="mut">'+esc(TG.w>polMax()?T('tgover',{m:polMax()}):T('tgnocurve'))+'</p>';return;}
+ const alt=()=>othersHtml(others(TG.w,TG.a,pname(),()=>{if(VIEW==='polar')showTarget();}),pname());
+ if(!c){put('#tgout','<p class="mut">'+esc(TG.w>polMax()?T('tgover',{m:polMax()}):T('tgnocurve'))+'</p>'+alt());return;}
  const v=curveAt(c,TG.a),r=TG.a*Math.PI/180,li=(a,b,q)=>'<li><span>'+esc(a)+(q||'')+'</span><span>'+b+'</span></li>',best=(l,a,s)=>{if(!(s>0))return '';const e=edgeOf(c,a),n=Math.round(a);return li(l,e?'<span class="mut">'+esc(e)+'</span>':'<button class="lnk" data-tga="'+n+'">'+esc(T('atdeg',{a:n,v:fmt(curveAt(c,n)||s)}))+'</button>');};let h;
  if(v>0){const aws=Math.sqrt(v*v+TG.w*TG.w+2*v*TG.w*Math.cos(r)),awa=Math.atan2(TG.w*Math.sin(r),v+TG.w*Math.cos(r))*180/Math.PI,g=v*Math.cos(r),cv=CMPD?curveAt(CMPD,TG.a):0,x=v-cv;
   h='<p id="tgval" class="num">'+fmt(v)+' <small>'+T('kn')+'</small></p>'+(cv?'<p class="cmpv"><b class="num">'+(Math.abs(x)<.05?'=':(x>0?'+':'−')+fmt(Math.abs(x))+' '+T('kn'))+'</b> <span class="mut">'+esc(T('versus',{p:CMP.name,v:fmt(cv)}))+'</span></p>':'')+'<ul class="facts num">'+li(T(g>=0?'gainup':'gaindn'),fmt(Math.abs(g))+' '+T('kn'),' '+qb('vmg'))+li(T('appwind'),esc(T('appval',{s:fmt(aws),a:Math.round(awa)})));}
- else h='<p>'+esc(T('tgnone',{a:TG.a,b:Math.round(c.pts[0][0]),c:Math.round(c.pts[c.pts.length-1][0])}))+'</p><ul class="facts num">';
- o.innerHTML=h+best(T('bestup'),c.a_up,c.b_up)+best(T('bestdn'),c.a_dn,c.b_dn)+'</ul><p class="mut sm" style="margin-top:8px">'+esc((SCFG&&SCFG.wind_height>0?T('at10')+' ':'')+T('tghint'))+'</p>';}
+ else h='<p>'+esc(T('tgnone',{a:TG.a,b:Math.round(c.pts[0][0]),c:Math.round(c.pts[c.pts.length-1][0])}))+'</p>'+alt()+'<ul class="facts num">';
+ put('#tgout',h+best(T('bestup'),c.a_up,c.b_up)+best(T('bestdn'),c.a_dn,c.b_dn)+'</ul>'+(SCFG&&SCFG.wind_height>0?'<p class="mut sm" style="margin-top:8px">'+esc(T('at10'))+'</p>':''));}
 $('#tgnow').onclick=e=>{const f=e.target.dataset.fol;if(!f)return;if(f==='1'){FOLLOW=true;TG.w=-1;follow();}else{setTarget(TG.w,TG.a);$('#tgws').focus();}};
-$('#tgout').addEventListener('click',e=>{if(e.target.dataset.tga)setTarget(TG.w,+e.target.dataset.tga);});
+$('#tgout').addEventListener('click',e=>{if(e.target.dataset.tga)setAngle(+e.target.dataset.tga);});
 ['#tgws','#tgwr'].forEach(s=>$(s).addEventListener('input',e=>{const v=Math.min(99,num(e.target.value));if(v>0)setTarget(v,TG.a);}));
-['#tgwa','#tgar'].forEach(s=>$(s).addEventListener('input',e=>{if(e.target.value!=='')setTarget(TG.w,Math.min(180,Math.round(num(e.target.value))));}));
+['#tgwa','#tgar'].forEach(s=>$(s).addEventListener('input',e=>{if(e.target.value!=='')setAngle(Math.min(180,Math.round(num(e.target.value))));}));
 $('#from').onchange=$('#to').onchange=()=>{legend();draw();};
 const opt=(sel,arr,val)=>{sel.innerHTML=arr.map((v,i)=>'<option value="'+i+'"'+(i===val?' selected':'')+'>'+v+' '+T('kn')+'</option>').join('');};
 
 /* ------------------------------------------------ chargements */
 let RNG=-1;   /* fin de plage par défaut : on ne garde qu'une plage choisie à la main */
-async function load(quiet){const o=P,oi=+$('#from').value,oj=+$('#to').value;let d=null;try{d=await jget('/api/polar');}catch(e){}if(quiet&&DIRTY)return;P=d;DIRTY=false;
+async function load(quiet){const o=P,oi=+$('#from').value,oj=+$('#to').value;let d=null;try{d=await jget('/api/polar');}catch(e){}if(quiet&&DIRTY)return;P=d;DIRTY=false;ALT={};
  if(has()){let a=0,b=capIdx();
   if(o&&o.tws&&o.name===P.name){const i=P.tws.indexOf(o.tws[oi]),j=P.tws.indexOf(o.tws[oj]);if(oi>0&&i>=0)a=i;if(j>=0&&oj!==RNG)b=j;}   /* même polaire relue : plage de vents gardée */
   RNG=capIdx();opt($('#from'),P.tws,a);opt($('#to'),P.tws,b);if(!o&&!store('target')||TG.w>polMax())TG.w=P.tws.filter(t=>t<=Math.min(12,polMax())).pop()||P.tws[0];}
  await loadCmp();await loadTarget();if(quiet&&(VIEW==='import'||VIEW==='boat'))marks();else render();}   /* quiet : relecture automatique, ne pas toucher à un formulaire en cours de saisie */
-async function loadCmp(){CMP=null;CMPD=null;const i=BOAT.polars.indexOf(CMPN);if(CMPN&&i>=0&&CMPN!==pname()){try{const d=await jget('/api/compare?i='+i);if(d.ok)CMP=d;}catch(e){}}else CMPN='';}
-async function loadBoat(){try{BOAT=await jget('/api/boat');BOATS=await jget('/api/boats');SCFG=await jget('/api/config');if(!CDIRTY)CFG=JSON.parse(JSON.stringify(SCFG));}catch(e){}renderTop();}
+async function loadCmp(){CMP=null;CMPD=null;if(CMPN&&BOAT.polars.indexOf(CMPN)>=0&&CMPN!==pname()){try{const d=await jget('/api/compare?name='+encodeURIComponent(CMPN));if(d.ok)CMP=d;}catch(e){}}else CMPN='';}
+let CFGDIR='';   /* bateau des réglages en cours de modification */
+async function loadBoat(){try{BOAT=await jget('/api/boat');BOATS=await jget('/api/boats');SCFG=await jget('/api/config');if(!CDIRTY){CFG=JSON.parse(JSON.stringify(SCFG));CFGDIR=BOAT.dir;}}catch(e){}renderTop();}
 async function reload(){await loadBoat();await load();}
 function renderTop(){const n=BOAT.name||'';$('#bname').textContent=BOAT.dir?n:n||T('noboat');$('#blogout').hidden=!BOATS.auth;
  const u=usable(),cur=BOAT.polars[BOAT.current];
@@ -251,7 +282,7 @@ $$('#side [data-v]').forEach(b=>b.onclick=()=>{if(b.dataset.v==='import')$('#imp
 $$('[role=tab]').forEach(b=>{b.onclick=()=>go('polar',b.dataset.s);b.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;const t=$$('[role=tab]'),n=t[(t.indexOf(b)+d+t.length)%t.length];n.focus();n.click();};});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;if(ACT[g])ACT[g]();else go(...g.split('/'));});
 const noBoat=()=>!BOAT.dir&&!BOAT.polars.length;   /* rien où écrire */
-const ACT={revert:()=>revertLast(),add:()=>addPolar(),dl:()=>download(),newboat:()=>boatDialog(true),openboat:()=>go('boat'),live:()=>go('live')};
+const ACT={read:()=>{if(nowOn()){FOLLOW=true;follow();}go('polar');},revert:()=>revertLast(),add:()=>addPolar(),dl:()=>download(),newboat:()=>boatDialog(true),openboat:()=>go('boat'),live:()=>go('live')};
 function i18n(){document.documentElement.lang=lang;$$('[data-t]').forEach(e=>{e.textContent=T(e.dataset.t);});$$('[data-ph]').forEach(e=>{e.placeholder=T(e.dataset.ph);});$$('[data-ti]').forEach(e=>{e.title=T(e.dataset.ti);e.setAttribute('aria-label',T(e.dataset.ti));});
  $$('.q').forEach(e=>e.setAttribute('aria-label',nb(QX[e.dataset.q][lang==='fr'?0:1][0])));$('#langlbl').textContent=T('otherlang');$('#themelbl').textContent=T(theme==='dark'?'light':'dark');}
 function render(){marks();if(VIEW==='home')renderHome();else if(VIEW==='polar')renderPolar();else if(VIEW==='live')renderLive();else if(VIEW==='import')renderImport();else renderCfg();}
@@ -280,17 +311,19 @@ function renderHome(){const boat=!!BOAT.dir,n=usable().length,f=BOAT.files[BOAT.
   put('#steps',li('s_boat','s_boat2',st(boat,T('todo'),boat?'':b(T('newboat'),'newboat',1)+b(T('open'),'openboat')))+li('s_sails','s_sails2',st(sails,T(boat?'optional':'cantyet'),boat&&!sails?b(T('add'),'boat'):''))+li('s_data','s_data2',st(false,T(boat?'todo':'cantyet'))));}
  const I={read:'<path d="M6 3v18M6 4c4 0 5 3 9 4s5 6 2 9-8 1-11 3"/>',live:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>',imp:'<path d="M12 3v11M7.5 10l4.5 4.5 4.5-4.5M4 16v4h16v-4"/>',add:'<path d="M6 3h8l4 4v14H6zM12 10v7M8.5 13.5h7"/>',exp:'<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 16v4h16v-4"/>'};
  const t=(i,a,b,g)=>'<button class="task" data-go="'+g+'"><svg class="i" viewBox="0 0 24 24">'+I[i]+'</svg><span><b style="color:var(--ink)">'+esc(a)+'</b>'+esc(b)+'</span></button>';
- put('#tasks',(n?t('read',T('k_read'),T('k_read2'),'polar'):'')+((boat||n)?t('live',T(live?'k_livenow':'k_live'),live?ls.b:T('k_live2'),'live')+t('imp',T('k_import'),T('k_import2'),'import'):'')+(boat&&!n?t('add',T('k_add'),T('k_add2'),'add'):'')+(n&&has()?t('exp',T('k_export'),T('k_export2',{p:pname()}),'dl'):''));
+ put('#tasks',(n?t('read',T('k_read'),T(sailing()?'k_read2n':'k_read2'),'read'):'')+((boat||n)?t('live',T(live?'k_livenow':'k_live'),live?ls.b:T('k_live2'),'live')+t('imp',T('k_import'),T('k_import2'),'import'):'')+(boat&&!n?t('add',T('k_add'),T('k_add2'),'add'):'')+(n&&has()?t('exp',T('k_export'),T('k_export2',{p:pname()}),'dl'):''));
  $('#tasks').previousElementSibling.hidden=!$('#tasks').innerHTML;
- homeAnswer();homeLast();$('#homeright').hidden=$('#homeans').hidden&&$('#homelast').hidden;}
+ homeAnswer();homeLast();$('#homeright').hidden=!live;$('#homegrid').classList.toggle('two',!!live);}   /* deux colonnes pendant toute la capture : la page ne saute pas quand une valeur manque */
 /* Vitesse à viser par le vent du moment, à côté de la vôtre : seulement avec des valeurs actuelles, donc pendant un enregistrement. */
-function homeAnswer(){const N=nowOn()&&TGL.now&&TGL.now.c?TGL.now:null,a=N?Math.round(LIVE.cur[0]):0,v=N?curveAt(N.c,a):0;$('#homeans').hidden=!(v>0);if(!(v>0))return;
- put('#homeans','<h2>'+esc(T('ans_now'))+'</h2><p class="big num">'+fmt(v)+' <small>'+T('kn')+'</small></p><p><b>'+esc(T('ans_you',{v:fmt(LIVE.cur[1])}))+'</b><br>'+esc(T('ans_for',{w:fmtw(N.w),a:a,p:N.n}))+(LIVE.wf?' '+esc(T('at10')):'')+'</p><button class="btn mini" data-go="live" style="margin-top:14px">'+esc(T('ans_more'))+'</button>');}
+function homeAnswer(){const ok=sailing();$('#homeans').hidden=!ok;if(!ok)return;const N=TGL.now,p=tgPolar(),a=Math.round(LIVE.cur[0]),v=N&&N.c?curveAt(N.c,LIVE.cur[0]):0,c=LIVE.cur;
+ put('#homeans',(v>0?'<h2>'+esc(T('ans_now'))+'</h2><p class="big num">'+fmt(v)+' <small>'+T('kn')+'</small></p><p><b>'+esc(T('ans_you',{v:fmt(c[1])}))+'</b><br>'+esc(T('ans_for',{w:fmtw(N.w),a:a,p:N.n}))+(LIVE.wf?' '+esc(T('at10')):'')+'</p>'
+  :'<h2>'+esc(T('ans_you2'))+'</h2><p class="big num" style="color:var(--ink)">'+fmt(c[1])+' <small>'+T('kn')+'</small></p><p>'+esc(usable().indexOf(p)>=0?T('ans_none',{w:fmtw(c[2]),a:a,p:p}):T('d_nopol'))+'</p>'+othersHtml(others(c[2],c[0],p,()=>{if(VIEW==='home')renderHome();}),p))
+  +'<button class="btn mini" data-go="live" style="margin-top:14px">'+esc(T('ans_more'))+'</button>');}
 /* Le dernier changement de polaire, encore annulable des jours après */
 const lastOk=()=>{const l=BOAT.last;return l&&l.polars.length&&TX['c_'+l.why]&&l.polars.every(x=>x.bak||BOAT.polars.indexOf(x.name)>=0)?l:null;};
-function homeLast(){const l=lastOk();$('#homelast').hidden=!l;if(l)put('#homelast','<h2>'+esc(T('lastch'))+'</h2><p>'+esc(T('c_'+l.why,{d:day(new Date(l.t*1000)),h:hour(new Date(l.t*1000)),p:list(l.polars.map(x=>quot(x.name)))}))+'</p><button class="btn mini" data-go="revert" style="margin-top:14px">'+esc(T('goback'))+'</button>');}
+function homeLast(){const l=lastOk();$('#homelast').hidden=!l;if(l)put('#homelast','<h2>'+esc(T('lastch'))+'</h2><p>'+esc(T('c_'+l.why,{d:day(new Date(l.t*1000)),h:hour(new Date(l.t*1000)),p:list(l.polars.map(x=>quot(x.name)))}))+'</p><button class="btn mini" data-go="revert" style="margin-top:14px">'+esc(T('undochg'))+'</button>');}
 async function revertLast(){await loadBoat();const l=lastOk();if(!l){render();return;}
- if(await ask(T('goback')+(lang==='fr'?'\u00a0?':'?'),T(l.polars.every(x=>!x.bak)?'goback3':'goback2',{p:list(l.polars.map(x=>quot(x.name)))}),T('goback')))await undoAll(l.polars);}
+ if(await ask(T('undochg')+(lang==='fr'?'\u00a0?':'?'),T(l.polars.every(x=>!x.bak)?'goback3':'goback2',{p:list(l.polars.map(x=>quot(x.name)))}),T('undochg'),T('keepchg')))await undoAll(l.polars);}
 
 /* --- polaire --- */
 function renderPolar(){const ok=has();$('#pempty').hidden=ok;$$('.tabs [role=tab]').forEach(b=>{const s=b.dataset.s===SUB;b.setAttribute('aria-selected',s);b.tabIndex=s?0:-1;});
@@ -343,17 +376,16 @@ async function saveTable(){if(!has()){toast(errT('polar'));return;}const n=pname
 async function saveTable2(n){let d=await savePol(false);
  if(d.err==='changed'){if(!await ask(T('conflict'),T('conflict2',{p:n}),T('replace')))return;d=await savePol(true);}
  if(!d.ok){toast(errT(d.err));return;}await reload();toast(T('savedpol',{p:n}),d.bak?()=>undoAll([{name:n,bak:d.bak}],true):null);}
-function renderVmg(){const f=(c,a,b,q)=>{if(!(b>0))return '<td class="l mut">–</td><td class="mut">–</td><td class="mut">–</td>';const e=edgeOf(c,a);if(e)return '<td class="l mut edge" colspan="3">'+esc(e)+'</td>';
+function renderVmg(){let dash=false;const f=(c,a,b,q)=>{if(!(b>0)){dash=true;const o=q&&q[1]>0&&!edgeOf(q[2],q[0])?q:null,t=(k,x)=>'<td class="'+k+'mut">–'+(o?'<small>'+x+'</small>':'')+'</td>';return t('l ',o&&Math.round(o[0])+'°')+t('',o&&fmt(o[1]))+t('',o&&fmt(Math.abs(o[1]*Math.cos(o[0]*Math.PI/180))));}const e=edgeOf(c,a);if(e)return '<td class="l mut edge" colspan="3">'+esc(e)+'</td>';
   const n=Math.round(a),v=curveAt(c,n)||b,o=q&&q[1]>0&&!edgeOf(q[2],q[0])?q:null,sub=x=>o?'<small>'+x+'</small>':'';return '<td class="k l">'+n+'°'+sub(o&&Math.round(o[0])+'°')+'</td><td class="k">'+fmt(v)+sub(o&&fmt(o[1]))+'</td><td>'+fmt(Math.abs(v*Math.cos(n*Math.PI/180)))+sub(o&&fmt(Math.abs(o[1]*Math.cos(o[0]*Math.PI/180))))+'</td>';};
- $('#angcmp').textContent=CMP?T('angcmp',{p:CMP.name}):'';
- $('#vmgtable').innerHTML='<table class="vt"><thead><tr><th></th><th colspan="3">'+T('up')+'</th><th colspan="3">'+T('dn')+'</th></tr><tr><th style="text-align:left">'+T('truewind')+'</th><th>'+T('a_ang')+'</th><th>'+T('a_spd')+'</th><th>'+T('a_gup')+'</th><th>'+T('a_ang')+'</th><th>'+T('a_spd')+'</th><th>'+T('a_gdn')+'</th></tr></thead><tbody>'
-  +P.curves.map((c,k)=>{if(c.pts.length<2)return '';const d=cmpCurve(P.tws[k]),o=d&&d.pts.length>1?d:null;return '<tr'+(P.tws[k]===TG.w?' class="sel"':'')+'><th scope="row">'+P.tws[k]+' '+T('kn')+'</th>'+f(c,c.a_up,c.b_up,o&&[o.a_up,o.b_up,o])+f(c,c.a_dn,c.b_dn,o&&[o.a_dn,o.b_dn,o])+'</tr>';}).join('')+'</tbody></table>';}
+  $('#vmgtable').innerHTML='<table class="vt"><thead><tr><th></th><th colspan="3">'+T('up')+'</th><th colspan="3">'+T('dn')+'</th></tr><tr><th style="text-align:left">'+T('truewind')+'</th><th>'+T('a_ang')+'</th><th>'+T('a_spd')+'</th><th>'+T('a_gup')+'</th><th>'+T('a_ang')+'</th><th>'+T('a_spd')+'</th><th>'+T('a_gdn')+'</th></tr></thead><tbody>'
+  +P.curves.map((c,k)=>{if(c.pts.length<2)return '';const d=cmpCurve(P.tws[k]),o=d&&d.pts.length>1?d:null;return '<tr'+(P.tws[k]===TG.w?' class="sel"':'')+'><th scope="row">'+P.tws[k]+' '+T('kn')+'</th>'+f(c,c.a_up,c.b_up,o&&[o.a_up,o.b_up,o])+f(c,c.a_dn,c.b_dn,o&&[o.a_dn,o.b_dn,o])+'</tr>';}).join('')+'</tbody></table>';$('#angcmp').textContent=(CMP?T('angcmp',{p:CMP.name})+' ':'')+(dash?T('angdash'):'');}
 function download(){if(!has())return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buildPol()],{type:'text/plain'}));a.download=(pname()||'polaire')+'.pol';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
 $('#mdl').onclick=download;$('#madd').onclick=()=>addPolar();$('#bver').onclick=()=>versions();$('#mren').onclick=()=>rename();$('#mret').onclick=()=>retire();
 $('#mprint').onclick=()=>window.print();
-let PRT=false,prTheme=null;   /* impression : toujours sur fond clair, diagramme suivi du tableau des angles */
-addEventListener('beforeprint',()=>{PRT=true;prTheme=theme;theme='light';document.body.classList.add('light');$('#v-polar').classList.toggle('pr-diag',SUB==='diag');$('#phead').innerHTML='<h1>'+esc((BOAT.name?BOAT.name+' · ':'')+pname())+'</h1><p>'+esc(day(new Date())+(CMP&&SUB==='diag'?' · '+T('lgcmp',{p:CMP.name}):''))+'</p>';if(VIEW==='polar'&&has()){renderVmg();if(SUB==='diag')$('#pang').hidden=false;legend();draw();}});
-addEventListener('afterprint',()=>{PRT=false;theme=prTheme||theme;applyTheme();render();});
+let PRT=false,prTheme=null,prZ=null;   /* impression : toujours sur fond clair, diagramme suivi du tableau des angles */
+addEventListener('beforeprint',()=>{if(!PRT){prZ=Z;prTheme=theme;}PRT=true;Z={k:1,x:0,y:0};theme='light';document.body.classList.add('light');$('#v-polar').classList.toggle('pr-diag',SUB==='diag');$('#phead').innerHTML='<h1>'+esc((BOAT.name?BOAT.name+' · ':'')+pname())+'</h1><p>'+esc(day(new Date())+(CMP&&SUB==='diag'?' · '+T('lgcmp',{p:CMP.name}):''))+'</p>';if(VIEW==='polar'&&has()){renderVmg();if(SUB==='diag')$('#pang').hidden=false;legend();draw();}});
+addEventListener('afterprint',()=>{PRT=false;if(prZ)Z=prZ;prZ=null;theme=prTheme||theme;applyTheme();render();});
 
 /* --- versions précédentes, annuler, retirer, ajouter --- */
 const vdate=t=>new Date(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),+t.slice(9,11),+t.slice(11,13),+t.slice(13,15));
@@ -374,7 +406,7 @@ async function versions(){let V=[];try{V=(await jget('/api/versions')).versions;
 async function rename(){const n=pname();if(!n||!await keepTable())return;if(CDIRTY){toast(T('savefirst'));go('boat');return;}
  const to=await dialog(T('m_ren'),'<label class="fld"><span>'+esc(T('name'))+'</span><input id="rnn" maxlength="60" value="'+esc(n)+'"></label><p id="rnm" role="alert" style="color:var(--badfg)"></p>',[[T('cancel'),null],[T('m_ren1'),async(end,v)=>{const x=v.querySelector('#rnn').value.trim(),d=await doRename(n,x);if(d.ok)end(x);else v.querySelector('#rnm').textContent=errT(d.err);},'pri']],v=>v.querySelector('#rnn').select());
  if(to&&to!==n){if(CMPN===n)CMPN=to;await reload();toast(T('renamed',{a:n,b:to}));}}
-const doRename=(a,b)=>jpost('/api/rename?name='+encodeURIComponent(a)+'&to='+encodeURIComponent(b));
+const doRename=(a,b,dir)=>jpost('/api/rename?name='+encodeURIComponent(a)+'&to='+encodeURIComponent(b),'',dir);
 async function retire(){const n=pname();if(!n||!await keepTable())return;const def=defs().some(d=>d.name===n);
  if(!await dialog(T('ret1',{p:n}),'<p>'+esc(T('ret2'))+'</p>'+(def?'<p style="margin-top:10px">'+esc(T('ret3'))+'</p>':''),[[T('cancel'),null],[T('remove'),true,'pri']]))return;
  const d=await jpost('/api/retire?name='+encodeURIComponent(n));if(!d.ok){toast(errT(d.err));return;}DIRTY=false;await reload();toast(T('retired',{p:n}),async()=>{const r=await restore(d.bak);await reload();toast(r.ok?T('restored',{p:n}):errT(r.err));});}
@@ -395,8 +427,9 @@ const destOf=()=>defs().filter(d=>matches(d,LIVE.main,LIVE.head,LIVE.sea)).map(d
 /* Polaire qui sert de repère en mer : l'affichée si elle reçoit les mesures, sinon la première qui les reçoit et en a déjà */
 function tgPolar(){const c=BOAT.polars[BOAT.current]||'',u=usable();if(!LIVE||!LIVE.routing)return c;const m=destOf().filter(n=>u.indexOf(n)>=0);return m.indexOf(c)>=0?c:m[0]||c;}
 /* TGL.now, TGL.mean : courbe de cette polaire au vent du moment, et au vent moyen de la dernière minute */
-async function tgCurve(slot,w){const n=tgPolar(),k=Math.round(w*2)/2,key=n+'|'+k,o=TGL[slot],i=BOAT.polars.indexOf(n);if(o&&o.key===key)return;const e=TGL[slot]={key:key,n:n,w:k,c:null};if(i<0||!(k>0))return;
- try{const c=await jget('/api/curve?tws='+k+'&i='+i);if(TGL[slot]===e)e.c=c&&c.pts&&c.pts.length>1?c:null;}catch(x){}}
+async function tgCurve(slot,w){const n=tgPolar(),k=Math.round(w*2)/2,key=n+'|'+k,o=TGL[slot];if(o&&o.key===key)return;const e=TGL[slot]={key:key,n:n,w:k,c:null};if(BOAT.polars.indexOf(n)<0||!(k>0))return;
+ try{const c=await jget(curveUrl(n,k));if(TGL[slot]===e)e.c=c&&c.pts&&c.pts.length>1?c:null;}catch(x){}}
+const refIsShown=()=>tgPolar()===livePolar()||!LIVE.routing;   /* le serveur ne donne que les courbes de la polaire affichée */
 const livePolar=()=>{const d=defs().map(x=>x.name),c=BOAT.polars[BOAT.current];return d.length?(d.indexOf(c)>=0?c:d[0]):c||'';};   /* = def_index_for_selected */
 /* Messages du serveur, en français : traduits pour la page anglaise */
 const ERRS=[['VDR illisible','Unreadable VDR'],['connexion TCP impossible','TCP connection failed'],['écoute UDP impossible','cannot listen on UDP'],['écriture impossible, capture gardée','cannot write, recording kept'],['écriture impossible, mesures du bateau quitté perdues','cannot write, measurements of the previous boat lost']];
@@ -405,7 +438,7 @@ const srvErr=e=>{if(lang==='fr')return e;const x=ERRS.find(p=>e.startsWith(p[0])
 const sidesBad=x=>!!(x&&x.cells&&(Math.abs(x.median)>=.3||x.cells>=4&&x.big*3>=x.cells));
 const sidesText=x=>T('sides',{m:T(x.median>0?'faster':'slower'),v:fmt(Math.abs(x.median),2),n:x.cells,b:x.big})+(x.worst&&Math.abs(x.worst[2])>=.05?' '+T('sidesw',{v:fmt(Math.abs(x.worst[2]),2)+' '+(Math.abs(x.worst[2])<2?T('kn1'):T('kn')),a:x.worst[0],w:x.worst[1]}):'')+' '+T('sides2');
 /* L'état de la capture en une phrase : le premier problème qui empêche d'enregistrer, sinon tout va bien */
-function liveState(){const L=LIVE;if(!L||!L.on)return {lvl:'',b:'',t:''};const r=(lvl,k,o,k2)=>({lvl:lvl,b:T(k,o),t:T(k2||k+'2',o)});
+function liveState(){const L=LIVE;if(!L||!L.on)return {lvl:'',b:'',t:''};if(netDown)return {lvl:'bad',b:T('l_net'),t:T('l_net2')};const r=(lvl,k,o,k2)=>({lvl:lvl,b:T(k,o),t:T(k2||k+'2',o)});
  if(L.err)return {lvl:'bad',b:T('l_err'),t:srvErr(L.err)};
  if(L.down!=null)return r('bad','l_down',{s:L.down});if(L.silent)return r('warn','l_silent',{s:L.silent});
  if(L.moteur)return r('warn','l_eng');if(L.engine&&L.engine.auto)return r('','l_eng',{r:Math.round(L.engine.rpm)},'l_auto2');
@@ -415,12 +448,16 @@ function liveState(){const L=LIVE;if(!L||!L.on)return {lvl:'',b:'',t:''};const r
  if(!L.total)return r('','l_first');
  return r('ok','l_ok',{n:L.total,s:L.saved_at?T('l_saved',{h:hour(new Date(L.saved_at*1000))}):''},L.total>1?'':'l_ok1');}
 let NOCUR=0,netDown=false,SRCOPEN=false;
-async function pollLive(){const was=LIVE&&LIVE.on,at=LIVE?LIVE.saved_at:0,q=STQ;let L=null;try{L=await jget('/api/live');}catch(e){if(was&&!netDown){netDown=true;toast(T('offline'));}return;}
+const inTime=(p,ms)=>Promise.race([p,new Promise((ok,ko)=>setTimeout(ko,ms))]);
+const srcOf=L=>{const s=SRC.find(x=>x[1]===L.src);if(L.addr&&s){SEL.src=s[0];SEL.addr[s[0]]=L.addr;}};
+function lostNet(){netDown=true;LIVE.cur=LIVE.mean=null;TGL={};marks();if(VIEW==='live')renderLive();else if(VIEW==='home')renderHome();else if(VIEW==='polar'&&SUB==='diag'&&has()){showTarget();draw();}}   /* sans nouvelles du serveur, plus aucun chiffre « du moment » */
+async function pollLive(){const was=LIVE&&LIVE.on,at=LIVE?LIVE.saved_at:0,q=STQ;let L=null;try{L=await inTime(jget('/api/live'),5000);}catch(e){if(LIVE&&LIVE.on&&!netDown){lostNet();if(VIEW!=='live')toast(T('offline'));}return;}
+ const elsewhere=!!was!==!!L.on&&!BUSY,dir0=BOAT.dir;if(L.on&&!was){FOLLOW=true;srcOf(L);$('#lvsrcs').innerHTML='';}   /* lancée ou terminée depuis un autre appareil */
  netDown=false;if(q!==STQ&&LIVE){L.main=LIVE.main;L.head=LIVE.head;L.sea=LIVE.sea;}LIVE=L;NOCUR=L.on&&!L.cur?NOCUR+1:0;
  if(L.on&&!liveTimer)liveTimer=setInterval(pollLive,1000);if(!L.on&&liveTimer){clearInterval(liveTimer);liveTimer=null;}
- if(L.on&&L.cur)await Promise.all([tgCurve('now',L.cur[2]),L.mean?tgCurve('mean',L.mean[2]):0]);
+ if(L.on&&L.cur)await Promise.all([tgCurve('now',L.cur[2]),L.mean?tgCurve('mean',L.mean[2]):0].concat(refIsShown()?[]:[tgCurve('lo',2*Math.floor((L.cur[2]-1)/2)),tgCurve('hi',2*Math.ceil((L.cur[2]+1)/2))]));
  if(was&&!L.on){FOLLOW=true;try{const t=JSON.parse(store('target')||'null');if(t){TG.w=t.w;TG.a=t.a;}}catch(e){}}
- if(was&&(!L.on||L.saved_at!==at)&&!DIRTY){TGL={};await loadBoat();await load(true);return;}   /* enregistrement automatique ou fin de capture (ici, ailleurs) : la polaire a changé sur le disque */
+ if(was&&(!L.on||L.saved_at!==at)&&!DIRTY){TGL={};await loadBoat();if(elsewhere&&!L.on&&BOAT.dir===dir0){LASTREC=L.undo||[];LASTWHY=L.total?'few':null;STARTERR='';}await load(true);return;}   /* enregistrement automatique ou fin de capture (ici, ailleurs) : la polaire a changé sur le disque */
  marks();if(VIEW==='live')renderLive();else if(VIEW==='home')renderHome();else if(VIEW==='polar')follow();if(VIEW==='polar'&&SUB==='diag'&&has()&&(L.on||was))showTarget();}
 setInterval(()=>{if(!liveTimer&&!document.hidden&&!BUSY&&!IMPB)pollLive();},15000);   /* capture lancée depuis un autre appareil */
 function renderSrc(){const k0=SEL.src;   /* source déjà utilisée : résumée, « Changer » l'ouvre */
@@ -441,18 +478,19 @@ const failTxt=e=>e==='noboat'?T('e_noboat'):srvErr(e);
 function renderLive(){if(!LIVE)return;const on=LIVE.on,nb=noBoat()&&!on;$('#lvhead').classList.toggle('sr',on);$('#lvsetup').hidden=on;$('#livegrid').hidden=nb;$('#lvbar').hidden=nb;$('#livegrid').classList.toggle('on',on);if(!on&&!$('#lvsrcs').innerHTML)renderSrc();
  let h='';if(on){const s=liveState();h=msg(s.lvl,s.b,s.t);if(sidesBad(LIVE.sides))h+=msg('warn',T('l_sides'),sidesText(LIVE.sides));if(LIVE.bakerr)h+=msg('warn',T('bakerr'));}
  else if(nb)h=msg('',T('e_noboat'),T('s_boat2'),[T('n_boat'),'boat']);
- else if(LASTREC){const u=usable(),full=LASTREC.filter(x=>u.indexOf(x.name)>=0);h=msg(full.length?'ok':'',T('l_done'),full.length?T('l_done2',{p:list(full.map(x=>quot(x.name)))}):LASTREC.length||LASTWHY==='few'?T('l_donefew',{t:minCell()}):T('l_donenone')+(LASTWHY==='nowind'?' '+T('l_nowind2'):''));if(LASTREC.length)h+='<div class="row" style="margin-bottom:18px">'+(full.length?'<button class="btn pri" id="lvsee">'+esc(T('seepolar'))+'</button>':'')+'<button class="btn" id="lvundo">'+esc(T('undorec'))+'</button></div>';}
+ else if(LASTREC){const full=LASTREC.filter(x=>x.cells>0),un=LASTREC.filter(x=>x.cells>0||!x.bak);h=msg(full.length?'ok':'',T('l_done'),full.length?T('l_done2',{p:list(full.map(x=>quot(x.name)))}):LASTREC.length||LASTWHY==='few'?T('l_donefew',{t:minCell()}):T('l_donenone')+(LASTWHY==='nowind'?' '+T('l_nowind2'):''));if(un.length)h+='<div class="row" style="margin-bottom:18px">'+(full.length?'<button class="btn pri" id="lvsee">'+esc(T('seepolar'))+'</button>':'')+'<button class="btn" id="lvundo">'+esc(T('undorec'))+'</button></div>';}
  if(!on&&(STARTERR||LIVE.err))h=msg('bad',STARTERR?T('l_startfail'):T('l_err'),failTxt(STARTERR||LIVE.err)+(STARTERR&&STARTERR!=='noboat'?'. '+T('l_starthint'):''))+h;
- const st=$('#lvstatus');if(st.dataset.h!==h){st.dataset.h=h;st.innerHTML=h;const s=$('#lvsee'),u=$('#lvundo');if(s)s.onclick=async()=>{const w=LASTREC.find(x=>usable().indexOf(x.name)>=0);if(!await keepTable())return;await pick(w.name);go('polar');};if(u)u.onclick=()=>undoAll(LASTREC);}
- $('#lvnow').hidden=!on;if(on)liveNow();
+ const st=$('#lvstatus');if(st.dataset.h!==h){st.dataset.h=h;st.innerHTML=h;const s=$('#lvsee'),u=$('#lvundo');if(s)s.onclick=async()=>{const w=LASTREC.find(x=>x.cells>0);if(!w||!await keepTable())return;await pick(w.name);go('polar');};if(u)u.onclick=()=>undoAll(LASTREC.filter(x=>x.cells>0||!x.bak));}
+ $('#lvnow').hidden=!on;if(on)liveNow();else put('#lvalt','');
  renderSails();const e=$('#lvmot');e.checked=!!LIVE.moteur;$('#lvmotbox').classList.toggle('on',e.checked);$('#lvmotbox').hidden=!on&&!LIVE.moteur;
  const b=$('#lvbtn');b.disabled=BUSY||IMPB;b.textContent=BUSY?T(on?'stopping':'starting'):T(on?'stoprec':'startrec');$('#lvnote').textContent=(!on&&!defs().length?T('destnew')+' ':'')+T(on?'stopnote':'startnote');
  $('#lvright').hidden=!on;if(on){const p=tgPolar();$('#lvcvt').textContent=defs().length||p?T('lvcv',{p:p||livePolar()}):T('lvcvnew');$('#lvleg').hidden=!(TGL.now&&TGL.now.c);draw();}}
 /* Les chiffres, lisibles à un mètre : la vitesse, celle à viser et sa polaire, puis le vent. Le pourcentage compare la moyenne
    d'une minute à la courbe : c'est ainsi que la polaire est faite, une vitesse instantanée sauterait sans cesse. */
-function liveNow(){const c=LIVE.cur,N=TGL.now,M=TGL.mean,m=LIVE.mean,t=c&&N&&N.c?curveAt(N.c,c[0]):0,mt=m&&M&&M.c?curveAt(M.c,m[0]):0,p=tgPolar(),box=(k,l,v,s)=>'<div class="'+k+'"><span>'+esc(l)+'</span><b class="num">'+v+'</b><small>'+esc(s||'\u00a0')+'</small></div>';
- put('#lvnow',box('xl',T('d_you'),c?fmt(c[1]):'–',T('kn'))+box('xl tgt',T('d_aim'),t>0?fmt(t):'–',t>0?T('d_from',{p:p}):c&&usable().indexOf(p)>=0?T('d_noref',{p:p}):c?T('d_nopol'):T('kn'))
-  +box('l',T('d_pct'),mt>0&&m[1]>0?Math.round(100*m[1]/mt)+' %':'–',mt>0?T('d_pct2',{p:p}):T('d_pctwait'))+box('l',T('truewind'),c?fmt(c[2]):'–',c&&LIVE.wf?T('d_wind10',{w:fmt(c[2]/LIVE.wf)}):T('kn'))+box('l',T('d_ang'),c?Math.round(c[0])+'°':'–',T('d_ang2')));}
+function liveNow(){const c=LIVE.cur,eng=engineOn(),N=eng?null:TGL.now,M=TGL.mean,m=eng?null:LIVE.mean,t=c&&N&&N.c?curveAt(N.c,c[0]):0,mt=m&&M&&M.c?curveAt(M.c,m[0]):0,p=tgPolar(),box=(k,l,v,s)=>'<div class="'+k+'"><span>'+esc(l)+'</span><b class="num">'+v+'</b><small>'+esc(s||'\u00a0')+'</small></div>';
+ put('#lvnow',box('xl',T('d_you'),c?fmt(c[1]):'–',T('kn'))+box('xl tgt',T('d_aim'),t>0?fmt(t):'–',t>0?T('d_from',{p:p}):eng&&c?T('d_eng'):c&&usable().indexOf(p)>=0?T('d_noref',{p:p}):c?T('d_nopol'):T('kn'))
+  +box('l',T('d_pct'),mt>0&&m[1]>0?Math.round(100*m[1]/mt)+' %':'–',mt>0?T('d_pct2',{p:p}):c&&!eng?T('d_pctwait'):'')+box('l',T('truewind'),c?fmt(c[2]):'–',c&&LIVE.wf?T('d_wind10',{w:fmt(c[2]/LIVE.wf)}):T('kn'))+box('l',T('d_ang'),c?Math.round(c[0])+'°':'–',T('d_ang2')));
+ put('#lvalt',c&&!eng&&!(t>0)?othersHtml(others(c[2],c[0],p,()=>{if(VIEW==='live')renderLive();}),p):'');}
 $('#lvbtn').onclick=async()=>{if(BUSY||!LIVE)return;BUSY=true;renderLive();try{
  if(LIVE.on){LASTWHY=NOCUR>12&&!LIVE.total?'nowind':LIVE.total?'few':null;const L=await jget('/api/live/stop');LASTREC=L.undo||[];if(L.err)STARTERR='';}
  else{STARTERR='';LASTREC=null;await pollLive();   /* déjà lancé depuis un autre appareil : on le rejoint */
@@ -575,21 +613,21 @@ async function saveCfg(){$$('#cfgform form[data-add]').forEach(f=>{const v=term(
  const ren=(CFG.polars||[]).filter(p=>p.was&&p.was!==p.name&&BOAT.polars.indexOf(p.was)>=0);   /* le fichier et ses versions suivent le nom */
  if(ren.length&&LIVE&&LIVE.on){toast(T('e_live'));return;}
  if(ren.length&&!await keepTable())return;   /* la polaire affichée est relue après un renommage */
- for(const p of ren){const r=await doRename(p.was,p.name);if(!r.ok){toast(errT(r.err)+(r.err==='name'||r.err==='exists'?' ('+p.name+')':''));return;}if(CMPN===p.was)CMPN=p.name;p.was=undefined;}
- const d=await jpost('/api/config',genCfg());if(!d.ok){toast(d.err==='name'?T('e_name')+' ('+d.name+')':d.err==='dup'?T('e_dup',{n:d.name}):errT(d.err));return;}CDIRTY=false;IMODE='';if(ren.length)await reload();else await loadBoat();render();toast(T('savedcfg'));}
+ for(const p of ren){const r=await doRename(p.was,p.name,CFGDIR);if(!r.ok){toast(errT(r.err)+(r.err==='name'||r.err==='exists'?' ('+p.name+')':''));return;}if(CMPN===p.was)CMPN=p.name;p.was=undefined;}
+ const d=await jpost('/api/config',genCfg(),CFGDIR);if(!d.ok){toast(d.err==='name'?T('e_name')+' ('+d.name+')':d.err==='dup'?T('e_dup',{n:d.name}):errT(d.err));return;}CDIRTY=false;IMODE='';if(ren.length)await reload();else await loadBoat();render();toast(T('savedcfg'));}
 
 /* ------------------------------------------------ aide, langue, thème */
 function helpOpen(){const h=$('#help'),k=VIEW;$('#hbody').innerHTML=HELP[lang==='fr'?'fr':'en'].map(s=>'<details'+(s[0]===k?' open':'')+'><summary>'+esc(nb(s[1]))+'</summary>'+nb(s[2])+'</details>').join('');h.hidden=false;$('#hclose').focus();}
 function helpClose(){$('#help').hidden=true;$('#bhelp').focus();}
 $('#bhelp').onclick=()=>$('#help').hidden?helpOpen():helpClose();$('#hclose').onclick=helpClose;
-$('#blogout').onclick=async()=>{if(await keepTable()){DIRTY=CDIRTY=false;location.href='/logout';}};
+$('#blogout').onclick=async()=>{if(!await keepTable()||CDIRTY&&!await dialog(T('losecfg'),'<p>'+esc(T('losenow'))+'</p>',[[T('stay'),null],[T('discard1'),true,'pri']]))return;DIRTY=CDIRTY=false;location.href='/logout';};
 function applyTheme(){document.body.classList.toggle('light',theme==='light');$('#themelbl').textContent=T(theme==='dark'?'light':'dark');}
 $('#blang').onclick=()=>{lang=lang==='fr'?'en':'fr';store('lang',lang);const a=+$('#from').value,b=+$('#to').value;i18n();if(has()){opt($('#from'),P.tws,a);opt($('#to'),P.tws,b);}   /* sans recharger la polaire : les modifications en cours du tableau restent */
  $('#lvsrcs').innerHTML='';sailKey='';renderTop();loadSettings();render();if(!$('#help').hidden)helpOpen();};
-$('#btheme').onclick=()=>{theme=theme==='dark'?'light':'dark';store('theme',theme);applyTheme();render();};
+$('#btheme').onclick=()=>{theme=theme==='dark'?'light':'dark';store('theme',theme);applyTheme();if(VIEW==='polar'||VIEW==='live')render();};   /* ailleurs, un champ en cours de saisie serait vidé */
 let rsT=null;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(draw,60);});
 
 /* ------------------------------------------------ démarrage */
 (async()=>{i18n();applyTheme();const p=location.hash.slice(1).split('/');if(VIEWS.indexOf(p[0])>=0)VIEW=p[0];await loadBoat();
- try{LIVE=await jget('/api/live');SEL.addr.vdr=LIVE.vdr_default||'';SEL.addr.ngx=LIVE.serial_default||'';const s=SRC.find(x=>x[1]===LIVE.src);if(LIVE.addr&&s){SEL.src=s[0];SEL.addr[s[0]]=LIVE.addr;}}catch(e){}
+ try{LIVE=await jget('/api/live');SEL.addr.vdr=LIVE.vdr_default||'';SEL.addr.ngx=LIVE.serial_default||'';srcOf(LIVE);}catch(e){}
  await load();loadSettings();route();if(LIVE&&LIVE.on)pollLive();})();

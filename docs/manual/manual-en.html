@@ -257,7 +257,7 @@ folder.</p>
 <figcaption>Home: what you can do and, on the right, the last change to your polars.</figcaption>
 </figure>
 
-<p>On the right, the <strong>last change</strong> to your polars, which <strong>Go back</strong> undoes, even days later. During a recording at sea, your speed and the <strong>speed to aim for</strong> in the current wind are added there. Above the tasks, Home points out what is urgent: unsaved changes, a recording to check. Until the boat is ready, it shows the <strong>Getting started</strong>
+<p>Below the tasks, the <strong>last change</strong> to your polars, which <strong>Undo this change</strong> takes back, even days later. During a recording at sea, your speed and the <strong>speed to aim for</strong> in the current wind are added on the right, except under engine. Above the tasks, Home points out what is urgent: unsaved changes, a recording to check. Until the boat is ready, it shows the <strong>Getting started</strong>
 steps.</p>
 
 <h2>4.2 Creating a boat</h2>
@@ -509,7 +509,7 @@ sails, then <strong>Start recording</strong>.</p>
 
 <figure>
 <img src="img/live-en.png" alt="Recording at sea">
-<figcaption>Recording: the status in one sentence, your speed and the one to aim for, sails in use. The coral curve is the speed to aim for, the dot is yours.</figcaption>
+<figcaption>Recording: the status in one sentence, your speed and the one to aim for, sails in use. The coral curve is the speed to aim for, the black dot is yours.</figcaption>
 </figure>
 
 <h2>7.1 Where the data comes from</h2>
@@ -569,7 +569,7 @@ and the engine setting are kept.</p>
 <tr><td>Paused: engine running</td><td>see 7.4</td></tr>
 </table>
 
-<p>Below, in large figures: <strong>You</strong>, your speed, and <strong>Aim for</strong>, the speed the polar gives in the current wind. The polar used is always named: the one shown if it receives the measurements, otherwise another that does. The <strong>percentage</strong> compares your average over the last minute with the polar, itself made of such averages; it starts again after a tack or a sail change. If the wind sensor height is set (5.2), the wind is given at 10 m, with the measured value next to it.</p>
+<p>Below, in large figures: <strong>You</strong>, your speed, and <strong>Aim for</strong>, the speed the polar gives in the current wind. The polar used is always named: the one shown if it receives the measurements, otherwise another that does. With no reference at that angle, a line suggests another of the polars receiving them. Under engine, or if the boat computer stops responding, the speed to aim for disappears. The <strong>percentage</strong> compares your average over the last minute with the polar, itself made of such averages; it starts again after a tack or a sail change. If the wind sensor height is set (5.2), the wind is given at 10 m, with the measured value next to it.</p>
 
 <p>When a cell has 5 minutes of data on each tack and the two tacks clearly differ (0.3 knot median, or a third of the cells above 0.5 knot), the page says so (see 6.5).</p>
 
@@ -607,13 +607,13 @@ and the circles give boat speed in knots.</p>
 
 <figure>
 <img src="img/diagram-en.png" alt="Polar diagram">
-<figcaption>The Diagram view and its "What speed to aim for?" panel.</figcaption>
+<figcaption>The Diagram view and its "How fast should you go?" panel.</figcaption>
 </figure>
 
 <ul>
 <li>One <strong>curve per wind strength</strong>, from light blue (light wind) to dark blue (strong wind); the order is
 reversed in dark theme. The wind strength is written on the curve; curves too close together share a label ("14–16").</li>
-<li>At first the diagram stops at <strong>20 knots of wind</strong>, so that the useful part is readable. <strong>Show all</strong>, at the bottom right, shows stronger winds. The table, best angles and printout are always complete.</li>
+<li>At first the diagram stops at <strong>20 knots of wind</strong>, so that the useful part is readable. <strong>Show all winds</strong>, at the bottom right, shows stronger winds. The table, best angles and printout are always complete.</li>
 <li>Curves go through the angles of the table. Between two angles they are smoothed without ever exceeding the
 neighbouring values: no speed is invented.</li>
 <li>A <strong>thin line</strong> marks poor angles: pinching further upwind, or bearing away further downwind, loses ground.
@@ -621,7 +621,7 @@ The limit is the best angle (8.2).</li>
 <li>A <strong>dotted line</strong> marks more than 25° without any measurement: the curve is a guess there.</li>
 <li><strong>Legend and curves shown</strong>, once unfolded, restricts the diagram to a range of winds.</li>
 <li><strong>Zoom</strong>: mouse wheel, <strong>+</strong> and <strong>−</strong> buttons or pinch, up to ×30; drag to move,
-double-click or click <strong>Show all</strong> to return. The zoom is kept when you change polar or page; the recording page has its own.</li>
+double-click or click <strong>Reset zoom</strong> to return. The zoom is kept when you change polar or page; the recording page has its own.</li>
 </ul>
 
 <figure>
@@ -629,13 +629,13 @@ double-click or click <strong>Show all</strong> to return. The zoom is kept when
 <figcaption>×5 zoom on upwind sailing, compared with CM50 (dashed): circles every knot, rays every 5°.</figcaption>
 </figure>
 
-<h2>8.1 What speed to aim for?</h2>
+<h2>8.1 How fast should you go?</h2>
 
-<p>In the right-hand panel, give the true wind <strong>speed</strong> and <strong>angle</strong>, with the sliders or the keyboard, turn the <strong>coral line</strong> on the diagram with the mouse or a finger, or click a curve. If your log reads clearly less than the speed shown, there is speed to gain from trim. A wind speed absent from the table is worked out between its neighbours. The panel gives the
+<p>In the right-hand panel, give the true wind <strong>speed</strong> and <strong>angle</strong>, with the sliders or the keyboard, turn the <strong>coral line</strong> on the diagram with the mouse or a finger, or click a curve. The speed shown is a reference: if your log reads clearly less, check your sails, their trim and the sea. A wind speed absent from the table is worked out between its neighbours. The panel gives the
 speed the boat can hold, the gain to windward (or leeward), the matching apparent wind, and the best upwind and
-downwind angles. The <strong>coral curve</strong> on the diagram is for the chosen wind. During a recording at sea, the panel follows the current wind until you choose another.</p>
+downwind angles. The <strong>coral curve</strong> on the diagram is for the chosen wind. During a recording at sea, the panel follows the current wind until you choose another; turning the line only holds the angle. If the polar has no data at that angle, the panel suggests other polars of the boat that have some, with their sails and speed; it never switches by itself.</p>
 
-<p>Moving the mouse over a curve shows the speed at that point.</p>
+<p>Moving the mouse over the diagram shows the speed of the nearest curve or, away from any curve, the speed for the chosen wind at that angle. A click acts only on a curve.</p>
 
 <h2>8.2 Best angles</h2>
 
@@ -662,7 +662,7 @@ the speed as the target.</p>
 <ul>
 <li>The compared polar is read at the wind speeds of the polar shown, interpolated if its columns differ. It is not drawn
 beyond its own highest wind speed.</li>
-<li>In <strong>What speed to aim for?</strong>, the difference with it appears under the speed.</li>
+<li>In <strong>How fast should you go?</strong>, the difference with it appears under the speed.</li>
 <li>In <strong>Best angles</strong>, its values are in small print under the others.</li>
 <li>In the <strong>Table</strong>, the difference is shown under each cell from 0.05 knot: green when the polar shown is
 faster, red when it is slower.</li>
@@ -863,7 +863,7 @@ Cruising = mains: * ; heads: * ; seas: * ; pct: 65</pre>
 <tr><td><code>Permission denied</code> on the serial port</td><td>The server's user is not in the <code>dialout</code> group.</td></tr>
 <tr><td>The serial port is busy</td><td>Another program already holds the gateway. Read its network stream instead of the port.</td></tr>
 <tr><td>Data is coming in, but not true wind and speed</td><td>Both are required. Check that the instrument publishes true wind and that the log works.</td></tr>
-<tr><td>An import or a recording spoiled a polar</td><td><strong>Go back</strong>, on Home or in the Polar page (9.3).</td></tr>
+<tr><td>An import or a recording spoiled a polar</td><td><strong>Undo this change</strong> on Home, or <strong>Go back</strong> in the Polar page (9.3).</td></tr>
 <tr><td>The server refuses to start on the network</td><td>No password is set: fill in <code>WEB_AUTH</code>.</td></tr>
 <tr><td>Forgotten password</td><td>Change it in the settings file and restart. Every device will have to sign in again.</td></tr>
 <tr><td>Sign every device out</td><td>Delete the <code>web_secret</code> file and restart the server.</td></tr>
