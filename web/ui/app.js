@@ -82,14 +82,14 @@ const colOf=t=>{const i=P.tws.indexOf(t);return col(i<0?0:i,P.tws.length);};
 function shownIdx(){let a=+$('#from').value,b=+$('#to').value;if(a>b){const t=a;a=b;b=t;}const r=[];for(let i=a;i<=b;i++)r.push(i);return r;}
 const cssv=n=>getComputedStyle(document.body).getPropertyValue(n).trim();
 let G={cx:0,cy:0,R:0,top:1},HOV=null;
-let Z={k:1,x:0,y:0};   /* zoom ×k ; (x, y) = point (en nœuds, repère du pôle) placé à la position du pôle sans zoom : ancré dans les données */
+let Z={k:1,x:0,y:0},ZOTH={k:1,x:0,y:0};   /* ZOTH : zoom de l'autre page qui montre le diagramme (Polaire ou En mer), chacune garde le sien. zoom ×k, à l'échelle t (nœuds) du moment où il a été choisi : en mer, les courbes changent avec le vent ; (x, y) = point (en nœuds, repère du pôle) placé à la position du pôle sans zoom : ancré dans les données */
 /* Demi-polaire dans le canevas c. o : items [{c, color, tws, w, al}], cmps (tirets), pts (mesures), cur, ray. Renvoie le repère. */
 function paint(c,o){const x=c.getContext('2d'),W=c.clientWidth,H=c.clientHeight,dpr=window.devicePixelRatio||1;c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
  const bd=cssv('--line'),mu=cssv('--muted'),bg=cssv('--bg'),coral=cssv('--coral'),z=Z;
  let mx=0;o.items.concat(o.cmps||[]).forEach(it=>it.c.pts.forEach(q=>{mx=Math.max(mx,q[1]);}));
  (o.pts||[]).forEach(q=>{mx=Math.max(mx,q[1]);});if(o.cur)mx=Math.max(mx,o.cur[1]);if(mx<=0)mx=8;
- const ring=mx>24?4:2,top=Math.max(ring,Math.ceil(mx/ring)*ring),by=H*.5,R=Math.min(H*.5-24,W-104),bx=54+Math.max(0,(W-94-R)*.4),s0=R/top,s=s0*z.k,cx=bx-s*z.x,cy=by+s*z.y,zm=z.k>1;   /* (cx, cy) = pôle à l'écran */
- const g={cx:cx,cy:cy,R:R,top:top,s:s,s0:s0,bx:bx,by:by,W:W,H:H},rad=Math.PI/180;
+ const ring=mx>24?4:2,top=Math.max(ring,Math.ceil(mx/ring)*ring),tz=z.k>1&&z.t||top,by=H*.5,R=Math.min(H*.5-24,W-104),bx=54+Math.max(0,(W-94-R)*.4),s0=R/tz,s=s0*z.k,cx=bx-s*z.x,cy=by+s*z.y,zm=z.k>1;   /* (cx, cy) = pôle à l'écran */
+ const g={cx:cx,cy:cy,R:R,top:top,tz:tz,s:s,s0:s0,bx:bx,by:by,W:W,H:H},rad=Math.PI/180;
  const px=(twa,bsp)=>[cx+s*bsp*Math.sin(twa*rad),cy-s*bsp*Math.cos(twa*rad)];
  x.strokeStyle=bd;x.fillStyle=mu;x.font='13px system-ui,sans-serif';x.textAlign='left';x.textBaseline='middle';x.lineWidth=1;
  let rs=ring;if(zm)for(const r of [.5,1])if(s*r>=40){rs=r;break;}   /* zoomé : cercles plus serrés (≥ 40 px) */
@@ -156,7 +156,7 @@ const cv=$('#cv');
 function zClamp(){if(Z.k<=1.0001){Z={k:1,x:0,y:0};return;}const t=G.top,s=G.s0*Z.k;   /* le centre de la vue reste sur la polaire */
  const xc=Math.max(-.2*t,Math.min(1.2*t,Z.x+(G.W/2-G.bx)/s)),yc=Math.max(-1.2*t,Math.min(1.2*t,Z.y+(G.by-G.H/2)/s));Z.x=xc-(G.W/2-G.bx)/s;Z.y=yc-(G.by-G.H/2)/s;}
 function zoomAt(mx,my,f){if(!G.s0)return;const k=Math.max(1,Math.min(30,Z.k*f)),dx=(mx-G.cx)/G.s,dy=(G.cy-my)/G.s,s2=G.s0*k;   /* le point sous le curseur ne bouge pas */
- Z={k:k,x:dx-(mx-G.bx)/s2,y:dy+(my-G.by)/s2};zClamp();draw();}
+ Z={k:k,t:G.tz,x:dx-(mx-G.bx)/s2,y:dy+(my-G.by)/s2};zClamp();draw();}
 function zPan(ddx,ddy){if(Z.k<=1||!G.s)return;Z.x-=ddx/G.s;Z.y+=ddy/G.s;zClamp();draw();}
 function zReset(){Z={k:1,x:0,y:0};draw();}
 cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&Z.k<=1&&e.deltaY>0)return;e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)));},{passive:false});
@@ -236,7 +236,7 @@ function renderTop(){const n=BOAT.name||'';$('#bname').textContent=BOAT.dir?n:n|
 async function keepTable(){if(!DIRTY)return true;return !!await dialog(T('losetab'),'<p>'+esc(T('losetab2',{p:pname()}))+'</p>',[[T('stay'),null],[T('discard1'),true,'pri']]);}
 /* Choisit une polaire par son nom : la liste a pu changer depuis (autre appareil, fichier ajouté) */
 async function pick(name){await loadBoat();const i=BOAT.polars.indexOf(name);if(i>=0)await fetch('/api/select?i='+i);await reload();if(LIVE&&LIVE.on)await pollLive();}
-$('#polsel').onchange=async e=>{const n=e.target.value;if(!n||!await keepTable()){renderTop();return;}Z={k:1,x:0,y:0};await pick(n);};
+$('#polsel').onchange=async e=>{const n=e.target.value;if(!n||!await keepTable()){renderTop();return;}await pick(n);if(Z.k>1){zClamp();draw();}};   /* zoom gardé : pour comparer deux polaires au même endroit */
 $('#cmpsel').onchange=async e=>{CMPN=e.target.value;await loadCmp();await loadTarget();render();};
 
 /* ------------------------------------------------ pages */
@@ -244,7 +244,7 @@ const VIEWS=['home','polar','live','import','boat'];
 function go(v,s){location.hash=v+(s?'/'+s:'');}
 function route(){popClose();const [v,s]=location.hash.slice(1).split('/');const nv=VIEWS.indexOf(v)>=0?v:'home',ch=nv!==VIEW;VIEW=nv;if(VIEW==='polar')SUB=['diag','tab','ang'].indexOf(s)>=0?s:'diag';
  VIEWS.forEach(k=>{$('#v-'+k).hidden=k!==VIEW;});$$('#side [data-v]').forEach(b=>{if(b.dataset.v===VIEW)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
- const w=$('#wrap'),to=VIEW==='live'?$('#livewrap'):$('#pdiag');if(w.parentNode!==to){to.insertBefore(w,to.firstChild);Z={k:1,x:0,y:0};}
+ const w=$('#wrap'),to=VIEW==='live'?$('#livewrap'):$('#pdiag');if(w.parentNode!==to){to.insertBefore(w,to.firstChild);const z=ZOTH;ZOTH=Z;Z=z;}
  $('#tip').hidden=true;HOV=null;document.title=(VIEW==='home'?'':T('n_'+VIEW)+' · ')+'Polar Doctor';render();if(ch){scrollTo(0,0);if(!$('#toast').querySelectorAll('button')[1])$('#toast').hidden=true;}}   /* un simple avis ne suit pas ; « Défaire » reste */
 addEventListener('hashchange',route);
 $$('#side [data-v]').forEach(b=>b.onclick=()=>{if(b.dataset.v==='import')$('#impres').innerHTML='',$('#impform').hidden=false;go(b.dataset.v,b.dataset.v==='polar'&&SUB!=='diag'?SUB:'');});
@@ -530,7 +530,7 @@ function renderBoats(){$('#curboat').innerHTML=BOAT.dir?'<b>'+esc(BOAT.name)+'</
  const r=(BOATS.recent||[]).filter(p=>p!==BOATS.current);$('#recents').hidden=!r.length;$('#recents').innerHTML=r.map(p=>'<li><div>'+esc(last(p))+'<small>'+esc(p)+'</small></div><button class="btn mini" data-open="'+esc(p)+'">'+esc(T('open'))+'</button></li>').join('');}
 async function leaveOk(){if(!await keepTable())return false;if(CDIRTY&&!await dialog(T('losecfg'),'<p>'+esc(T('losecfg2'))+'</p>',[[T('stay'),null],[T('discard1'),true,'pri']]))return false;
  return !(LIVE&&LIVE.on)||!!await ask(T('stoprec')+(lang==='fr'?'\u00a0?':'?'),T('openlive'),T('goon'));}
-async function opened(d){if(!d)return;DIRTY=CDIRTY=false;CFG=null;CMPN='';Z={k:1,x:0,y:0};LASTREC=null;STARTERR='';P=null;IMODE='';sailKey='';await pollLive();await reload();if(LIVE&&LIVE.err)toast(srvErr(LIVE.err));go(usable().length||!BOAT.dir?'home':VIEW==='boat'?'boat':'home');render();}
+async function opened(d){if(!d)return;DIRTY=CDIRTY=false;CFG=null;CMPN='';Z={k:1,x:0,y:0};ZOTH={k:1,x:0,y:0};LASTREC=null;STARTERR='';P=null;IMODE='';sailKey='';await pollLive();await reload();if(LIVE&&LIVE.err)toast(srvErr(LIVE.err));go(usable().length||!BOAT.dir?'home':VIEW==='boat'?'boat':'home');render();}
 async function openBoat(f){let r;try{r=await fetch('/api/open?folder='+encodeURIComponent(f));}catch(e){toast(T('e_other'));return false;}if(!r.ok){toast(T('e_folder'));return false;}await opened(true);return true;}
 $('#recents').addEventListener('click',async e=>{const f=e.target.dataset.open;if(f&&await leaveOk())await openBoat(f);});
 $('#bopen').onclick=()=>boatDialog(false);$('#bnew').onclick=()=>boatDialog(true);
