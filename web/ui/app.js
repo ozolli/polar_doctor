@@ -105,7 +105,7 @@ function paint(c,o){const x=c.getContext('2d'),W=c.clientWidth,H=c.clientHeight,
   if(lp&&(!zm||(!(lp[0]>W-170&&lp[1]<60)&&lab.every(q=>Math.hypot(q[0]-lp[0],q[1]-lp[1])>34)))){x.fillText(t+'°',lp[0]-(t===0||t===180?5:0),lp[1]);lab.push(lp);}}
  x.setLineDash([7,5]);(o.cmps||[]).forEach(q=>{x.strokeStyle=q.color;x.lineWidth=1.6;strokePart(x,q.c.pts,px,0,180);});x.setLineDash([]);
  const it=o.items.filter(q=>q.c.pts.length>1);it.forEach(q=>drawCurve(x,q.c,px,q.color,q.w||2,q.al));
- if(o.ray){const p=px(o.ray[0],o.ray[1]),e=px(o.ray[0],top);x.strokeStyle=coral;x.lineWidth=1.5;x.beginPath();x.moveTo(cx,cy);x.lineTo(e[0],e[1]);x.stroke();if(o.ray[1]>0)dot(x,p,6,coral,bg);}
+ if(o.ray){const p=px(o.ray[0],o.ray[1]),e=px(o.ray[0],top);x.strokeStyle=coral;x.lineWidth=1.5;x.beginPath();x.moveTo(cx,cy);x.lineTo(e[0],e[1]);x.stroke();if(o.ray[1]>0)dot(x,p,8,coral,bg);}
  if(!zm){windLabels(x,it,o,px,s,bg);x.save();x.translate(cx-36,cy);x.rotate(-Math.PI/2);x.fillStyle=mu;x.font='13px system-ui,sans-serif';x.textAlign='center';x.fillText(T('axis'),0,0);x.restore();}
  if(o.pts){x.fillStyle=mu;x.globalAlpha=.6;o.pts.forEach(q=>{const p=px(q[0],q[1]);x.beginPath();x.arc(p[0],p[1],2,0,7);x.fill();});x.globalAlpha=1;}
  if(o.cur&&o.cur[1]>0)dot(x,px(o.cur[0],o.cur[1]),7,coral,bg);
@@ -161,24 +161,33 @@ function zPan(ddx,ddy){if(Z.k<=1||!G.s)return;Z.x-=ddx/G.s;Z.y+=ddy/G.s;zClamp()
 function zReset(){Z={k:1,x:0,y:0};draw();}
 cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&Z.k<=1&&e.deltaY>0)return;e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)));},{passive:false});
 cv.addEventListener('dblclick',zReset);$('#zin').onclick=()=>zoomAt(G.W/2,G.H/2,1.5);$('#zout').onclick=()=>zoomAt(G.W/2,G.H/2,1/1.5);$('#zrst').onclick=zReset;
+/* La ligne corail se tourne à la souris ou au doigt : elle change l'angle choisi (TWA). Sans zoom, la souris peut partir de n'importe où. */
+let DRAG=null;   /* null, 'soon' (bouton enfoncé, pas encore bougé) ou 'on' */
+const twaAt=e=>{const r=cv.getBoundingClientRect(),dx=e.clientX-r.left-G.cx,dy=G.cy-(e.clientY-r.top);return dx<0?(dy>0?0:180):Math.max(0,Math.min(180,Math.round(Math.atan2(dx,dy)*180/Math.PI)));};
+function onRay(e,tol){if(VIEW!=='polar'||!TG.c||!G.s)return false;const r=cv.getBoundingClientRect(),dx=e.clientX-r.left-G.cx,dy=G.cy-(e.clientY-r.top),t=TG.a*Math.PI/180,al=dx*Math.sin(t)+dy*Math.cos(t);
+ return al>25&&al<G.s*G.top+20&&Math.abs(dx*Math.cos(t)-dy*Math.sin(t))<=tol;}
+function turn(e){const a=twaAt(e),t=$('#tip');if(a!==TG.a)setTarget(TG.w,a);const v=curveAt(TG.c,TG.a),q=TG.a*Math.PI/180,d=G.s*(v>0?v:G.top*.6),x=G.cx+d*Math.sin(q),y=G.cy-d*Math.cos(q);
+ t.hidden=false;t.innerHTML='<b>'+TG.a+'°</b>'+(v>0?'<br>'+fmt(v)+' '+T('kn'):'');t.style.left=Math.max(4,Math.min(x+18,G.W-t.offsetWidth-4))+'px';t.style.top=Math.max(4,Math.min(y-t.offsetHeight-10,G.H-t.offsetHeight-4))+'px';}
+cv.addEventListener('touchstart',e=>{if(e.touches.length===1&&onRay(e.touches[0],24))e.preventDefault();},{passive:false});   /* sinon le doigt fait défiler la page */
 const PTR=new Map();let PIN=null,MOVED=0;   /* glisser (souris, 1 doigt) = déplacer ; 2 doigts = pincer */
-cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;PTR.set(e.pointerId,[e.clientX,e.clientY]);if(PTR.size===1)MOVED=0;
- if(PTR.size===2){MOVED=99;const [a,b]=[...PTR.values()];PIN={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
- if(Z.k>1||PTR.size===2)try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;PTR.set(e.pointerId,[e.clientX,e.clientY]);if(PTR.size===1){MOVED=0;const m=e.pointerType==='mouse';DRAG=onRay(e,m?12:24)||m&&Z.k<=1&&VIEW==='polar'&&TG.c?'soon':null;}
+ if(PTR.size===2){DRAG=null;MOVED=99;const [a,b]=[...PTR.values()];PIN={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
+ if(DRAG||Z.k>1||PTR.size===2)try{cv.setPointerCapture(e.pointerId);}catch(_){}});
 cv.addEventListener('pointermove',e=>{const pv=PTR.get(e.pointerId);if(!pv)return;if(e.pointerType==='mouse'&&!e.buttons){PTR.delete(e.pointerId);return;}const cu=[e.clientX,e.clientY];PTR.set(e.pointerId,cu);MOVED+=Math.hypot(cu[0]-pv[0],cu[1]-pv[1]);
+ if(DRAG){if(DRAG==='soon'&&MOVED>5){DRAG='on';HOV=null;cv.classList.add('turning');}if(DRAG==='on')turn(e);return;}
  if(PTR.size===1){zPan(cu[0]-pv[0],cu[1]-pv[1]);return;}
  if(PTR.size===2&&PIN){const [a,b]=[...PTR.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],r=cv.getBoundingClientRect();
   zPan(m[0]-PIN.m[0],m[1]-PIN.m[1]);if(PIN.d>0&&d>0)zoomAt(m[0]-r.left,m[1]-r.top,d/PIN.d);PIN={d:d,m:m};}});
-const ptrUp=e=>{PTR.delete(e.pointerId);PIN=null;};
+const ptrUp=e=>{PTR.delete(e.pointerId);PIN=null;if(DRAG==='on')$('#tip').hidden=true;DRAG=null;cv.classList.remove('turning');};
 cv.addEventListener('pointerup',ptrUp);cv.addEventListener('pointercancel',ptrUp);
 /* survol : la courbe la plus proche et sa valeur ; clic : elle devient le vent et l'angle choisis */
 function under(e){if(!G.s||!ITEMS.length)return null;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,dx=mx-G.cx,dy=G.cy-my;if(dx<-8)return null;
  const a=Math.max(0,Math.min(180,Math.round(Math.atan2(dx,dy)*180/Math.PI))),d=Math.hypot(dx,dy)/G.s;let b=null;ITEMS.forEach(it=>{const v=curveAt(it.c,a);if(v>0&&(!b||Math.abs(v-d)<Math.abs(b.v-d)))b={v:v,w:it.tws,a:a};});
  if(!b||Math.abs(b.v-d)*G.s>70)return null;b.x=mx;b.y=my;return b;}
-cv.addEventListener('mousemove',e=>{const h=e.buttons?null:under(e),t=$('#tip'),w=h?h.w:null;t.hidden=!h;
+cv.addEventListener('mousemove',e=>{if(DRAG)return;cv.classList.toggle('onray',onRay(e,12));const h=e.buttons?null:under(e),t=$('#tip'),w=h?h.w:null;t.hidden=!h;
  if(h){t.innerHTML='<b>'+fmt(h.v)+' '+T('kn')+'</b><br>'+esc(T('tiph',{w:fmtw(h.w),a:h.a}));t.style.left=Math.min(h.x+16,G.W-t.offsetWidth-4)+'px';t.style.top=Math.max(4,h.y-t.offsetHeight-10)+'px';}
  if(w!==HOV){HOV=w;draw();}});
-cv.addEventListener('mouseleave',()=>{$('#tip').hidden=true;if(HOV!=null){HOV=null;draw();}});
+cv.addEventListener('mouseleave',()=>{if(DRAG)return;$('#tip').hidden=true;if(HOV!=null){HOV=null;draw();}});
 cv.addEventListener('click',e=>{if(MOVED>5||VIEW==='live')return;const h=under(e);if(h)setTarget(h.w,h.a);});
 
 /* ------------------------------------------------ vitesse visée */

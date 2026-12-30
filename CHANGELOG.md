@@ -10,7 +10,8 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
   réglages d'expert sont repliés. Percentile et durée minimale par case passent dans la page *Bateau*.
 - **Accueil** : les tâches, la vitesse à viser, le dernier changement et de quoi le défaire, la mise en route.
 - **Quelle vitesse viser ?** remplace le mode dynamique : force et angle du vent, vitesse attendue, vent
-  apparent, meilleurs angles, sans rien activer. Pendant un enregistrement, il suit le vent du moment.
+  apparent, meilleurs angles, sans rien activer. Pendant un enregistrement, il suit le vent du moment. L'angle
+  se règle aussi en tournant la ligne corail du diagramme, à la souris ou au doigt.
 - **Diagramme** : bleu clair à bleu foncé selon la force du vent, inscrite sur chaque courbe, au lieu de douze
   couleurs à chercher dans une légende. Les angles peu rentables passent du **rouge au trait fin** ; plus de 25° sans mesure, en
   **pointillé**. Il s'arrête à 20 nœuds de vent au départ ; « Tout afficher » montre le reste.

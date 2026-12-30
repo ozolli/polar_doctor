@@ -101,7 +101,7 @@ section h2.sec{margin:0 0 12px}
 #pdiag{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:26px;align-items:start}
 .wrap{position:relative}
 .wrap canvas{width:100%;height:max(430px,calc(100vh - 178px));display:block;touch-action:pan-y}
-.wrap canvas.zoomed{cursor:grab;touch-action:none}.wrap canvas.zoomed:active{cursor:grabbing}
+.wrap canvas.zoomed{cursor:grab;touch-action:none}.wrap canvas.zoomed:active{cursor:grabbing}.wrap canvas.onray{cursor:grab}.wrap canvas.turning,.wrap canvas.onray:active{cursor:grabbing}
 .zbar{position:absolute;top:4px;right:4px;display:flex;gap:4px}
 #tip{position:absolute;pointer-events:none;background:#101a33;color:#fff;border-radius:8px;padding:7px 11px;font-size:.875rem;line-height:1.35;white-space:nowrap;z-index:5}#tip b{font-size:1.05rem}
 #tgval{font-size:2.6rem;font-weight:700;line-height:1.1;color:var(--coralt)}#tgval small{font-size:1rem;font-weight:600;color:var(--ink)}
