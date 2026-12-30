@@ -2,7 +2,7 @@
 
 Toutes les modifications notables du projet seront documentées dans ce fichier.
 
-## [2.9.0] - non publiée
+## [2.9.0] - 2026-12-30
 
 ### Modifié
 - 🧭 **Interface refaite autour de ce que vous voulez faire** : *Accueil*, *Polaire*, *Enregistrer en mer*,
