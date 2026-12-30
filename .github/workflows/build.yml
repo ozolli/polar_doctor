@@ -128,15 +128,15 @@ jobs:
     - name: Setup MSYS2
       uses: msys2/setup-msys2@v2
       with:
-        msystem: MINGW64
+        msystem: UCRT64
         update: true
         install: >-
           make
           curl
-          mingw-w64-x86_64-gcc
-          mingw-w64-x86_64-pkgconf
-          mingw-w64-x86_64-glib2
-          mingw-w64-x86_64-sqlite3
+          mingw-w64-ucrt-x86_64-gcc
+          mingw-w64-ucrt-x86_64-pkgconf
+          mingw-w64-ucrt-x86_64-glib2
+          mingw-w64-ucrt-x86_64-sqlite
 
     - name: Build
       run: make
@@ -174,7 +174,7 @@ jobs:
         cp polar_doctor_web.exe README.md LICENSE dist/polar_doctor_win/
         cp docs/manuel-fr.pdf docs/manual-en.pdf dist/polar_doctor_win/
         # DLL MinGW réellement liées (glib, sqlite, runtime)
-        ldd polar_doctor_web.exe | grep -i '/mingw64/' | awk '{print $3}' | sort -u \
+        ldd polar_doctor_web.exe | grep -i '/ucrt64/' | awk '{print $3}' | sort -u \
           | xargs -I {} cp {} dist/polar_doctor_win/
         ls -la dist/polar_doctor_win
 

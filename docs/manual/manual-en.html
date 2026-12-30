@@ -104,12 +104,12 @@ make
 ./polar_doctor_web ~/Boats/MyBoat</pre>
 
 <h3>Windows (MSYS2)</h3>
-<p>Install MSYS2, then in a <em>MINGW64</em> shell:</p>
-<pre>pacman -S --needed make mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf \
-          mingw-w64-x86_64-glib2 mingw-w64-x86_64-sqlite3
+<p>Install MSYS2, then in a <em>UCRT64</em> shell:</p>
+<pre>pacman -S --needed make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf \
+          mingw-w64-ucrt-x86_64-glib2 mingw-w64-ucrt-x86_64-sqlite
 make</pre>
 <p>To ship the executable outside MSYS2, copy the libraries it uses next to it:</p>
-<pre>ldd polar_doctor_web.exe | grep -i /mingw64/ | awk '{print $3}' | xargs -I {} cp {} dist/</pre>
+<pre>ldd polar_doctor_web.exe | grep -i /ucrt64/ | awk '{print $3}' | xargs -I {} cp {} dist/</pre>
 
 <h3>Tests</h3>
 <p><code>make test</code> builds and runs the core unit tests (NMEA 2000 decoding, Actisense

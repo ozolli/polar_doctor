@@ -38,18 +38,18 @@ sudo systemctl enable --now polar_doctor_web
 
 ## Windows (MSYS2)
 
-1. Installer [MSYS2](https://www.msys2.org/) et ouvrir le terminal **MSYS2 MINGW64**.
+1. Installer [MSYS2](https://www.msys2.org/) et ouvrir le terminal **MSYS2 UCRT64**.
 2. Dépendances :
    ```bash
-   pacman -S --needed make mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf \
-                      mingw-w64-x86_64-glib2 mingw-w64-x86_64-sqlite3
+   pacman -S --needed make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf \
+                      mingw-w64-ucrt-x86_64-glib2 mingw-w64-ucrt-x86_64-sqlite
    ```
 3. Compiler : `make` → `polar_doctor_web.exe`
 4. Lancer : `./polar_doctor_web.exe /c/chemin/MonBateau` puis http://localhost:8081
 
 Pour distribuer l'exécutable, copier à côté de lui les DLL MinGW qu'il utilise :
 ```bash
-ldd polar_doctor_web.exe | grep -i /mingw64/ | awk '{print $3}' | xargs -I {} cp {} dist/
+ldd polar_doctor_web.exe | grep -i /ucrt64/ | awk '{print $3}' | xargs -I {} cp {} dist/
 ```
 
 Accès depuis le réseau : poser `WEB_AUTH=utilisateur:motdepasse` et `BIND=0.0.0.0` dans

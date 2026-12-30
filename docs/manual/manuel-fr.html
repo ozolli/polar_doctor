@@ -106,13 +106,13 @@ make
 ./polar_doctor_web ~/Bateaux/MonBateau</pre>
 
 <h3>Windows (MSYS2)</h3>
-<p>Installez MSYS2, puis dans un terminal <em>MINGW64</em> :</p>
-<pre>pacman -S --needed make mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf \
-          mingw-w64-x86_64-glib2 mingw-w64-x86_64-sqlite3
+<p>Installez MSYS2, puis dans un terminal <em>UCRT64</em> :</p>
+<pre>pacman -S --needed make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf \
+          mingw-w64-ucrt-x86_64-glib2 mingw-w64-ucrt-x86_64-sqlite
 make</pre>
 <p>Pour distribuer l'exécutable hors de MSYS2, copiez à côté de lui les bibliothèques qu'il
 utilise :</p>
-<pre>ldd polar_doctor_web.exe | grep -i /mingw64/ | awk '{print $3}' | xargs -I {} cp {} dist/</pre>
+<pre>ldd polar_doctor_web.exe | grep -i /ucrt64/ | awk '{print $3}' | xargs -I {} cp {} dist/</pre>
 
 <h3>Tests</h3>
 <p><code>make test</code> compile et exécute les tests unitaires du cœur (décodage NMEA 2000,

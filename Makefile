@@ -1,6 +1,6 @@
 # Polar Doctor — serveur web (polaires, édition, capture live)
 #
-#   make                  compile polar_doctor_web (Linux, ou Windows sous MSYS2 MINGW64)
+#   make                  compile polar_doctor_web (Linux, ou Windows sous MSYS2 UCRT64)
 #   sudo make install     installe le binaire et le service systemd (Linux)
 #   make help
 #

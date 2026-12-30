@@ -32,6 +32,9 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 - Import et enregistrement en mer refusés tant qu'aucun bateau n'est ouvert (la polaire partait dans le dossier
   courant du serveur).
 
+### Compilation
+- Windows : environnement MSYS2 **UCRT64** au lieu de MINGW64, que MSYS2 abandonne (`glib2` n'y est plus).
+
 ### Corrigé
 - Une page restée ouverte sur un bateau ne peut plus écrire dans celui qu'un autre appareil vient d'ouvrir
   (`boat.cfg`, polaires) : refusé, rien n'est changé.
