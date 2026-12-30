@@ -78,3 +78,6 @@ core.*
 GITHUB_ACTIONS.md
 CLAUDE.md
 .claude/
+
+# Page web fabriquée par le Makefile (sources : web/ui/)
+web/page.h

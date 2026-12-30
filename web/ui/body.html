@@ -1,0 +1,98 @@
+</style></head><body>
+<nav id="side" aria-label="Navigation">
+<div id="brand"><img src="/favicon.svg" alt="">Polar Doctor</div>
+<button data-v="home"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span data-t="n_home"></span><span class="mark" id="mk-home" hidden></span></button>
+<button data-v="polar"><svg class="i" viewBox="0 0 24 24"><path d="M6 3v18M6 4c4 0 5 3 9 4s5 6 2 9-8 1-11 3"/></svg><span data-t="n_polar"></span><span class="mark" id="mk-polar" hidden></span></button>
+<button data-v="live"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg><span data-t="n_live"></span><span class="mark rec" id="mk-live" hidden></span></button>
+<button data-v="import"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v11M7.5 10l4.5 4.5 4.5-4.5M4 16v4h16v-4"/></svg><span data-t="n_import"></span></button>
+<button data-v="boat"><svg class="i" viewBox="0 0 24 24"><path d="M11 3v12H4zM13.5 6v9H20zM3 18h18l-2 3H5z"/></svg><span data-t="n_boat"></span><span class="mark" id="mk-boat" hidden></span></button>
+<div class="foot">
+<button id="bhelp"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .8-1 1.7M12 16.6v.1"/></svg><span data-t="help"></span></button>
+<button id="blang"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="langlbl"></span></button>
+<button id="btheme"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span id="themelbl"></span></button>
+<button id="blogout" hidden><svg class="i" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></svg><span data-t="logout"></span></button>
+</div></nav>
+<div id="col">
+<div id="top">
+<div class="ctx"><span class="mut" data-t="boat"></span><b id="bname"></b><button class="lnk sm" id="bchange" data-t="change"></button></div>
+<label id="polbox"><span class="mut" data-t="shownpolar"></span><select id="polsel"></select></label>
+<button class="btn mini" id="recpill" hidden></button>
+</div>
+<main id="main" tabindex="-1">
+
+<section class="view" id="v-home" hidden>
+<header><h1 id="hometitle"></h1><p id="homesub"></p></header>
+<div id="homegrid"><div>
+<div id="issues"></div>
+<div id="setup" hidden><h2 class="sec" data-t="setup"></h2><ol class="steps" id="steps"></ol></div>
+<h2 class="sec" data-t="whatdo"></h2><div class="tasks" id="tasks"></div>
+</div>
+<div id="homeright" hidden><p id="homefind"></p><p class="mut" id="homefind2"></p><canvas id="homecv" role="img"></canvas></div>
+</div></section>
+
+<section class="view" id="v-polar" hidden>
+<h1 class="sr" data-t="n_polar"></h1><div id="phead"></div>
+<div class="tabs"><div role="tablist"><button role="tab" data-s="diag" id="t-diag" data-t="tabdiag"></button><button role="tab" data-s="tab" id="t-tab" data-t="tabtab"></button><button role="tab" data-s="ang" id="t-ang" data-t="tabang"></button></div>
+<div class="right"><label class="row" id="cmpbox"><span class="mut" data-t="cmpwith"></span><select id="cmpsel"></select></label>
+<details class="menu" id="pmenu"><summary class="btn" data-t="more"></summary><div>
+<button id="mdl"><b data-t="m_dl"></b><small data-t="m_dl2"></small></button>
+<button id="mprint"><b data-t="m_print"></b><small data-t="m_print2"></small></button>
+<button id="mver"><b data-t="m_ver"></b><small data-t="m_ver2"></small></button>
+<button id="madd"><b data-t="m_add"></b><small data-t="m_add2"></small></button>
+<button id="mret"><b data-t="m_ret"></b><small data-t="m_ret2"></small></button></div></details></div></div>
+<div id="pempty" hidden></div>
+<div id="pdiag" role="tabpanel" aria-labelledby="t-diag">
+<div class="wrap" id="wrap"><canvas id="cv" role="img"></canvas><div class="zbar"><button class="btn mini" id="zin" data-ti="zin">+</button><button class="btn mini" id="zout" data-ti="zout">−</button><button class="btn mini" id="zrst" data-t="zrst" hidden></button></div><div id="tip" hidden></div></div>
+<aside><div class="panel"><h2 data-t="tgtitle"></h2>
+<div class="pair"><label class="lab" for="tgws"><span data-t="wind"></span> <button class="q" data-q="tws">?</button></label><input type="range" id="tgwr" min="1" max="40" step="1" data-ti="wind"><span class="row" style="flex-wrap:nowrap;gap:6px"><input type="number" id="tgws" min="0" max="99" step="0.5" style="width:100%"></span></div>
+<div class="pair"><label class="lab" for="tgwa"><span data-t="angle"></span> <button class="q" data-q="twa">?</button></label><input type="range" id="tgar" min="0" max="180" step="1" data-ti="angle"><input type="number" id="tgwa" min="0" max="180" step="1"></div>
+<div id="tgout" aria-live="polite"></div></div>
+<div class="panel"><h3 data-t="shown"></h3>
+<div class="row"><label class="row"><span data-t="from"></span><select id="from"></select></label><label class="row"><span data-t="to"></span><select id="to"></select></label></div>
+<div id="leg"></div></div></aside></div>
+<div id="ptab" role="tabpanel" aria-labelledby="t-tab">
+<div class="row noprint" style="margin-bottom:12px"><p class="mut" style="flex:1 1 24rem;max-width:72ch" data-t="tabintro"></p><button class="btn" id="bgrid" aria-pressed="false" data-t="editgrid"></button></div>
+<form class="panel row noprint" id="gridform" hidden style="margin-bottom:12px"><label class="row"><span data-t="addtwa"></span><input id="newtwa" type="number" min="0" max="180" step="1" style="width:6rem"></label><button class="btn mini" id="btnAddTwa" type="button" data-t="add"></button>
+<label class="row" style="margin-left:18px"><span data-t="addtws"></span><input id="newtws" type="number" min="1" max="99" step="1" style="width:6rem"></label><button class="btn mini" id="btnAddTws" type="button" data-t="add"></button><span id="gridmsg" role="status"></span></form>
+<div id="dips" class="noprint"></div><p id="cmpnote" class="mut sm" style="margin-bottom:8px"></p>
+<div id="dtable" class="scroll"></div></div>
+<div id="pang" role="tabpanel" aria-labelledby="t-ang"><p class="mut noprint" style="max-width:72ch;margin-bottom:14px"><span data-t="angintro"></span> <button class="q" data-q="vmg">?</button></p><div id="vmgtable" class="scroll"></div></div>
+</section>
+
+<section class="view" id="v-live" hidden>
+<header><h1 data-t="livetitle"></h1><p data-t="liveintro" id="liveintro"></p></header>
+<div id="livegrid"><div>
+<div id="lvstatus" role="status"></div>
+<div id="lvdials" class="dials" hidden></div>
+<div id="lvsetup"><fieldset><legend data-t="src"></legend><div id="lvsrcs"></div></fieldset></div>
+<fieldset id="lvstate" hidden><legend data-t="sails"></legend><p class="mut sm" data-t="sailsintro" style="margin:-4px 0 12px"></p><div id="lvsails"></div><p id="lvdest"></p></fieldset>
+<label class="switch" id="lvmotbox"><input type="checkbox" id="lvmot"><span><b data-t="engine"></b><small data-t="engine2"></small></span></label>
+<button class="btn pri big" id="lvbtn"></button><p class="mut sm" id="lvnote" style="margin-top:10px"></p>
+</div><div><h2 id="lvcvt" class="sec"></h2><div id="livewrap"></div><p class="mut sm" id="lvleg" data-t="lgnowc"></p></div></div></section>
+
+<section class="view narrow" id="v-import" hidden>
+<header><h1 data-t="imptitle"></h1><p data-t="impintro"></p></header>
+<div id="impres" role="status"></div>
+<div id="impform">
+<fieldset><legend data-t="imp1"></legend>
+<div id="drop"><label class="btn pri" for="impfiles" tabindex="0" id="picklbl" data-t="pick"></label><input type="file" id="impfiles" multiple style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0" tabindex="-1"><p class="mut" data-t="drop"></p><p class="mut sm" data-t="kinds"></p></div>
+<ul class="files" id="implist"></ul>
+<details id="imppathbox" style="margin-top:10px"><summary data-t="onserver"></summary><textarea id="imppaths" rows="3" data-ph="phpaths" data-ti="onserver"></textarea><p class="mut sm" data-t="onserver2"></p></details></fieldset>
+<fieldset><legend data-t="imp2"></legend><div id="impmodes"></div></fieldset>
+<details style="margin-bottom:20px"><summary data-t="adv"></summary>
+<label class="fld"><span><span data-t="pct"></span> <button class="q" type="button" data-q="pct">?</button></span><select id="pctsel"></select></label><p class="mut sm" id="pctnote"></p>
+<label class="fld"><span><span data-t="mincell"></span> <button class="q" type="button" data-q="mincell">?</button></span><select id="minsel"></select></label><p class="mut sm" data-t="advnote"></p></details>
+<div id="impwarn"></div><button class="btn pri big" id="btnImport"></button> <span id="impmsg" role="status" style="margin-left:12px"></span></div></section>
+
+<section class="view narrow" id="v-boat" hidden>
+<header><h1 data-t="boattitle"></h1></header>
+<div class="panel" id="boatopen"><h2 data-t="whichboat"></h2><p id="curboat" style="margin-bottom:12px"></p>
+<ul class="boats" id="recents"></ul>
+<div class="row"><button class="btn" id="bopen" data-t="openother"></button><button class="btn" id="bnew" data-t="newboat"></button></div></div>
+<div id="cfgform"></div></section>
+</main>
+<div id="savebar" hidden><span id="savetxt"></span><button class="btn" id="sbno" data-t="discard"></button><button class="btn pri" id="sbyes" data-t="save"></button></div>
+</div>
+<aside id="help" hidden role="dialog" aria-labelledby="htitle"><header><h2 id="htitle" data-t="help"></h2><button class="btn mini" id="hclose" data-t="close"></button></header><div id="hbody"></div></aside>
+<div id="toast" role="status" hidden></div>
+<script>

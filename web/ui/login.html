@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polar Doctor</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b3a8c">
+<style>
+:root{--bg:#080d19;--fg:#e8edf8;--panel:#0e1525;--edge:#5a6887;--muted:#a3afc9;--field:#0a101e;--act:#3567dd;--bad:#ffb3b3}
+body.light{--bg:#122c69;--fg:#121b30;--panel:#fff;--edge:#8791a8;--muted:#55607a;--field:#fff;--act:#1f55cf;--bad:#8e1c14}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:var(--bg);color:var(--fg);display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px}
+form{background:var(--panel);border-radius:14px;padding:26px 28px;width:min(100%,360px)}
+h1{display:flex;align-items:center;gap:12px;margin:0 0 6px;font-size:1.35rem}h1 img{width:40px;height:40px}
+p{margin:0;color:var(--muted);font-size:.93rem}
+label{display:block;font-weight:600;margin:16px 0 5px}
+input{width:100%;min-height:44px;padding:8px 11px;background:var(--field);color:var(--fg);border:1px solid var(--edge);border-radius:7px;font:inherit}
+button{margin-top:22px;width:100%;min-height:46px;background:var(--act);color:#fff;border:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+:focus-visible{outline:3px solid #e54b38;outline-offset:2px}
+#err{color:var(--bad);margin-top:12px;min-height:1.5em}
+</style></head><body>
+<form method="post" action="/login">
+<h1><img src="/favicon.svg" alt="">Polar Doctor</h1><p id="who"></p>
+<label for="u" id="lu">Utilisateur</label><input id="u" name="user" autocomplete="username" autofocus required>
+<label for="p" id="lp">Mot de passe</label><input id="p" name="pass" type="password" autocomplete="current-password" required>
+<button id="bt">Se connecter</button><div id="err" role="alert"></div></form>
+<script>
+const g=id=>document.getElementById(id);
+const lang=localStorage.getItem('lang')||((navigator.language||'fr').toLowerCase().startsWith('fr')?'fr':'en');
+const theme=localStorage.getItem('theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');
+document.body.classList.toggle('light',theme==='light');document.documentElement.lang=lang;
+const E={fr:{u:'Utilisateur',p:'Mot de passe',b:'Se connecter',w:'Les identifiants choisis à l’installation sur l’ordinateur de bord.',e1:'Utilisateur ou mot de passe incorrect.',e2:'Trop de tentatives : réessayez dans 30 s.'},
+en:{u:'User',p:'Password',b:'Sign in',w:'The credentials chosen when it was installed on the boat computer.',e1:'Wrong user or password.',e2:'Too many attempts: try again in 30 s.'}}[lang==='fr'?'fr':'en'];
+g('lu').textContent=E.u;g('lp').textContent=E.p;g('bt').textContent=E.b;g('who').textContent=E.w;
+const q=new URLSearchParams(location.search).get('e');if(q)g('err').textContent=q==='2'?E.e2:E.e1;
+</script></body></html>

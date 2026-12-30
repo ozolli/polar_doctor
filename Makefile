@@ -13,6 +13,9 @@ SRC     = web/server.c polar_data.c import.c boat_config.c libpolar.c
 HDR     = libpolar.h
 # web/icons.h : généré par web/icons/make_icons.py, versionné
 ICONS   = web/icons.h
+# web/page.h : fabriqué ci-dessous à partir de web/ui/, non versionné
+UI      = web/ui/head.html web/ui/style.css web/ui/body.html web/ui/texts.js web/ui/help.js web/ui/app.js web/ui/tail.html
+UILOGIN = web/ui/login.html
 RES     =
 CFLAGS ?= -O2
 CFLAGS += -std=gnu11 -D_GNU_SOURCE -Wall -I. $(shell pkg-config --cflags glib-2.0 sqlite3)
@@ -30,7 +33,15 @@ endif
 
 all: $(TARGET)
 
-$(TARGET): $(SRC) $(HDR) $(ICONS) $(RES)
+# Fichiers mis bout à bout puis convertis en chaînes C, une par ligne.
+CSTR = sed -e 's/\r$$//' -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/^/"/' -e 's/$$/\\n"/'
+web/page.h: $(UI) $(UILOGIN) Makefile
+	@{ echo '/* Fabriqué par le Makefile à partir de web/ui/ : ne pas modifier. */'; \
+	   echo 'static const char PAGE[] ='; cat $(UI) | $(CSTR); echo ';'; \
+	   echo 'static const char LOGIN[] ='; cat $(UILOGIN) | $(CSTR); echo ';'; } > $@.tmp
+	@mv $@.tmp $@
+
+$(TARGET): $(SRC) $(HDR) $(ICONS) web/page.h $(RES)
 	$(CC) $(CFLAGS) -o $@ $(SRC) $(RES) $(LDLIBS)
 	@echo "✓ $(TARGET) : ./$(TARGET) [dossier-bateau|fichier.pol] --port 8081"
 
@@ -50,7 +61,8 @@ test: $(TESTS) $(CORE) $(HDR)
 
 # Essais du serveur en marche (Linux, python3, ~2 min) : port libre, dossiers temporaires.
 test-web: all
-	@python3 tests/test_reconnect.py ./$(TARGET) & p=$$!; python3 tests/test_server.py ./$(TARGET); r=$$?; wait $$p && exit $$r
+	@python3 tests/test_reconnect.py ./$(TARGET) & p=$$!; python3 tests/test_versions.py ./$(TARGET) & q=$$!; \
+	 python3 tests/test_server.py ./$(TARGET); r=$$?; wait $$p || r=1; wait $$q || r=1; exit $$r
 
 # --- Service systemd (Linux) : make && sudo make install ---
 # Ne recompile PAS (sous sudo, le binaire du dépôt deviendrait propriété de root).
@@ -83,7 +95,7 @@ uninstall-web:
 	@echo "(/etc/default/polar_doctor_web conservé : il contient le mot de passe)"
 
 clean:
-	rm -f polar_doctor_web polar_doctor_web.exe polar_doctor tests/run_* web/polar_doctor_res.o
+	rm -f polar_doctor_web polar_doctor_web.exe polar_doctor tests/run_* web/polar_doctor_res.o web/page.h
 	rm -rf dist/
 
 help:
