@@ -197,7 +197,7 @@ async function loadTarget(){const q=++tgSeq;let c=null,d=null;
  if(has()&&TG.w>0&&TG.w<=polMax()){try{c=await jget('/api/curve?tws='+TG.w);const i=BOAT.polars.indexOf(CMPN);if(CMP&&i>=0)d=await jget('/api/curve?tws='+TG.w+'&i='+i);}catch(e){}}
  if(q!==tgSeq)return;TG.c=c&&c.pts&&c.pts.length>1?c:null;CMPD=d;
  if(TG.c&&!store('target')&&!curveAt(TG.c,TG.a))TG.a=Math.round(TG.c.b_dn>0?TG.c.a_dn:TG.c.b_up>0?TG.c.a_up:TG.c.pts[0][0]);   /* premier affichage : un angle mesuré */
- showTarget();draw();if(VIEW==='home')renderHome();}
+ showTarget();draw();}
 function setTarget(w,a){FOLLOW=false;const nw=w!==TG.w;TG.w=w;TG.a=a;store('target',JSON.stringify({w:w,a:a}));if(nw)loadTarget();else{showTarget();draw();}}
 const nowOn=()=>!!(LIVE&&LIVE.on&&LIVE.cur&&LIVE.cur[2]>0);
 function follow(){if(!FOLLOW||!nowOn()||!has())return;const w=Math.max(.5,Math.round(LIVE.cur[2]*2)/2),a=Math.round(LIVE.cur[0]),nw=w!==TG.w;if(!nw&&a===TG.a)return;TG.w=w;TG.a=a;if(nw)loadTarget();else if(VIEW==='polar'&&SUB==='diag'){showTarget();draw();}}
@@ -283,9 +283,9 @@ function renderHome(){const boat=!!BOAT.dir,n=usable().length,f=BOAT.files[BOAT.
  put('#tasks',(n?t('read',T('k_read'),T('k_read2'),'polar'):'')+((boat||n)?t('live',T(live?'k_livenow':'k_live'),live?ls.b:T('k_live2'),'live')+t('imp',T('k_import'),T('k_import2'),'import'):'')+(boat&&!n?t('add',T('k_add'),T('k_add2'),'add'):'')+(n&&has()?t('exp',T('k_export'),T('k_export2',{p:pname()}),'dl'):''));
  $('#tasks').previousElementSibling.hidden=!$('#tasks').innerHTML;
  homeAnswer();homeLast();$('#homeright').hidden=$('#homeans').hidden&&$('#homelast').hidden;}
-/* La réponse : vitesse à viser par le vent du moment, sinon par le dernier vent regardé. Toujours avec sa polaire et son vent. */
-function homeAnswer(){const N=nowOn()&&TGL.now&&TGL.now.c?TGL.now:null,c=N?N.c:TG.c,w=N?N.w:TG.w,a=N?Math.round(LIVE.cur[0]):TG.a,p=N?N.n:pname(),v=c?curveAt(c,a):0;$('#homeans').hidden=!has()&&!N;if(!has()&&!N)return;
- put('#homeans','<h2>'+esc(T(N?'ans_now':'ans_last'))+'</h2><p class="big num">'+(v>0?fmt(v)+' <small>'+T('kn')+'</small>':'–')+'</p><p>'+esc(T(v>0?'ans_for':'ans_none',{w:fmtw(w),a:a,p:p}))+(SCFG&&SCFG.wind_height>0?' '+esc(T('at10')):'')+'</p><button class="btn mini" data-go="polar" style="margin-top:14px">'+esc(T('ans_more'))+'</button>');}
+/* Vitesse à viser par le vent du moment, à côté de la vôtre : seulement avec des valeurs actuelles, donc pendant un enregistrement. */
+function homeAnswer(){const N=nowOn()&&TGL.now&&TGL.now.c?TGL.now:null,a=N?Math.round(LIVE.cur[0]):0,v=N?curveAt(N.c,a):0;$('#homeans').hidden=!(v>0);if(!(v>0))return;
+ put('#homeans','<h2>'+esc(T('ans_now'))+'</h2><p class="big num">'+fmt(v)+' <small>'+T('kn')+'</small></p><p><b>'+esc(T('ans_you',{v:fmt(LIVE.cur[1])}))+'</b><br>'+esc(T('ans_for',{w:fmtw(N.w),a:a,p:N.n}))+(LIVE.wf?' '+esc(T('at10')):'')+'</p><button class="btn mini" data-go="live" style="margin-top:14px">'+esc(T('ans_more'))+'</button>');}
 /* Le dernier changement de polaire, encore annulable des jours après */
 const lastOk=()=>{const l=BOAT.last;return l&&l.polars.length&&TX['c_'+l.why]&&l.polars.every(x=>x.bak||BOAT.polars.indexOf(x.name)>=0)?l:null;};
 function homeLast(){const l=lastOk();$('#homelast').hidden=!l;if(l)put('#homelast','<h2>'+esc(T('lastch'))+'</h2><p>'+esc(T('c_'+l.why,{d:day(new Date(l.t*1000)),h:hour(new Date(l.t*1000)),p:list(l.polars.map(x=>quot(x.name)))}))+'</p><button class="btn mini" data-go="revert" style="margin-top:14px">'+esc(T('goback'))+'</button>');}

@@ -8,7 +8,8 @@ Toutes les modifications notables du projet seront documentées dans ce fichier.
 - 🧭 **Interface refaite autour de ce que vous voulez faire** : *Accueil*, *Polaire*, *Enregistrer en mer*,
   *Importer*, *Bateau*, au lieu de quatre onglets et cinq cartes. Toutes les fonctions sont conservées ; les
   réglages d'expert sont repliés. Percentile et durée minimale par case passent dans la page *Bateau*.
-- **Accueil** : les tâches, la vitesse à viser, le dernier changement et de quoi le défaire, la mise en route.
+- **Accueil** : les tâches, le dernier changement et de quoi le défaire, la mise en route ; pendant un enregistrement,
+  votre vitesse et celle à viser.
 - **Quelle vitesse viser ?** remplace le mode dynamique : force et angle du vent, vitesse attendue, vent
   apparent, meilleurs angles, sans rien activer. Pendant un enregistrement, il suit le vent du moment. L'angle
   se règle aussi en tournant la ligne corail du diagramme, à la souris ou au doigt.

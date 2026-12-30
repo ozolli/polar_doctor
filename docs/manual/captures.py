@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """captures.py — refait toutes les captures d'écran des manuels, sans toucher à vos bateaux.
-   Usage : python3 docs/manual/captures.py            (depuis la racine du dépôt, ~2 min)
+   Usage : python3 docs/manual/captures.py            (depuis la racine du dépôt, ~2 min ;
+   --sans-mer : ~40 s, garde les images de la page d'enregistrement)
    Demande geckodriver et Firefox. Lance ses propres serveurs, sur des ports libres et un bateau de
    démonstration temporaire ; écrit docs/manual/img/*.png et docs/screenshot.png."""
 import base64, json, math, os, shutil, socket, sqlite3, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
@@ -133,7 +134,6 @@ def still_shots():
     url, login = serve("still", boat), serve("login", demo_boat("login"), {"WEB_AUTH": "demo:demo"})
     b = Browser(1400, 960)
     for lang in ("fr", "en"):
-        page(b, url, lang, "home"); b.shot("home-" + lang)
         page(b, url, lang, "polar"); b.shot("diagram-" + lang)
         page(b, url, lang, "polar/ang"); b.shot("vmg-" + lang)
         page(b, url, lang, "polar/tab")
@@ -164,6 +164,7 @@ def still_shots():
         if i == 0:                               # l'anglais montre le même import, sur la même polaire de départ
             b.js("document.querySelector('#impundo').click()"); time.sleep(1.5)
     for lang in ("fr", "en"):
+        page(b, url, lang, "home"); b.shot("home-" + lang)     # après l'import : le dernier changement est affiché
         for view, name in (("polar", "compare"), ("polar/tab", "comparedata")):
             page(b, url, lang, view)
             b.js("const s=document.querySelector('#polsel');if(s.value!=='Portant'){s.value='Portant';s.dispatchEvent(new Event('change'))}"); time.sleep(.6)
@@ -179,7 +180,7 @@ def still_shots():
 
 try:
     os.makedirs(IMG, exist_ok=True)
-    t = threading.Thread(target=live_shots); t.start()
+    t = threading.Thread(target=live_shots if "--sans-mer" not in sys.argv else lambda: None); t.start()
     still_shots(); t.join()
     shutil.copy(os.path.join(IMG, "diagram-fr.png"), os.path.join(ROOT, "docs", "screenshot.png"))
 finally:
