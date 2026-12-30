@@ -785,8 +785,10 @@ int process_nmea_file(const char *filename, polar_grid_t *grid) {
             if (g_polar_router) {
                 // NMEA n'a pas de commentaires -> état voile/mer inconnu : le point ne
                 // va que dans les polaires sans contrainte (critères « tout »).
+                // Sauf si elles ont été indiquées à l'import.
+                const polar_router_t *r = g_polar_router;
                 for (int k = 0; k < g_polar_router->n; k++)
-                    if (polar_def_matches(&g_polar_router->defs[k], "", "", ""))
+                    if (polar_def_matches(&r->defs[k], r->fixed ? r->main : "", r->fixed ? r->head : "", r->fixed ? r->sea : ""))
                         add_data_point_w(&g_polar_router->grids[k], twa, tws, bsp, secs, false, side);
                 data_count++;
                 continue;
@@ -1008,8 +1010,9 @@ int process_vdr_file(const char *filename, polar_grid_t *grid) {
 
         if (g_polar_router) {
             // Routage : ranger le point dans chaque polaire dont les critères matchent.
+            const polar_router_t *r = g_polar_router;
             for (int k = 0; k < g_polar_router->n; k++)
-                if (polar_def_matches(&g_polar_router->defs[k], cur_main, cur_head, cur_sea))
+                if (polar_def_matches(&r->defs[k], r->fixed ? r->main : cur_main, r->fixed ? r->head : cur_head, r->fixed ? r->sea : cur_sea))
                     add_data_point_w(&g_polar_router->grids[k], twa, tws, stw, secs, false, side);
             data_count++;
             continue;

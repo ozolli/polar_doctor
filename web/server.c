@@ -261,6 +261,7 @@ static void base_no_ext(const char *path, char *out, size_t cap);
 static void rescan_boat(void);
 static void load_first(void);
 static int  g_live_on = 0;
+static bool   g_live_unsaved = false;       /* dernière écriture échouée : grilles gardées pour réessayer */
 
 /* Interface : PAGE (application) et LOGIN (connexion), fabriquées par le Makefile à partir des
  * fichiers de web/ui/. */
@@ -551,6 +552,12 @@ static bool load_current(void)
     return true;
 }
 
+static bool polar_has_speed(const PolarData *p)
+{
+    for (int a = 0; a < p->num_angles; a++) for (int k = 0; k < p->num_speeds; k++) if (p->polar_data[a][k] > 0) return true;
+    return false;
+}
+
 /* ---- Versions précédentes. Avant chaque réécriture d'une polaire, le fichier en place est copié tel
  * quel dans <dossier du bateau>/versions/<nom>__AAAAMMJJ_HHMMSS__<cause>.pol (causes : save, import,
  * live, restore ; retire = polaire retirée de la liste, déplacée là). Rien n'y est jamais effacé :
@@ -628,6 +635,68 @@ static bool polar_backup(const char *path, const char *why, char *id, size_t cap
     return ok;
 }
 
+/* Dernier changement (versions/last_change), pour que la page propose encore de l'annuler des jours après,
+ * y compris une polaire créée, qui n'a pas de version précédente. 1re ligne : date, cause, opération ;
+ * puis « copie<TAB>polaire » par polaire écrite. Une même opération (un import, une capture) s'y complète. */
+static char g_change_op[40];                /* opération en cours : une par requête */
+static void change_op_new(void)
+{
+    static unsigned seq;
+    snprintf(g_change_op, sizeof g_change_op, "%lld-%u", (long long)time(NULL), ++seq);
+}
+
+static gchar *change_file(const char *pol)
+{
+    gchar *pd = g_path_get_dirname(pol), *dir = g_build_filename(pd, VERSIONS_DIR, NULL), *f = g_build_filename(dir, "last_change", NULL);
+    g_mkdir(dir, 0755);                          /* EEXIST ignoré */
+    g_free(pd); g_free(dir);
+    return f;
+}
+
+static void change_note(const char *pol, const char *why, const char *bak, const char *op)
+{
+    char name[128];
+    base_no_ext(pol, name, sizeof name);
+    gchar *f = change_file(pol), *old = NULL, *nl;
+    GString *s = g_string_new(NULL);
+    g_string_append_printf(s, "%lld\t%s\t%s\n", (long long)time(NULL), why, op);
+    if (g_file_get_contents(f, &old, NULL, NULL) && (nl = strchr(old, '\n'))) {
+        *nl = '\0';
+        const char *o = strrchr(old, '\t');
+        if (o && strcmp(o + 1, op) == 0) g_string_append(s, nl + 1);
+    }
+    g_string_append_printf(s, "%s\t%s\n", bak, name);
+    g_file_set_contents(f, s->str, (gssize)s->len, NULL);       /* un confort : son échec n'empêche rien */
+    g_string_free(s, TRUE); g_free(old); g_free(f);
+}
+
+/* ,"last":{"t":…,"why":…,"polars":[{"name":…,"bak":…}]} ou null. */
+static void js_last_change(GString *o)
+{
+    char dir[512];
+    polars_dir(dir, sizeof dir);
+    gchar *f = g_build_filename(dir, VERSIONS_DIR, "last_change", NULL), *txt = NULL;
+    if (g_file_get_contents(f, &txt, NULL, NULL)) {
+        gchar **l = g_strsplit(txt, "\n", -1), **h = g_strsplit(l[0] ? l[0] : "", "\t", 3);
+        if (g_strv_length(h) == 3) {
+            g_string_append_printf(o, ",\"last\":{\"t\":%lld,\"why\":", (long long)g_ascii_strtoll(h[0], NULL, 10));
+            js_str(o, h[1]);
+            g_string_append(o, ",\"polars\":[");
+            for (int i = 1, n = 0; l[i]; i++) {
+                char *tab = strchr(l[i], '\t');
+                if (!tab) continue;
+                *tab = '\0';
+                g_string_append(o, n++ ? ",{\"name\":" : "{\"name\":"); js_str(o, tab + 1);
+                g_string_append(o, ",\"bak\":"); js_str(o, l[i]);
+                g_string_append_c(o, '}');
+            }
+            g_string_append(o, "]}");
+        }
+        g_strfreev(h); g_strfreev(l);
+    }
+    g_free(txt); g_free(f);
+}
+
 /* Rang de la polaire `name` dans la liste du bateau, -1 si absente. */
 static int polar_index(const char *name)
 {
@@ -698,6 +767,7 @@ static void serve_restore(int fd, const char *path)
     if (!load_polar_file(src, &test) || test.num_angles < 1 || !g_file_get_contents(src, &txt, &len, NULL)) err = "read";
     else if (!polar_backup(dst, "restore", bak, sizeof bak)) err = "backup";
     else if (!g_file_set_contents(dst, txt, (gssize)len, NULL)) err = "write";
+    if (!err) change_note(dst, "restore", bak, g_change_op);
     g_free(txt); g_free(src); g_free(dst); g_free(fn);
     if (err) { send_err(fd, strcmp(err, "read") == 0 ? 400 : 500, err); return; }
     rescan_boat();
@@ -720,12 +790,81 @@ static void serve_retire(int fd, const char *path)
     bool ok = g_rename(g_pol_paths[i], full) == 0;
     g_free(full);
     if (!ok) { send_err(fd, 500, "write"); return; }
+    change_note(g_pol_paths[i], "retire", id, g_change_op);
     if (g_boat_dir[0]) rescan_boat();
     else { g_npol = 0; g_cur = 0; }
     g_loaded = 0;
     load_first();
     g_disp = def_index_for_selected();
     send_ok_bak(fd, id);
+}
+
+/* POST /api/rename?name=ancien&to=nouveau : renomme le fichier, ses versions précédentes et la polaire
+ * prévue du même nom dans boat.cfg. Refusé pendant une capture, dont les grilles suivent les noms. */
+static void serve_rename(int fd, const char *path)
+{
+    char old[128], to[128], dir[512], n[128], t[32], w[32];
+    int i = query_str(path, "name", old, sizeof old) ? polar_index(old) : -1;
+    if (i < 0 || !query_str(path, "to", to, sizeof to)) { send_err(fd, 400, "name"); return; }
+    g_strstrip(to);
+    if (!polar_name_ok(to) || strstr(to, "__")) { send_err(fd, 400, "name"); return; }     /* __ : séparateur des versions */
+    if (strcmp(old, to) == 0) { send_ok(fd); return; }
+    if (g_live_on || g_live_unsaved) { send_err(fd, 409, "live"); return; }
+    BoatConfig *c = &g_boat_config;
+    int def = -1;
+    for (int k = 0; k < g_npol; k++) if (k != i && g_ascii_strcasecmp(g_pol_names[k], to) == 0) { send_err(fd, 409, "exists"); return; }
+    for (int k = 0; k < c->n_polars; k++) {
+        if (strcmp(c->polars[k].name, old) == 0) def = k;
+        else if (g_ascii_strcasecmp(c->polars[k].name, to) == 0) { send_err(fd, 409, "exists"); return; }
+    }
+    polars_dir(dir, sizeof dir);
+    gchar *fn = g_strconcat(to, ".pol", NULL), *dst = g_build_filename(dir, fn, NULL);
+    /* Fichier arrivé depuis la dernière lecture du dossier : ne pas l'écraser (sauf simple changement de casse) */
+    if (g_ascii_strcasecmp(old, to) != 0 && g_file_test(dst, G_FILE_TEST_EXISTS)) { g_free(fn); g_free(dst); send_err(fd, 409, "exists"); return; }
+    bool ok = g_rename(g_pol_paths[i], dst) == 0;
+    if (ok && def >= 0) {
+        static BoatConfig nc;
+        nc = *c;
+        g_strlcpy(nc.polars[def].name, to, sizeof nc.polars[def].name);
+        ok = strcmp(nc.polars[def].name, to) == 0 && boat_config_save(&nc, g_boat_config_path);
+        if (ok) *c = nc; else g_rename(dst, g_pol_paths[i]);                /* tout ou rien */
+    }
+    if (!ok) { g_free(fn); g_free(dst); send_err(fd, 500, "write"); return; }
+    /* Versions précédentes et dernier changement : suivent le nom (au mieux). */
+    gchar *vd = g_build_filename(dir, VERSIONS_DIR, NULL), *lc = g_build_filename(vd, "last_change", NULL), *txt = NULL;
+    GPtrArray *v = g_ptr_array_new_with_free_func(g_free);
+    GDir *d = g_dir_open(vd, 0, NULL);
+    const gchar *f;
+    while (d && (f = g_dir_read_name(d)))
+        if (version_parse(f, n, sizeof n, t, sizeof t, w, sizeof w) && strcmp(n, old) == 0) g_ptr_array_add(v, g_strdup(f));
+    if (d) g_dir_close(d);
+    for (guint k = 0; k < v->len; k++) {
+        const char *id = g_ptr_array_index(v, k);
+        gchar *id2 = g_strconcat(to, id + strlen(old), NULL), *a = g_build_filename(vd, id, NULL), *b = g_build_filename(vd, id2, NULL);
+        if (!g_file_test(b, G_FILE_TEST_EXISTS)) g_rename(a, b);
+        g_free(id2); g_free(a); g_free(b);
+    }
+    if (g_file_get_contents(lc, &txt, NULL, NULL)) {
+        gchar **l = g_strsplit(txt, "\n", -1);
+        size_t ol = strlen(old);
+        for (int k = 1; l[k]; k++) {
+            char *tab = strchr(l[k], '\t');
+            if (!tab || strcmp(tab + 1, old) != 0) continue;
+            *tab = '\0';
+            gchar *nl = g_strconcat(l[k][0] ? to : "", l[k][0] ? l[k] + ol : "", "\t", to, NULL);
+            g_free(l[k]); l[k] = nl;
+        }
+        gchar *s = g_strjoinv("\n", l);
+        g_file_set_contents(lc, s, -1, NULL);
+        g_free(s); g_strfreev(l);
+    }
+    g_ptr_array_free(v, TRUE); g_free(txt); g_free(lc); g_free(vd); g_free(fn); g_free(dst);
+    rescan_boat();
+    i = polar_index(to);
+    if (i >= 0) g_cur = i;
+    load_current();
+    g_disp = def_index_for_selected();
+    send_ok(fd);
 }
 
 /* GET /api/polar : la polaire courante, relue à chaque fois (elle a pu changer : live, import,
@@ -982,13 +1121,17 @@ static void serve_boat(int fd)
     g_string_append(o, ",\"cur_sea\":"); js_str(o, g_cur_sea);
     g_string_append(o, ",\"dir\":"); js_str(o, g_boat_dir);
     g_string_append(o, ",\"files\":[");                /* même ordre que polars ; size 0 = pas encore de mesures */
+    static PolarData t;
     for (int i = 0; i < g_npol; i++) {
         GStatBuf st;
         bool ok = g_stat(g_pol_paths[i], &st) == 0;
+        if (ok && st.st_size > 0 && load_polar_file(g_pol_paths[i], &t) && !polar_has_speed(&t)) st.st_size = 0;
         g_string_append_printf(o, "%s{\"mtime\":%lld,\"size\":%lld}", i ? "," : "",
                                ok ? (long long)st.st_mtime : 0LL, ok ? (long long)st.st_size : 0LL);
     }
-    g_string_append(o, "]}");
+    g_string_append_c(o, ']');
+    js_last_change(o);
+    g_string_append_c(o, '}');
     send_gjson(fd, 200, o);
 }
 
@@ -1078,7 +1221,8 @@ static time_t g_act_ping = 0;               /* dernier envoi de la commande « t
 static int    g_live_moteur = 0;           /* moteur embrayé -> on ignore les points */
 static int    g_live_engine_auto = 0;      /* moteur détecté par RPM / PGN 127488 (hors neutre) */
 static char   g_live_addr[BOAT_PATH_LEN] = "";   /* dernière source ouverte (g_live_src), gardée d'un démarrage à l'autre */
-static long   g_live_count = 0;
+static long   g_live_count = 0;          /* mesures de la polaire affichée */
+static long   g_live_total = 0;          /* mesures rangées dans au moins une polaire */
 static gint64 g_live_rx = 0, g_cur_at = 0;   /* derniers octets (ou ligne VDR) reçus, dernière mesure (µs, monotone) */
 static double g_cur_twa = -1, g_cur_bsp = 0, g_cur_tws = 0;
 #define LIVE_PTS 1000
@@ -1100,7 +1244,6 @@ static char   g_live_saved[700] = "";      /* .pol écrits au dernier enregistre
 #define LIVE_AUTOSAVE 600                   /* s */
 #endif
 static bool   g_live_bakerr = false;        /* copie de la version précédente impossible (l'écriture a eu lieu) */
-static bool   g_live_unsaved = false;       /* dernière écriture échouée : grilles gardées pour réessayer */
 static gint64 g_live_next = 0;              /* prochain enregistrement automatique (horloge monotone, µs) */
 static time_t g_live_saved_at = 0;          /* heure du dernier, 0 = aucun depuis Démarrer */
 
@@ -1117,6 +1260,11 @@ typedef struct {
     char bak[400];                          /* version d'avant la capture ("" = fichier créé par elle) */
 } live_file_t;
 static live_file_t g_lfile[BOAT_MAX_POLARS];
+/* Dernière moyenne tenue (une minute), comparée par la page à la vitesse visée : le P90 d'une polaire
+ * est celui de ces moyennes, pas des vitesses instantanées. */
+static double g_mean[3];
+static gint64 g_mean_at;
+static char g_live_op[40];                  /* capture = une seule opération pour change_note() */
 
 /* Index de la définition de polaire (boat.cfg) correspondant à la polaire
  * sélectionnée, par nom de fichier. 0 par défaut. */
@@ -1158,7 +1306,8 @@ static void live_reset(void)
 {
     memset(&g_lnmea, 0, sizeof g_lnmea);
     sustain_reset(&g_lsus); stw_sog_reset(&g_lfilt);
-    g_lpt_n = g_lpt_head = 0; g_live_count = 0; g_live_engine_auto = 0;
+    g_lpt_n = g_lpt_head = 0; g_live_count = g_live_total = 0; g_live_engine_auto = 0; g_mean_at = 0;
+    g_strlcpy(g_live_op, g_change_op, sizeof g_live_op);
     g_cur_twa = -1; g_cur_bsp = g_cur_tws = 0; g_acclen = 0;
     g_live_saved[0] = 0; g_live_saved_at = 0; g_live_bakerr = false;
     for (int k = 0; k < BOAT_MAX_POLARS; k++) g_gadd[k] = 0;
@@ -1170,20 +1319,26 @@ static void live_reset(void)
 static void live_add(double twa, double tws, double bsp, double secs, int side)
 {
     if (g_live_moteur) return;
-    int disp_hit = 0;
+    int disp_hit = 0, hit = !g_routing;
     if (g_routing) {
         for (int k = 0; k < g_ng; k++)
             if (polar_def_matches(&g_boat_config.polars[k], g_cur_main, g_cur_head, g_cur_sea)) {
-                add_data_point_w(&g_grids[k], twa, tws, bsp, secs, false, side); g_gadd[k]++;
+                add_data_point_w(&g_grids[k], twa, tws, bsp, secs, false, side); g_gadd[k]++; hit = 1;
                 if (k == g_disp) disp_hit = 1;
             }
     } else {
         add_data_point_w(&g_grids[0], twa, tws, bsp, secs, false, side); g_gadd[0]++; disp_hit = 1;
     }
+    g_live_total += hit;
     if (!disp_hit) return;
     g_lpt[g_lpt_head][0] = (float)twa; g_lpt[g_lpt_head][1] = (float)bsp;
     g_lpt_head = (g_lpt_head + 1) % LIVE_PTS; if (g_lpt_n < LIVE_PTS) g_lpt_n++;
     g_live_count++;
+}
+
+static void live_mean(double twa, double tws, double bsp)
+{
+    g_mean[0] = twa; g_mean[1] = bsp; g_mean[2] = tws; g_mean_at = g_get_monotonic_time();
 }
 
 /* Une mesure brute : le point courant affiché la suit en direct ; la polaire reçoit la
@@ -1193,9 +1348,11 @@ static void live_sample(double t, int side, double twa, double tws, double stw, 
     if (!(twa >= 0 && twa <= 180 && tws >= 0 && tws <= 70 && stw >= 0 && stw <= 50)) return;   /* = add_data_point_w */
     g_cur_twa = twa; g_cur_bsp = stw; g_cur_tws = tws; g_cur_at = g_get_monotonic_time();
     if (g_live_moteur || g_live_engine_auto) { sustain_reset(&g_lsus); return; }   /* minute moteur : ne compte pas */
-    if (!sustained) { live_add(twa, tws, stw, g_vdr_step > 0 ? fmin(g_vdr_step, 120.0) : SUSTAIN_STEP, side); return; }  /* VDR à une ligne par minute */
+    if (!sustained) { live_mean(twa, tws, stw); live_add(twa, tws, stw, g_vdr_step > 0 ? fmin(g_vdr_step, 120.0) : SUSTAIN_STEP, side); return; }  /* VDR à une ligne par minute */
     double out[3];
-    if (sustain_push(&g_lsus, t, side, twa, tws, stw, out)) live_add(out[0], out[1], out[2], SUSTAIN_STEP, g_lsus.side);
+    if (!sustain_push(&g_lsus, t, side, twa, tws, stw, out)) return;
+    live_mean(out[0], out[1], out[2]);
+    live_add(out[0], out[1], out[2], SUSTAIN_STEP, g_lsus.side);
 }
 
 /* Un point TWA+TWS+STW complet dans g_lnmea : même pipeline que process_nmea_file (lissé). */
@@ -1506,6 +1663,7 @@ static void live_save_grid(int k, bool only_new, GString *saved, GString *failed
     }
     bool ok = save_polar_file(lf->path, &lp);
     if (ok) {
+        if (!lf->wrote) change_note(lf->path, "live", lf->bak, g_live_op);
         lf->fresh = false; lf->wrote = true;
         lf->gadd = g_gadd[k];
         if (load_polar_file(lf->path, &lp)) { g_free(lf->rev); lf->rev = polar_rev(&lp); }
@@ -1565,7 +1723,7 @@ static void live_leave_boat(const char *newdir)
     for (int k = 0; k < g_ng; k++) free_polar_grid(&g_grids[k]);
     g_ng = 1; g_routing = g_disp = 0; g_live_unsaved = false;
     live_seed(0, NULL);
-    g_lpt_n = g_lpt_head = 0; g_live_count = 0; g_cur_twa = -1;
+    g_lpt_n = g_lpt_head = 0; g_live_count = g_live_total = 0; g_cur_twa = -1;
     g_cur_main[0] = g_cur_head[0] = g_cur_sea[0] = '\0';
 }
 
@@ -1668,7 +1826,7 @@ static double live_quiet_limit(void)
 static void serve_live(int fd)
 {
     GString *o = g_string_new(NULL);
-    g_string_append_printf(o, "{\"on\":%s,\"src\":%d,\"count\":%ld,\"err\":", g_live_on ? "true" : "false", g_live_src, g_live_count);
+    g_string_append_printf(o, "{\"on\":%s,\"src\":%d,\"count\":%ld,\"total\":%ld,\"err\":", g_live_on ? "true" : "false", g_live_src, g_live_count, g_live_total);
     js_str(o, g_live_err);
     if (g_link_down) g_string_append_printf(o, ",\"down\":%.0f", (g_get_monotonic_time() - g_live_rx) / 1e6);
     g_string_append(o, ",\"addr\":"); js_str(o, g_live_addr);
@@ -1708,6 +1866,10 @@ static void serve_live(int fd)
     bool cur_ok = !g_live_on || (g_get_monotonic_time() - g_cur_at) / 1e6 <= lim;   /* point rouge : mesure récente seulement */
     if (g_cur_twa >= 0 && g_cur_bsp > 0 && cur_ok) g_string_append_printf(o, ",\"cur\":[%.1f,%.2f,%.1f]", g_cur_twa, g_cur_bsp, g_cur_tws);
     else g_string_append(o, ",\"cur\":null");
+    if (g_live_on && g_mean_at && !g_live_moteur && !g_live_engine_auto && cur_ok
+        && (g_get_monotonic_time() - g_mean_at) / 1e6 <= fmax(1.5 * SUSTAIN_STEP, g_live_src == 3 ? 1.5 * g_vdr_step : 0))
+        g_string_append_printf(o, ",\"mean\":[%.1f,%.2f,%.1f]", g_mean[0], g_mean[1], g_mean[2]);
+    if (tws_to_ref(1.0) != 1.0) g_string_append_printf(o, ",\"wf\":%.4f", tws_to_ref(1.0));   /* vent à 10 m / vent mesuré */
     g_string_append(o, ",\"pts\":[");
     int start = (g_lpt_head - g_lpt_n + LIVE_PTS) % LIVE_PTS;
     for (int k = 0; k < g_lpt_n; k++) {
@@ -1791,6 +1953,7 @@ static void serve_save(int fd, const char *path, const char *body)
     if (err) { send_err(fd, strcmp(err, "polar") == 0 ? 400 : 500, err); return; }
     if (!polar_backup(g_pol_paths[i], "save", bak, sizeof bak)) { send_err(fd, 500, "backup"); return; }
     if (!save_polar_file(g_pol_paths[i], &test)) { send_err(fd, 500, "write"); return; }
+    change_note(g_pol_paths[i], "save", bak, g_change_op);
     g_cur = i; g_disp = def_index_for_selected();
     load_current();
     send_ok_bak(fd, bak);
@@ -1928,6 +2091,7 @@ static void serve_upload(int fd, const char *path, const char *hdrs, const char 
 
 /* POST /api/import?mode=create|update|one|boat[&name=X] : corps = chemins de fichiers NMEA/VDR
  * (un par ligne, locaux au serveur) ou « upload:<id> » (fichier envoyé par /api/upload).
+ * boat&main=…&head=…&sea=… : mêmes voiles et même mer pour tous les fichiers (journal NMEA, commentaires absents).
  * create → nouvelle polaire X.pol (409 "exists" si elle existe), sinon import_<ts>.pol ;
  * one → la polaire X seule, voiles ignorées ; boat → routé comme ci-dessous quelle que soit la sélection ;
  * update → réagrège la polaire sélectionnée (ensemencée de son .pol) + les fichiers, écrit sur
@@ -1953,6 +2117,7 @@ static void serve_import(int fd, char *body, const char *path)
     int sk = ((update && !one) || boat) && g_boat_dir[0] ? selected_def() : -1;
     int routed = sk >= 0 || (boat && g_boat_dir[0] && g_boat_config.n_polars > 0);
     if (boat && !routed) { send_err(fd, 400, "nodef"); return; }
+    if (!g_boat_dir[0] && g_npol == 0) { send_err(fd, 400, "noboat"); return; }   /* sinon écrit dans le dossier courant du serveur */
     int ng = routed ? MIN(g_boat_config.n_polars, BOAT_MAX_POLARS) : 1;
     polar_grid_t *grids = g_new0(polar_grid_t, ng);
     char (*paths)[700] = g_malloc0((size_t)ng * sizeof *paths);   /* .pol d'origine ("" = aucun) */
@@ -1966,7 +2131,9 @@ static void serve_import(int fd, char *body, const char *path)
     }
 
     static polar_grid_t sink; init_polar_grid(&sink);   /* routé : process_file range tout via le routeur */
-    polar_router_t router = { grids, g_boat_config.polars, ng };
+    char fm[BOAT_TERM_LEN] = "", fh[BOAT_TERM_LEN] = "", fs[BOAT_TERM_LEN] = "";
+    query_str(path, "main", fm, sizeof fm); query_str(path, "head", fh, sizeof fh); query_str(path, "sea", fs, sizeof fs);
+    polar_router_t router = { grids, g_boat_config.polars, ng, fm[0] || fh[0] || fs[0], fm, fh, fs };
     if (routed) g_polar_router = &router;
     int total = 0, files = 0, unread = 0;
     char bad[BOAT_PATH_LEN] = "";                  /* premier fichier illisible, pour le message */
@@ -1995,9 +2162,10 @@ static void serve_import(int fd, char *body, const char *path)
     GString *list = g_string_new("");
     char saved[700] = "";
     int nsaved = 0, shown = -1, own = selected_own_pct();
-    bool bakerr = false;
+    bool bakerr = false, werr = false, got = false;
     for (int k = 0; files > 0 && k < ng; k++) {
         if ((routed || one) && grids[k].point_count == seeded[k]) continue;
+        got = true;
         int pct = routed ? def_pct(k) : (update && own ? own : g_polar_percentile);
         compute_polar_pct(&grids[k], res, pct);
         bool has_orig = paths[k][0] && load_polar_file(paths[k], &orig) && orig.num_angles > 0;
@@ -2011,9 +2179,10 @@ static void serve_import(int fd, char *body, const char *path)
             snprintf(path, sizeof path, "%s/%s.pol", dir, name);
         } else new_polar_path("import", path, sizeof path);
         char bak[400];
-        if (!(lp.num_angles >= 1 && lp.num_speeds >= 2)) continue;
+        if (!(lp.num_angles >= 1 && lp.num_speeds >= 2) || !polar_has_speed(&lp)) continue;
         if (!polar_backup(path, "import", bak, sizeof bak)) { bakerr = true; continue; }
-        if (!save_polar_file(path, &lp)) continue;
+        if (!save_polar_file(path, &lp)) { werr = true; continue; }
+        change_note(path, "import", bak, g_change_op);
 
         char nm[700]; base_no_ext(path, nm, sizeof nm);
         g_string_append(list, nsaved ? ",{\"name\":" : "{\"name\":");
@@ -2040,7 +2209,9 @@ static void serve_import(int fd, char *body, const char *path)
                            nsaved ? "true" : "false", routed ? "true" : "false", files, total, unread);
     js_str(o, saved);
     g_string_append(o, ",\"bad\":"); js_str(o, bad);
-    if (bakerr) g_string_append(o, ",\"err\":\"backup\"");
+    const char *why = bakerr ? "backup" : werr ? "write" : nsaved || !files ? NULL
+                    : total <= 0 ? "nodata" : !got ? "nomatch" : "few";      /* few : aucune case n'atteint la durée minimale */
+    if (why) g_string_append_printf(o, ",\"err\":\"%s\"", why);
     g_string_append_printf(o, ",\"polars\":[%s],", list->str);
     js_sides(o, &sides); g_string_append_c(o, '}');
     send_gjson(fd, nsaved ? 200 : 400, o);
@@ -2381,6 +2552,9 @@ static void handle_client(int fd)
     char method[8] = "";
     path[0] = '\0';
     sscanf(req, "%7s %2047s", method, path);
+    change_op_new();
+    char op[24];                               /* « Annuler » remet plusieurs polaires en une opération */
+    if (query_str(path, "op", op, sizeof op) && op[0] && strspn(op, "0123456789") == strlen(op)) g_strlcpy(g_change_op, op, sizeof g_change_op);
 
     char *hdr_end = strstr(req, "\r\n\r\n");
     if (!hdr_end) { send_text(fd, 400, "400\n"); return; }   /* en-têtes incomplets : adresse peut-être coupée */
@@ -2444,6 +2618,7 @@ static void handle_client(int fd)
         else if (route(path, "/api/addpolar")) serve_addpolar(fd, path, body);
         else if (route(path, "/api/restore")) serve_restore(fd, path);
         else if (route(path, "/api/retire")) serve_retire(fd, path);
+        else if (route(path, "/api/rename")) serve_rename(fd, path);
         else send_text(fd, 404, "404\n");
         return;
     }
@@ -2491,6 +2666,7 @@ static void handle_client(int fd)
         int src = strcmp(v, "tcp") == 0 ? 1 : strcmp(v, "vdr") == 0 ? 3 : strcmp(v, "ngx") == 0 ? 4 : 2;
         if (!query_str(path, "addr", f, sizeof f)) g_strlcpy(f, "10110", sizeof f);
         if (src == 3 && boat_user_path(f, fp, sizeof fp)) g_strlcpy(f, fp, sizeof f);
+        if (!g_boat_dir[0] && g_npol == 0) { send_err(fd, 400, "noboat"); return; }   /* nulle part où écrire */
         live_start(src, f);
         serve_live(fd);
     }
@@ -2502,7 +2678,7 @@ static void handle_client(int fd)
         query_str(path, "main", g_cur_main, sizeof g_cur_main);
         query_str(path, "head", g_cur_head, sizeof g_cur_head);
         query_str(path, "sea", g_cur_sea, sizeof g_cur_sea);
-        sustain_reset(&g_lsus);   /* autre voilure : la minute en cours n'est pas comptée */
+        g_mean_at = 0; sustain_reset(&g_lsus);   /* autre voilure : la minute en cours n'est pas comptée */
         serve_live(fd);
     }
     else if (route(path, "/api/live/moteur")) {

@@ -129,11 +129,47 @@ try:
     # Selon les voiles : un journal NMEA ne va que dans la polaire sans critère
     st, r = call("/api/import?mode=boat", NMEA)
     check(st == 200 and r["routed"] and [p["name"] for p in r["polars"]] == ["a"] and read(path("spi")) == s0, "import selon les voiles")
+    call("/api/restore", "", id=r["polars"][0]["bak"])
+    a0 = read(path("a"))
+    # … ou selon les voiles indiquées, les mêmes pour tout le fichier
+    st, r = call("/api/import?mode=boat&head=Spi", NMEA)
+    check(st == 200 and sorted(p["name"] for p in r["polars"]) == ["a", "spi"], "import avec les voiles indiquées")
+    last = call("/api/boat")[1]["last"]
+    check(last["why"] == "import" and sorted((p["name"], p["bak"]) for p in last["polars"]) == sorted((p["name"], p["bak"]) for p in r["polars"]),
+          "dernier changement : les deux polaires de l'import")
+    for p in last["polars"]:
+        call("/api/restore?op=123", "", id=p["bak"])
+    last = call("/api/boat")[1]["last"]
+    check(read(path("a")) == a0 and read(path("spi")) == s0 and last["why"] == "restore" and len(last["polars"]) == 2,
+          "import annulé : une seule opération pour les deux polaires")
     # Nouvelle polaire
     st, r = call("/api/import?mode=create", NMEA, name="Essai été")
     check(st == 200 and r["polars"][0]["bak"] == "" and "Essai été" in names(), "import dans une nouvelle polaire nommée")
+    check(call("/api/boat")[1]["last"]["polars"] == [{"name": "Essai été", "bak": ""}], "dernier changement : polaire créée, sans version précédente")
     check(call("/api/import?mode=create", NMEA, name="Essai été")[0] == 409, "nom déjà pris refusé à l'import")
     check(call("/api/import?mode=one&name=absente", NMEA)[1].get("err") == "name", "import dans une polaire absente refusé")
+
+    # Renommer : fichier, polaire prévue, versions précédentes et dernier changement suivent
+    s1, nv = read(path("spi")), len([v for v in call("/api/versions")[1]["versions"] if v["name"] == "spi"])
+    call("/api/import?mode=one&name=spi", NMEA)
+    st, r = call("/api/rename?" + urllib.parse.urlencode({"name": "spi", "to": "Spi été"}), "")
+    v = [x for x in call("/api/versions")[1]["versions"] if x["name"] == "Spi été"]
+    check(st == 200 and "Spi été" in names() and "spi" not in names() and nv > 0 and len(v) == nv + 1, "polaire renommée avec ses versions")
+    cfg = call("/api/config")[1]["polars"]
+    check([(p["name"], p["heads"]) for p in cfg] == [("a", []), ("Spi été", ["Spi"])], "polaire prévue renommée, critères gardés")
+    last = call("/api/boat")[1]["last"]["polars"]
+    st, r = call("/api/restore", "", id=last[0]["bak"])
+    check(last[0]["name"] == "Spi été" and st == 200 and read(path("Spi été")) == s1, "changement annulable après le renommage")
+    check(call("/api/rename?name=a&to=VPP", "")[0] == 409 and call("/api/rename?name=a&to=../x", "")[0] == 400, "renommage : nom pris ou impossible refusé")
+    with open(os.path.join(BOAT, "tard.pol"), "w") as f:            # arrivé depuis la dernière lecture du dossier
+        f.write("intact")
+    check(call("/api/rename?name=a&to=tard", "")[0] == 409 and open(os.path.join(BOAT, "tard.pol")).read() == "intact", "renommage : fichier inconnu non écrasé")
+    os.remove(os.path.join(BOAT, "tard.pol"))
+
+    # Causes d'un import sans résultat
+    call("/api/mincell?s=600")
+    check(call("/api/import?mode=boat", os.path.join(TMP, "vide.nmea"))[1]["err"] == "nodata", "import : aucune donnée utilisable")
+    call("/api/mincell?s=60")
 
     # Live : une copie par capture, retrait refusé pendant la capture
     udp = socket.socket(type=socket.SOCK_DGRAM); udp.bind(("127.0.0.1", 0)); up = udp.getsockname()[1]; udp.close()

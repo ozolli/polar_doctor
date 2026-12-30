@@ -91,6 +91,11 @@ int main(void) {
     polar_router_t router = { gr, defs, 2 };
     g_polar_router = &router;
     int n = process_file(vdr("mer.db", "Très forte", 0, 8), &g);
+    polar_router_t fixe = { gr, defs, 2, true, "", "", "Forte" };   /* mer indiquée à l'import : prime sur le commentaire */
+    g_polar_router = &fixe;
+    process_file(vdr("fixe.db", "Très forte", 0, 8), &g);
+    CHECK(gr[0].point_count == 30 && gr[1].point_count == 30, "mer indiquée : %d points en Forte, %d en Très forte", gr[0].point_count, gr[1].point_count);
+    free_polar_grid(&gr[0]); init_polar_grid(&gr[0]);
     g_polar_router = NULL;
     CHECK(n == 30 && gr[0].point_count == 0 && gr[1].point_count == 30, "« Très forte » : %d points en Forte, %d en Très forte", gr[0].point_count, gr[1].point_count);
     CHECK(process_file(vdr("moteur.db", "Moteur", 0, 8), &g) == 0, "tag Moteur ignoré sans capteur de régime");

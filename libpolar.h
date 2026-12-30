@@ -190,6 +190,8 @@ typedef struct {
     polar_grid_t *grids;
     const PolarDef *defs;
     int n;
+    bool fixed;                        // voiles et mer indiquées à l'import : valent pour tous les points
+    const char *main, *head, *sea;
 } polar_router_t;
 
 extern polar_router_t *g_polar_router;
