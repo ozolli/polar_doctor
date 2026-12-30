@@ -158,7 +158,9 @@ jobs:
         CONF="$(cygpath -u "$LOCALAPPDATA")/polar_doctor/web.conf"
         test -f "$CONF" && grep -q '^#WEB_AUTH=' "$CONF"
         printf 'WEB_AUTH=ci:test\r\nPORT=18081\r\n' > "$CONF"
-        ./polar_doctor_web.exe & PID=$!
+        # Un bateau avec une polaire : sans lui, la capture est refusée (400 noboat)
+        mkdir ci-boat && printf 'TWA\\TWS;0;6;8\n0;0;0;0\n90;0;5;6\n' > ci-boat/ci.pol
+        ./polar_doctor_web.exe ci-boat & PID=$!
         sleep 2
         test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18081/api/polar)" = 401
         curl -fsS -u ci:test -o /dev/null http://127.0.0.1:18081/api/polar
